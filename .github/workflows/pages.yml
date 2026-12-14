@@ -1,27 +1,57 @@
 # Publishing a GitHub release updates the web app (GitHub Pages) from that release's code.
 # The Mac app picks up the same release by itself (signed update files attached to the release).
+#
+# GitHub only lets the main branch deploy to Pages, so a release does not deploy directly:
+# it starts this same workflow on main, which builds the released tag and deploys it.
+# You can also run it by hand: Actions → Publish web app → Run workflow (empty tag = latest release).
 name: Publish web app
 on:
   release:
     types: [published]
   workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to publish (leave empty for the latest release)
+        required: false
 permissions:
   contents: read
-  pages: write
-  id-token: write
-concurrency:
-  group: pages
-  cancel-in-progress: true
 jobs:
-  deploy:
+  hand-over:
+    if: github.event_name == 'release'
     runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - run: gh workflow run pages.yml --repo "$GITHUB_REPOSITORY" --ref main -f tag="$TAG"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+
+  deploy:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: true
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.release.tag_name || github.ref }}
+          fetch-depth: 0
+      - name: Check out the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          [ -n "$TAG" ] || TAG=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName -q .tagName)
+          echo "Publishing $TAG"
+          git checkout --quiet "refs/tags/$TAG"
       - name: Build the web app
         run: ./build.sh web
       - uses: actions/configure-pages@v5
