@@ -347,7 +347,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
         window.center(); window.setFrameAutosaveName("main"); window.makeKeyAndOrderFront(nil)
         web.load(URLRequest(url: URL(string: "storycraft://app/index.html")!))
         NSApp.activate(ignoringOtherApps: true)
-        DispatchQueue.main.asyncAfter(deadline: .now() + 8) { Updater.shared.check(userAsked: false) }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 8) { self.autoCheck(force: true) }
+        // check again every few hours while the app stays open, and after the Mac wakes from sleep
+        let h = UserDefaults.standard.double(forKey: "SCCheckHours")
+        let t = Timer(timeInterval: h > 0 ? min(15 * 60, h * 3600) : 15 * 60, repeats: true) { [weak self] _ in self?.autoCheck() }
+        RunLoop.main.add(t, forMode: .common)
+        NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in
+            DispatchQueue.main.asyncAfter(deadline: .now() + 30) { self?.autoCheck() }
+        }
+    }
+
+    /// Automatic check, at most once every `SCCheckHours` hours (default 4).
+    func autoCheck(force: Bool = false) {
+        let d = UserDefaults.standard
+        let hours = d.double(forKey: "SCCheckHours") > 0 ? d.double(forKey: "SCCheckHours") : 4
+        let last = d.double(forKey: "SCLastCheck")
+        let now = Date().timeIntervalSince1970
+        if !force && last > 0 && now - last < hours * 3600 && last <= now { return }
+        if window.attachedSheet != nil || NSApp.modalWindow != nil { return }   // don't interrupt a dialog
+        d.set(now, forKey: "SCLastCheck")
+        Updater.shared.check(userAsked: false)
     }
     func applicationShouldTerminateAfterLastWindowClosed(_ s: NSApplication) -> Bool { true }
 

@@ -84,7 +84,7 @@ git add -A && git commit -m "Release 1.0.1" && git tag v1.0.1 && git push && git
 Then on GitHub: **Releases → Draft a new release** → tag `v1.0.1` → drag in all four files from `dist/release-1.0.1/` (`StoryCraft-Creatives-1.0.1.dmg`, `mac-web-bundle.zip`, `update.json`, `update.json.sig`) → **Publish release**.
 
 - The web app updates within a few minutes (Actions tab shows *Publish web app*). Phones get it the next time the app is opened online.
-- Macs ask *Update to version 1.0.1?* a few seconds after the app opens (or **StoryCraft Creatives → Check for Updates…**). Before installing, the app checks the Ed25519 signature and the file's SHA-256, and copies the Mac's data (and the Drive `shoots.json`) to `~/Library/Application Support/StoryCraft Creatives/Backups/Before updates/`.
+- Macs ask *Update to version 1.0.1?* a few seconds after the app opens, and again every 4 hours while it stays open and after the Mac wakes from sleep (or at any time: **StoryCraft Creatives → Check for Updates…**). To change the 4 hours: `defaults write com.storycraft.creatives SCCheckHours -float 2`. Before installing, the app checks the Ed25519 signature and the file's SHA-256, and copies the Mac's data (and the Drive `shoots.json`) to `~/Library/Application Support/StoryCraft Creatives/Backups/Before updates/`.
 - **Roll back**: **StoryCraft Creatives → Roll Back to an Earlier Version…** The app stays on that version until you choose Check for Updates. Data is not changed by a rollback.
 - If `mac/main.swift` changed, also raise the number in `mac/SHELL_VERSION`: older Mac apps then tell the user to download the new DMG instead of updating themselves.
 
