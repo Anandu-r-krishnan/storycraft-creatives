@@ -217,7 +217,8 @@ dialog.page .hd{justify-content:flex-end}
 #dtable tr.on td{background:light-dark(#fff3e6,#2e2216)}
 #dtable tfoot td{font-weight:700;border-top:2px solid var(--line)}
 td.pos{color:var(--ok);font-weight:600}
-#sdlg.emp-only #sfrm>*:not(.fs-emp):not(.fa):not(h3){display:none}
+.ehist{margin:4px 0 0;padding-left:18px;font-size:13px;color:var(--mute)}
+#emps li>span:first-child{display:block}
 #lock{position:fixed;inset:0;z-index:100;background:var(--bg);display:grid;place-items:center}#lock[hidden]{display:none}
 #lock form{width:min(340px,90vw);background:var(--surf);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);text-align:center}
 #lock input{text-align:center;font-size:22px;letter-spacing:.3em}
@@ -371,12 +372,13 @@ dialog.pv{width:min(980px,96vw)}#pvf{width:100%;height:min(74vh,900px);border:1p
    <fieldset id="fsshoot"><legend>Shoot</legend>
    <div class="row3">
     <label>Shot by<select id="fby" class="ppl"></select></label>
-    <label class="s-on">Pay<select id="fsb"><option value="fixed">Fixed fee</option><option value="reel">Per reel</option><option value="day">Per day</option><option value="salary">Monthly salary</option></select></label>
+    <label class="s-on">Pay<select id="fsb"><option value="fixed">Fixed fee</option><option value="reel">Per reel</option><option value="day">Per day</option><option value="dayreel">Per day + per reel</option><option value="salary">Monthly salary</option></select></label>
     <label class="s-on s-nosal">Fee paid<select id="fspaid"><option>No</option><option>Yes</option></select></label>
    </div>
    <div class="row3 s-on s-nosal">
     <label class="s-rate"><span class="s-rl">Rate per reel</span><input id="fsr" inputmode="decimal" placeholder="e.g. 100"></label>
     <label class="s-days">Days<input id="fsd" type="number" min="0" step="0.5" value="1"></label>
+    <label class="s-rate2">Rate per reel<input id="fsr2" inputmode="decimal" placeholder="e.g. 500"></label>
     <label>Shoot fee<input id="fsfee" placeholder="e.g. 300"></label>
    </div>
    <p class="hint s-on s-sal">Covered by this employee's monthly salary.</p>
@@ -384,12 +386,13 @@ dialog.pv{width:min(980px,96vw)}#pvf{width:100%;height:min(74vh,900px);border:1p
   <fieldset><legend>Editing</legend>
    <div class="row3">
     <label>Edited by<select id="feby" class="ppl"></select></label>
-    <label class="e-on">Pay<select id="feb"><option value="fixed">Fixed fee</option><option value="reel">Per reel</option><option value="day">Per day</option><option value="salary">Monthly salary</option></select></label>
+    <label class="e-on">Pay<select id="feb"><option value="fixed">Fixed fee</option><option value="reel">Per reel</option><option value="day">Per day</option><option value="dayreel">Per day + per reel</option><option value="salary">Monthly salary</option></select></label>
     <label class="e-on e-nosal">Fee paid<select id="fepaid"><option>No</option><option>Yes</option></select></label>
    </div>
    <div class="row3 e-on e-nosal">
     <label class="e-rate"><span class="e-rl">Rate per reel</span><input id="fer" inputmode="decimal" placeholder="e.g. 100"></label>
     <label class="e-days">Days<input id="fed" type="number" min="0" step="0.5" value="1"></label>
+    <label class="e-rate2">Rate per reel<input id="fer2" inputmode="decimal" placeholder="e.g. 500"></label>
     <label>Edit fee<input id="fefee" placeholder="e.g. 300"></label>
    </div>
    <p class="hint e-on e-sal">Covered by this employee's monthly salary.</p>
@@ -463,11 +466,6 @@ dialog.pv{width:min(980px,96vw)}#pvf{width:100%;height:min(74vh,900px);border:1p
     <div class="acts"><button type="button" id="stchk">Check storage use</button><button type="button" id="stcsv">Export spreadsheet (CSV)</button><button type="button" id="stlogo">Shrink logo</button><button type="button" id="stbak">Clean up old backups</button><button type="button" id="stloc">Show this Mac’s copy</button></div>
     <div id="stout"></div>
    </fieldset>
-   <fieldset class="fs-emp"><legend>Employees</legend>
-   <ul class="emps" id="emps"></ul>
-   <div class="prow"><input id="enew" placeholder="Employee name" aria-label="Employee name"><input id="esal" placeholder="Monthly salary (optional)" aria-label="Monthly salary"><select id="ebasis" aria-label="Default pay"><option value="">No default fee</option><option value="reel">Per reel</option><option value="day">Per day</option><option value="fixed">Per job</option></select><input id="erate" placeholder="Default rate" aria-label="Default rate" inputmode="decimal"><input id="efrom" type="month" aria-label="Salary from month"><button type="button" id="eadd">Add</button></div>
-   <p class="hint">Shoots and edits are done by you unless you pick an employee on the job.</p>
-  </fieldset>
   <fieldset><legend>Data in Google Drive</legend>
    <p class="path" id="spath"></p>
    <div class="acts"><button type="button" id="sopen">Show in Finder</button><button type="button" id="simp">Import backup</button><button type="button" id="sfold">Change folder</button></div>
@@ -535,6 +533,7 @@ dialog.pv{width:min(980px,96vw)}#pvf{width:100%;height:min(74vh,900px);border:1p
    <div id="c_pausel" class="hide" style="display:grid;gap:8px"><b style="font-size:13px">Paused months</b><div class="addrow"><input id="c_pm" type="month" aria-label="Month to pause"><button type="button" id="c_pbtn">Pause this month</button></div><input id="c_pause" type="hidden"><div class="chips" id="c_pchips"></div><p class="hint">Paused months aren’t charged and don’t show as due. Leave “Plan ends” empty while the plan is running.</p></div>
    <label>Payment due in (days)<input id="c_terms" type="number" min="0" placeholder="e.g. 15"></label>
    <p class="hint">New jobs for this client use this payment. You can still set a separate payment on any job.</p>
+   <p class="hint" id="c_hist"></p>
   </fieldset>
   <label>Notes<textarea id="c_notes" rows="2"></textarea></label>
   <div class="fa"><button type="button" id="pdel" hidden>Delete client</button><button type="button" class="close">Cancel</button><button type="submit" class="primary">Save client</button></div>
@@ -644,7 +643,19 @@ dialog.pv{width:min(980px,96vw)}#pvf{width:100%;height:min(74vh,900px);border:1p
  <div class="total"><span>Total</span><b id="qtotal">0.00</b></div>
  <div class="fa"><button type="button" class="close">Cancel</button><button type="button" id="qprev">Preview</button><button type="submit" class="primary">Save quotation</button></div>
 </form></dialog>
-<dialog id="scdlg"><form id="scfrm"><h3 id="sct"></h3><p class="hint" id="scx"></p><div id="sco" style="display:grid;gap:8px"></div><label id="scdl"><span id="scdt">From</span><input id="scd"></label><div class="fa"><button type="button" class="close">Cancel</button><button type="submit" class="primary">Apply</button></div></form></dialog>
+<dialog id="edlg" class="wide"><div class="pad"><div class="hd"><h3>Employees</h3><button type="button" class="primary" id="eaddb">+ Add employee</button></div>
+ <p class="hint">Each person can have a day rate, a reel rate, a job rate and a monthly salary at the same time. On each job you pick which one to use, or per day + per reel together.</p>
+ <ul class="emps" id="emps"></ul>
+ <form id="efrm" class="hide"><fieldset><legend id="eleg">Employee</legend>
+  <div class="row3"><label>Name<input id="enew" autocomplete="off"></label><label>Monthly salary (optional)<input id="esal" inputmode="decimal" placeholder="e.g. 20000"></label><label id="efroml">Salary starts<input id="efrom" type="month"></label></div>
+  <div class="row3"><label>Rate per day<input id="eday" inputmode="decimal" placeholder="e.g. 3000"></label><label>Rate per reel<input id="ereel" inputmode="decimal" placeholder="e.g. 500"></label><label>Rate per job<input id="efix" inputmode="decimal" placeholder="e.g. 2500"></label></div>
+  <p class="hint">Leave a rate empty if it doesn’t apply. When you change a rate or salary later, you’re asked from when it applies, so older jobs keep the rate they were done at.</p>
+  <div id="ehist"></div>
+  <div class="fa"><button type="button" id="edel" hidden>Remove employee</button><button type="button" id="ecan">Cancel</button><button type="submit" class="primary">Save employee</button></div>
+ </fieldset></form>
+ <div class="fa"><button type="button" class="close">Close</button></div>
+</div></dialog>
+<dialog id="scdlg"><form id="scfrm"><h3 id="sct"></h3><p class="hint" id="scx"></p><div id="sco" style="display:grid;gap:8px"></div><p class="hint owe hide" id="scw"></p><label id="scdl"><span id="scdt">From</span><input id="scd"></label><div class="fa"><button type="button" class="close">Cancel</button><button type="submit" class="primary">Apply</button></div></form></dialog>
 <div id="lock" hidden><form id="lfrm" class="pad"><img id="lmark" alt="" style="width:64px;height:64px;border-radius:14px;margin:0 auto"><h3>StoryCraft Creatives</h3><p class="hint">Enter your PIN to continue.</p><input id="lin" type="password" inputmode="numeric" autocomplete="off" maxlength="8" aria-label="PIN"><button type="submit" class="primary">Unlock</button><button type="button" class="ghost sm" id="lforgot">Forgot PIN</button><p class="hint owe" id="lerr"></p></form></div>
 <dialog id="rvdlg"><form id="rvfrm"><h3 id="rvt">Revisions</h3><ul class="rvl" id="rvlist"></ul>
  <fieldset><legend>Add a revision</legend><div class="row"><label>Requested on<input id="rvreq" type="date"></label><label>Done by<select id="rvby"></select></label></div><label>Client’s feedback (optional)<textarea id="rvnote" rows="2" placeholder="e.g. change music, shorten intro"></textarea></label><label>Delivered on (leave empty while it’s pending)<input id="rvdone" type="date"></label></fieldset>
@@ -672,10 +683,11 @@ const staffEdit=s=>editOf(s)!=='Me';
 const basis=(s,k)=>s[k+'Basis']||'fixed';
 const feePaid=(s,k)=>num(s[k+'PaidAmt'])||(s[k+'Paid']?num(s[k+'Fee']):0);
 const feeOwed=(s,k)=>basis(s,k)==='salary'?0:Math.max(0,Math.round((num(s[k+'Fee'])-feePaid(s,k))*100)/100);
-const salRem=(n,m)=>{const v=months[skey(n,m)],f=num(salOf(n)?.fee);return v?.paid?0:Math.max(0,f-num(v?.got))};
+const salRem=(n,m)=>{const v=months[skey(n,m)],f=salAt(n,m);return v?.paid?0:Math.max(0,f-num(v?.got))};
 const staffOwed=s=>(staffShot(s)?feeOwed(s,'shoot'):0)+(staffEdit(s)?feeOwed(s,'edit'):0);
-function payDesc(s,k){const b=basis(s,k),r=s[k+'Rate'];if(b==='salary')return 'monthly salary';if(b==='reel'&&r)return `${r} × ${(s.reels||[]).length} reels = ${s[k+'Fee']}`;if(b==='day'&&r)return `${r} × ${s[k+'Days']||1} days = ${s[k+'Fee']}`;return s[k+'Fee']?'fee '+s[k+'Fee']:''}
+function payDesc(s,k){const b=basis(s,k),r=s[k+'Rate'];if(b==='salary')return 'monthly salary';if(b==='dayreel')return `${r||0} × ${s[k+'Days']||1} days + ${s[k+'ReelRate']||0} × ${(s.reels||[]).length} reels = ${s[k+'Fee']}`;if(b==='reel'&&r)return `${r} × ${(s.reels||[]).length} reels = ${s[k+'Fee']}`;if(b==='day'&&r)return `${r} × ${s[k+'Days']||1} days = ${s[k+'Fee']}`;return s[k+'Fee']?'fee '+s[k+'Fee']:''}
 const salOf=n=>salaries.find(x=>x.name.toLowerCase()===(n||'').toLowerCase());
+const salAt=(n,m)=>feeAt(salOf(n),m||today().slice(0,7));
 const skey=(n,m)=>'staff:'+n.toLowerCase()+'|'+m;
 const bill=s=>s.bill||'fixed';
 const isMonthly=s=>bill(s)==='monthly';
@@ -1112,7 +1124,7 @@ function team(){
   const sal=salOf(n),salDue=sal?monthsOf(sal).reduce((a,m)=>a+salRem(n,m),0):0;
   const owed=sh.reduce((a,s)=>a+feeOwed(s,'shoot'),0)+ed.reduce((a,s)=>a+feeOwed(s,'edit'),0)+salDue;
   const last=[...sh,...ed].map(s=>s.date||'').sort().pop()||'';
-  return {n,sh:sh.length,ed:ed.length,er:ed.reduce((a,s)=>a+(s.reels||[]).length,0),fee,owed,last,sal:sal?.fee||''};
+  return {n,sh:sh.length,ed:ed.length,er:ed.reduce((a,s)=>a+(s.reels||[]).length,0),fee,owed,last,sal:sal?String(salAt(n)):''};
  });
  $('#team').hidden=false;
  $('#team').innerHTML=`<div class="ch"><h2>Staff work</h2><button type="button" class="primary" data-emp="">+ Add employee</button></div><div class="scroll"><table class="stack"><thead><tr><th>Employee</th><th class="n">Shoots</th><th class="n">Edits (reels)</th><th class="n">Job fees</th><th class="n">Salary / month</th><th class="n">Unpaid</th><th>Last job</th><th></th></tr></thead><tbody>${rows.sort((a,b)=>(b.sh+b.ed)-(a.sh+a.ed)).map(o=>`<tr><td>${esc(o.n)}</td><td class="n">${o.sh}</td><td class="n">${o.ed} (${o.er})</td><td class="n">${o.fee||'—'}</td><td class="n">${esc(o.sal)||'—'}</td><td class="n${o.owed?' owe':''}">${o.owed||'—'}</td><td>${esc(fmt(o.last))}</td><td class="ta">${o.owed?`<button type="button" class="sm" data-pay="${esc(o.n)}">Pay</button>`:''}${staff.includes(o.n)?`<button type="button" class="sm" data-emp="${esc(o.n)}">Edit</button>`:''}</td></tr>`).join('')}</tbody></table></div>`;
@@ -1240,7 +1252,7 @@ function sync(){
  ['#famtl','#fpayrow'].forEach(id=>$(id).classList.toggle('hide',b==='monthly'));
  $('#fmhint').classList.toggle('hide',b!=='monthly');
  $('#famt').readOnly=b==='reel'||b==='day'||(b==='fixed'&&tier);calc();
- syncPay('s','#fby','#fsb','#fsr','#fsd','#fsfee');syncPay('e','#feby','#feb','#fer','#fed','#fefee');
+ syncPay('s','#fby','#fsb','#fsr','#fsr2','#fsd','#fsfee');syncPay('e','#feby','#feb','#fer','#fer2','#fed','#fefee');
 }
 function fillPeople(extra){
  const ns=[...new Set([...staff,...extra.filter(n=>n&&n!=='Me'&&n!=='Client')])];
@@ -1256,28 +1268,41 @@ function openForm(s){
  $('#fclient').value=s?.client||'';fcFill();$('#fproj').value=s?.project||'';$('#floc').value=s?.location||'';$('#ffoot').value=s?.footage||'';$('#ffootp').value=s?.footPath||'';$('#footl').innerHTML=[...new Set(shoots.map(x=>x.footage).filter(Boolean))].map(n=>`<option value="${esc(n)}">`).join('');$('#famt').value=s?.amount||'';$('#fnotes').value=s?.notes||'';
  $('#fbill').value=s?bill(s):'fixed';$('#frate').value=s?.rate||'';$('#fdays').value=s?.days||1;$('#fincl').value=s?.incl||'';$('#fextra').value=s?.extra||'';
  $('#fpay').value=s?payOf(s):'Unpaid';$('#fgot').value=s?.got||'';$('#fpaid').value=s?.paidOn||'';
- $('#fby').value=s&&staffShot(s)?shotOf(s):'Me';$('#fsfee').value=s?.shootFee||'';$('#fspaid').value=s?.shootPaid?'Yes':'No';$('#fsb').value=s?basis(s,'shoot'):'fixed';$('#fsr').value=s?.shootRate||'';$('#fsd').value=s?.shootDays||1;
- $('#feby').value=s?editOf(s):'Me';$('#fefee').value=s?.editFee||'';$('#fepaid').value=s?.editPaid?'Yes':'No';$('#feb').value=s?basis(s,'edit'):'fixed';$('#fer').value=s?.editRate||'';$('#fed').value=s?.editDays||1;
+ $('#fby').value=s&&staffShot(s)?shotOf(s):'Me';$('#fsfee').value=s?.shootFee||'';$('#fspaid').value=s?.shootPaid?'Yes':'No';$('#fsb').value=s?basis(s,'shoot'):'fixed';$('#fsr').value=s?.shootRate||'';$('#fsr2').value=s?.shootReelRate||'';$('#fsd').value=s?.shootDays||1;
+ $('#feby').value=s?editOf(s):'Me';$('#fefee').value=s?.editFee||'';$('#fepaid').value=s?.editPaid?'Yes':'No';$('#feb').value=s?basis(s,'edit'):'fixed';$('#fer').value=s?.editRate||'';$('#fer2').value=s?.editReelRate||'';$('#fed').value=s?.editDays||1;
  setRows(s?(s.reels||[]):[{id:uid(),name:'Reel 1',delivered:''}]);setExps(s?.expenses||[]);
  $('#fdue').value=s?dueOf(s):addDays(today(),B().dueDays);$('#fdue').dataset.t=s?.due?'1':'';$('#fdone').value=s?.doneOn||'';$('#fadv').checked=false;
  $('#fpayh').textContent=s&&jobTotal(s)?`Received ${inr(num(s.got))} of ${inr(jobTotal(s))}. Payments are recorded with Record payment, so each one gets a receipt.`:'';
  $('#fuse').checked=!s?.custom;useDefault(!s);$('#dlg').showModal();
 }
-function syncPay(P,who,b,r,d,f){
- const on=$(who).value!=='Me',v=$(b).value;
- document.querySelectorAll(`#dlg [class*="${P}-"]`).forEach(el=>{const c=el.classList;el.classList.toggle('hide',(c.contains(P+'-on')&&!on)||(c.contains(P+'-nosal')&&v==='salary')||(c.contains(P+'-sal')&&v!=='salary')||(c.contains(P+'-rate')&&v!=='reel'&&v!=='day')||(c.contains(P+'-days')&&v!=='day'))});
- document.querySelector(`#dlg .${P}-rl`).textContent=v==='day'?'Rate per day':'Rate per reel';
- $(f).readOnly=v==='reel'||v==='day';
- const rt=num($(r).value);if(rt&&(v==='reel'||v==='day'))$(f).value=String(Math.round(rt*(v==='reel'?readRows().length:(+$(d).value||0))*100)/100);
+function syncPay(P,who,b,r,r2e,d,f){
+ const on=$(who).value!=='Me',v=$(b).value,dr=v==='dayreel';
+ document.querySelectorAll(`#dlg [class*="${P}-"]`).forEach(el=>{const c=el.classList;el.classList.toggle('hide',(c.contains(P+'-on')&&!on)||(c.contains(P+'-nosal')&&v==='salary')||(c.contains(P+'-sal')&&v!=='salary')||(c.contains(P+'-rate')&&!['reel','day','dayreel'].includes(v))||(c.contains(P+'-rate2')&&!dr)||(c.contains(P+'-days')&&v!=='day'&&!dr))});
+ document.querySelector(`#dlg .${P}-rl`).textContent=v==='reel'?'Rate per reel':'Rate per day';
+ $(f).readOnly=['reel','day','dayreel'].includes(v);
+ const rt=num($(r).value),rr=num($(r2e).value),n=readRows().length,q=+$(d).value||0;
+ if(rt&&(v==='reel'||v==='day'))$(f).value=String(Math.round(rt*(v==='reel'?n:q)*100)/100);
+ if(dr&&(rt||rr))$(f).value=String(Math.round((rt*q+rr*n)*100)/100);
 }
 const tierExtra=(incl,extra,n)=>num(extra)&&n>num(incl)?r2((n-num(incl))*num(extra)):0;
 function calc(){const b=$('#fbill').value,r=num($('#frate').value),n=readRows().length,x=tierExtra($('#fincl').value,$('#fextra').value,n),tier=!!(num($('#fincl').value)||num($('#fextra').value));
  if(b==='fixed'&&tier){$('#famt').value=String(r2(r+x));$('#fxh').textContent=x?`${n-num($('#fincl').value)} extra reel${n-num($('#fincl').value)===1?'':'s'}: +${inr(x)}`:'No extra reels yet.';return}
  if(!r||(b!=='reel'&&b!=='day'))return;const q=b==='reel'?n:(+$('#fdays').value||0);$('#famt').value=String(r2(r*q+(b==='day'?x:0)));if(b==='day')$('#fxh').textContent=x?`${n-num($('#fincl').value)} extra reel${n-num($('#fincl').value)===1?'':'s'}: +${inr(x)}`:'For packages like 10,000 a day for 5 reels, then 2,000 per extra reel.'}
 ['#fwork','#fby','#feby','#fbill','#fsb','#feb'].forEach(id=>$(id).addEventListener('change',sync));
-['#fsr','#fsd','#fer','#fed'].forEach(id=>$(id).addEventListener('input',sync));
-[['#fby','#fsb'],['#feby','#feb']].forEach(([w,b])=>$(w).addEventListener('change',()=>{$(b).value=salOf($(w).value)?'salary':($(b).value==='salary'?'fixed':$(b).value);sync()}));
-[['#fby','#fsb','#fsr','#fsfee'],['#feby','#feb','#fer','#fefee']].forEach(([w,b,r,f])=>$(w).addEventListener('change',()=>{const d=staffRate($(w).value);if(!d||salOf($(w).value))return;$(b).value=d.basis;if(d.basis==='fixed'){$(f).value=d.rate;$(r).value=''}else $(r).value=d.rate;sync()}));
+['#fsr','#fsd','#fer','#fed','#fsr2','#fer2'].forEach(id=>$(id).addEventListener('input',sync));
+/* fill an employee's rates (as at the job date) into the job form */
+const SF={shoot:['#fby','#fsb','#fsr','#fsr2','#fsfee'],edit:['#feby','#feb','#fer','#fer2','#fefee']};
+function fillStaff(k,force){const[w,b,r,r2e,f]=SF[k],n=$(w).value;if(n==='Me'||n==='Client'){sync();return}
+ const d=$('#fdate').value||today(),rt=empRates(n,d);
+ if(force){const nb=pickBasis(n,k,d);if(nb)$(b).value=nb;else if($(b).value==='salary')$(b).value='fixed'}
+ const v=$(b).value;
+ if(v==='fixed'&&rt.fixed)$(f).value=rt.fixed;
+ if((v==='day'||v==='reel')&&rt[v])$(r).value=rt[v];
+ if(v==='dayreel'){if(rt.day)$(r).value=rt.day;if(rt.reel)$(r2e).value=rt.reel}
+ sync()}
+$('#fby').addEventListener('change',()=>fillStaff('shoot',true));$('#feby').addEventListener('change',()=>fillStaff('edit',true));
+$('#fsb').addEventListener('change',()=>fillStaff('shoot',false));$('#feb').addEventListener('change',()=>fillStaff('edit',false));
+$('#fdate').addEventListener('change',()=>{if(editId)return;fillStaff('shoot',false);fillStaff('edit',false);if($('#fuse').checked)useDefault(true)});
 ['#frate','#fdays'].forEach(id=>$(id).addEventListener('input',calc));
 ['#fincl','#fextra'].forEach(id=>$(id).addEventListener('input',sync));
 $('#fdue').addEventListener('input',()=>$('#fdue').dataset.t='1');
@@ -1290,15 +1315,15 @@ $('#fn').addEventListener('change',()=>{
 });
 $('#rows').addEventListener('click',e=>{if(e.target.closest('.rdel')){e.target.closest('.rr').remove();$('#fn').value=readRows().length;calc();sync()}});
 document.querySelectorAll('dialog .close').forEach(b=>b.addEventListener('click',()=>b.closest('dialog').close()));
-function payFields(k,who,b,r,d,f,pd2){const on=who!=='Me',v=on?$(b).value:'fixed',sal=v==='salary';return {[k+'Basis']:v,[k+'Rate']:on&&(v==='reel'||v==='day')?$(r).value.trim():'',[k+'Days']:on&&v==='day'?$(d).value:'',[k+'Fee']:on&&!sal?$(f).value.trim():'',[k+'Paid']:on&&!sal&&$(pd2).value==='Yes'}}
+function payFields(k,who,b,r,r2e,d,f,pd2){const on=who!=='Me',v=on?$(b).value:'fixed',sal=v==='salary';return {[k+'Basis']:v,[k+'Rate']:on&&['reel','day','dayreel'].includes(v)?$(r).value.trim():'',[k+'ReelRate']:on&&v==='dayreel'?$(r2e).value.trim():'',[k+'Days']:on&&(v==='day'||v==='dayreel')?$(d).value:'',[k+'Fee']:on&&!sal?$(f).value.trim():'',[k+'Paid']:on&&!sal&&$(pd2).value==='Yes'}}
 $('#frm').addEventListener('submit',async e=>{
  e.preventDefault();
  const old=formBase,ed=$('#fwork').value==='edit',by=ed?'Me':$('#fby').value,eby=$('#feby').value;
  const s={id:editId||uid(),work:ed?'edit':'shoot',date:$('#fdate').value,client:$('#fclient').value.trim(),project:$('#fproj').value.trim(),location:$('#floc').value.trim(),footage:$('#ffoot').value.trim(),footPath:$('#ffootp').value.trim(),
   custom:!!(profOf($('#fclient').value)?.bill&&!$('#fuse').checked),bill:$('#fbill').value,rate:$('#frate').value.trim(),days:$('#fbill').value==='day'?$('#fdays').value:'',incl:['fixed','day'].includes($('#fbill').value)?$('#fincl').value:'',extra:['fixed','day'].includes($('#fbill').value)?$('#fextra').value.trim():'',
   amount:$('#fbill').value==='monthly'?'':$('#famt').value.trim(),pay:$('#fpay').value,got:$('#fgot').value.trim(),paidOn:$('#fpaid').value,
-  ...payFields('shoot',by,'#fsb','#fsr','#fsd','#fsfee','#fspaid'),shotBy:by,
-  ...payFields('edit',eby,'#feb','#fer','#fed','#fefee','#fepaid'),editedBy:eby,
+  ...payFields('shoot',by,'#fsb','#fsr','#fsr2','#fsd','#fsfee','#fspaid'),shotBy:by,
+  ...payFields('edit',eby,'#feb','#fer','#fer2','#fed','#fefee','#fepaid'),editedBy:eby,
   notes:$('#fnotes').value.trim(),expenses:readExps(),reels:readRows(),due:$('#fdue').value,doneOn:$('#fdone').value,created:old?.created||Date.now(),updated:Date.now()};
  const ok=await commit({id:s.id,base:formBase,mine:s});
  if(ok&&quoteForJob){const q=quoteForJob;quoteForJob=null;await commit({quote:{patch:{id:q.id,status:'Accepted',jobId:s.id}}})}
@@ -1306,33 +1331,18 @@ $('#frm').addEventListener('submit',async e=>{
 });
 
 /* ---------- settings ---------- */
-let draft=[],dplans=[],dsal=[],drates={},drates0={},eFrom=null,renames=[];
-function drawEmps(){$('#emps').innerHTML=draft.length?draft.map((n,i)=>{const sl=dsal.find(x=>x.name.toLowerCase()===n.toLowerCase()),[b,r]=(drates[n.toLowerCase()]||'').split(':');return `<li><span>${esc(n)}${sl?` · salary ${esc(sl.fee)} a month from ${esc(mLabel(sl.from))}`:''}${b?` · default ${esc(BILL_NAMES[b]||b)} ${esc(r)}`:''}</span><span class="acts"><button type="button" data-ei="${i}">Edit</button><button type="button" data-i="${i}">Remove</button></span></li>`}).join(''):'<li><span class="hint">No employees yet.</span></li>'}
 $('#set').addEventListener('click',()=>{
  if(!ready){toast('Connect to Google Drive first — see the box at the top.');return}
  {const b=B();for(const k of BF){const el=$('#s_'+k);if(!el)continue;if(el.type==='checkbox')el.checked=!!b[k];else el.value=b[k]??''}}showLogo();
- dsal=salaries.map(x=>({...x}));$('#efrom').value=today().slice(0,7);
- draft=[...staff];drates={};for(const n of staff){const v=business['rate:'+n.toLowerCase()];if(v)drates[n.toLowerCase()]=v}drates0={...drates};eFrom=null;renames=[];$('#sbiz').value=biz;$('#sme').value=me;$('#spath').textContent=folder;drawEmps();$('#sdlg').showModal();
+ $('#sbiz').value=biz;$('#sme').value=me;$('#spath').textContent=folder;$('#sdlg').showModal();
 });
-$('#eadd').addEventListener('click',()=>{const n=$('#enew').value.trim();if(!n)return;
- if(eFrom&&eFrom.toLowerCase()!==n.toLowerCase()){if(draft.some(x=>x.toLowerCase()===n.toLowerCase())){toast(n+' already exists');return}const i=draft.findIndex(x=>x.toLowerCase()===eFrom.toLowerCase());if(i>=0)draft.splice(i,1);dsal=dsal.filter(x=>x.name.toLowerCase()!==eFrom.toLowerCase());delete drates[eFrom.toLowerCase()];renames.push({from:eFrom,to:n})}eFrom=null;drates[n.toLowerCase()]=$('#ebasis').value&&$('#erate').value.trim()?$('#ebasis').value+':'+$('#erate').value.trim():'';$('#ebasis').value='';$('#erate').value='';if(['me','client'].includes(n.toLowerCase())){toast('Pick a different name');return}if(!draft.some(x=>x.toLowerCase()===n.toLowerCase()))draft.push(n);dsal=dsal.filter(x=>x.name.toLowerCase()!==n.toLowerCase());if($('#esal').value.trim())dsal.push({name:n,fee:$('#esal').value.trim(),from:$('#efrom').value||today().slice(0,7)});$('#enew').value='';$('#esal').value='';drawEmps();$('#enew').focus()});
-$('#enew').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#eadd').click()}});
-$('#emps').addEventListener('click',e=>{const eb=e.target.closest('button[data-ei]');if(eb){const n=draft[+eb.dataset.ei];eFrom=n;const sl=dsal.find(x=>x.name.toLowerCase()===n.toLowerCase()),[b,r]=(drates[n.toLowerCase()]||'').split(':');$('#enew').value=n;$('#esal').value=sl?.fee||'';$('#efrom').value=sl?.from||'';$('#ebasis').value=b||'';$('#erate').value=r||'';$('#enew').focus();return}
- const b=e.target.closest('button[data-i]');if(b){const n=draft.splice(+b.dataset.i,1)[0];dsal=dsal.filter(x=>x.name.toLowerCase()!==n.toLowerCase());drawEmps()}});
 $('#sfrm').addEventListener('submit',async e=>{
  e.preventDefault();
- if($('#enew').value.trim())$('#eadd').click();
  me=$('#sme').value.trim()||me;try{localStorage.setItem('pp.me',me)}catch(e){}
- const nb={...business};for(const k of Object.keys(nb))if(k.startsWith('rate:'))nb[k]='';for(const n of draft)nb['rate:'+n.toLowerCase()]=drates[n.toLowerCase()]||'';
+ const nb={...business};
  for(const k of BF){const el=$('#s_'+k);if(!el)continue;nb[k]=el.type==='checkbox'?(el.checked?'1':''):el.value.trim()}
- const ok=await commit({staffRename:renames.slice(),meta:{base:{business:{...business},staff:[...staff],biz,plans:plans.map(p=>({...p})),salaries:salaries.map(x=>({...x}))},mine:{business:nb,staff:draft,biz:$('#sbiz').value.trim()||BIZ,plans:plans.map(p=>({...p})),salaries:dsal}}});
- if(ok){
-  let n2=0;
-  for(const n of draft){const k=n.toLowerCase(),now=drates[k]||'';if(!now||now===drates0[k])continue;const[b,r]=now.split(':');
-   const js=shoots.filter(s=>restaff(s,n,{basis:b,rate:r}));if(!js.length)continue;
-   const a=await askScope({title:`Change ${n}’s unpaid fees too?`,text:`${n}’s default is now ${BILL_NAMES[b]||b} ${r}. Fees already paid are never changed.`,opts:[['new','New jobs only'],['from','Unpaid fees on jobs from a date onwards']],def:today()});
-   if(a?.mode==='from'){const jc=js.filter(s=>(s.date||'')>=(a.from||'')).map(s=>({id:s.id,base:s,mine:restaff(s,n,{basis:b,rate:r})}));if(jc.length&&await commit({jobs:jc}))n2+=jc.length}}
-  drates0={...drates};$('#sdlg').close();setTimeout(saveSettingsBackup,500);const rn=renames.splice(0);if(rn.length)toast('Renamed '+rn.map(r=>r.from+' to '+r.to).join(', ')+' on all jobs and payments');else toast('Settings saved'+(n2?` · ${n2} job fee${n2===1?'':'s'} updated`:''))}
+ const ok=await commit({meta:{base:{business:{...business},staff:[...staff],biz,plans:plans.map(p=>({...p})),salaries:salaries.map(x=>({...x}))},mine:{business:nb,staff:[...staff],biz:$('#sbiz').value.trim()||BIZ,plans:plans.map(p=>({...p})),salaries:salaries.map(x=>({...x}))}}});
+ if(ok){$('#sdlg').close();setTimeout(saveSettingsBackup,500);toast('Settings saved')}
 });
 $('#sopen').addEventListener('click',()=>desk?.shell?.showItemInFolder(file()).catch(e=>toast(e.message)));
 $('#simp').addEventListener('click',()=>$('#file').click());
@@ -1462,6 +1472,7 @@ function openProfile(p,name){
  if(!p&&name)$('#c_name').value=name;
  if(!p)$('#c_from').value=today().slice(0,7);
  $('#pdel').hidden=!p;$('#pdel').textContent='Delete client';
+ {const h=cHist(p),fh=parseFees(p?.fees);$('#c_hist').textContent=[h.length>1&&'Rate history: '+h.map(x=>`${x.from?'from '+fmt(x.from):'at first'} ${defText(x)}`).join(' · '),fh.length>1&&'Fee history: '+fh.map(([m,f])=>`from ${mLabel(m)} ${inr(f)}`).join(' · ')].filter(Boolean).join(' — ')}
  psync();checkIds();
  $('#pdlg').showModal();
 }
@@ -1494,30 +1505,35 @@ $('#pdel').addEventListener('click',async()=>{
 });
 $('#pfrm').addEventListener('submit',async e=>{
  e.preventDefault();
- const mine={id:pBase?.id||uid()};
+ const mine={...(pBase||{}),id:pBase?.id||uid()};/* keep fields this screen doesn't show */
  for(const k of PF){const el=$('#c_'+k);if(el)mine[k]=el.value.trim()}
  if(!mine.name)mine.name='Unnamed client';
  const clash=profiles.find(p=>p.id!==mine.id&&(p.name||'').toLowerCase()===mine.name.toLowerCase());
  if(clash){toast('A client called '+mine.name+' already exists.');return}
  const rename=pBase&&pBase.name&&pBase.name!==mine.name?{from:pBase.name,to:mine.name}:null;
  if(pBase?.fees)mine.fees=pBase.fees;
+ if(pBase?.rateHist)mine.rateHist=pBase.rateHist;
  let jobsCh=[];
  if(pBase&&mine.bill&&mine.bill!=='monthly'&&mine.rate&&(pBase.rate!==mine.rate||pBase.bill!==mine.bill||(pBase.incl||'')!==mine.incl||(pBase.extra||'')!==mine.extra)){
   const js=shoots.filter(s=>(s.client||'').trim().toLowerCase()===(pBase.name||'').toLowerCase()&&!s.custom&&!isMonthly(s));
-  if(js.length){const a=await askScope({title:'Change existing jobs too?',text:`${mine.name}’s default is now ${defText(mine)}. Jobs with a separate payment are never changed.`,opts:[['new','New jobs only'],['from','Jobs from a date onwards that aren’t billed yet'],['all','Jobs from a date onwards, including billed ones']],def:today()});
-   if(!a)return;
+  const had=pBase.bill&&pBase.bill!=='monthly'&&pBase.rate;
+  if(js.length||had){const a=await askScope({title:'From when does the new rate apply?',text:`${mine.name}’s default is now ${defText(mine)}${had?` (before: ${defText(pBase)})`:''}. Jobs dated before this keep the old rate. Jobs with a separate payment are never changed.`,always:true,def:today(),label:'Applies from',
+    opts:[['new','Only jobs added from now on (existing jobs keep their price)'],['from','Also existing jobs from this date that aren’t billed yet'],['all','Also jobs from this date that are already billed','Bills already issued don’t change. Use Revise on the bill (or a credit note once GST registered) to correct them.']]});
+   if(!a)return;const fd=a.from||today();
+   if(had){const oh=cHist(pBase),hs=oh.length?oh:[{from:'',bill:pBase.bill,rate:pBase.rate||'',incl:pBase.incl||'',extra:pBase.extra||''}];mine.rateHist=JSON.stringify([...hs.filter(x=>(x.from||'')<fd),{from:fd,bill:mine.bill,rate:mine.rate,incl:mine.incl||'',extra:mine.extra||''}])}
    if(a.mode==='all')a.mode='from',a.billed=true;
-   if(a.mode==='from')jobsCh=js.filter(s=>(s.date||'')>=(a.from||'')&&(a.billed||!billedIn(s.id))).map(s=>({id:s.id,base:s,mine:reprice(s,mine)}))}}
+   if(a.mode==='from')jobsCh=js.filter(s=>(s.date||'')>=fd&&(a.billed||!billedIn(s.id))).map(s=>({id:s.id,base:s,mine:reprice(s,mine)}))}}
  if(pBase&&mine.bill==='monthly'&&pBase.bill==='monthly'&&pBase.fee&&num(pBase.fee)!==num(mine.fee)){
-  const a=await askScope({title:'From which month is the new fee?',text:`Monthly fee changes from ${inr(pBase.fee)} to ${inr(mine.fee)}.`,opts:[['from','From a month onwards (earlier months keep the old fee)'],['all','Every month, including past months']],kind:'month',def:today().slice(0,7),label:'From month'});
-  if(!a)return;
-  if(a.mode==='all')mine.fees='';else{const old=parseFees(pBase.fees);const hist=old.length?old:[[pBase.from||'2000-01',pBase.fee]];mine.fees=[...hist.filter(([f])=>f<(a.from||today().slice(0,7))),[a.from||today().slice(0,7),mine.fee]].map(x=>x.join(':')).join(';')}}
+  const cm=today().slice(0,7),bw='Bills already issued for those months don’t change. Use Revise on the bill (or a credit note once GST registered) to correct them.';
+  const a=await askScope({title:'From which month is the new fee?',text:`Monthly fee changes from ${inr(pBase.fee)} to ${inr(mine.fee)}. Months already paid stay paid.`,opts:[['now',`From this month (${mLabel(cm)}) onwards`],['from','From a month you choose — it can be an earlier month (months before it keep the old fee)',bw],['all','Every month, including past months',bw]],kind:'month',def:cm,label:'From month'});
+  if(!a)return;const fm=a.mode==='now'?cm:(a.from||cm);
+  if(a.mode==='all')mine.fees='';else{const old=parseFees(pBase.fees);const hist=old.length?old:[[pBase.from||'2000-01',pBase.fee]];mine.fees=[...hist.filter(([f])=>f<fm),[fm,mine.fee]].map(x=>x.join(':')).join(';')}}
  if(await commit({prof:{id:mine.id,base:pBase,mine,rename},jobs:jobsCh})){$('#pdlg').close();if($('#cdlg').open)drawClients();toast((rename?'Client saved and their jobs renamed':'Client saved')+(jobsCh.length?` · ${jobsCh.length} job${jobsCh.length===1?'':'s'} repriced`:''))}
 });
 
 /* the job form uses the client's default payment unless "separate payment" is chosen */
 function useDefault(apply=true){
- const p=profOf($('#fclient').value),has=!!(p&&p.bill);
+ const p=profAt(profOf($('#fclient').value),$('#fdate').value),has=!!(p&&p.bill);
  $('#fuserow').classList.toggle('hide',!has);
  $('#fusetext').textContent=has?defText(p):'';
  const on=has&&$('#fuse').checked;
@@ -1629,22 +1645,99 @@ $('#pvsave').addEventListener('click',()=>{const f=pvSave;$('#pvdlg').close();f?
 
 /* ---------- ask how far back a rate change applies ---------- */
 let scRes=null;
-function askScope({title,text,opts,kind,def,label}){
+function askScope({title,text,opts,kind,def,label,always}){
  return new Promise(res=>{scRes=res;$('#sct').textContent=title;$('#scx').textContent=text||'';
   $('#sco').innerHTML=opts.map(([v,l],i)=>`<label class="chk"><input type="radio" name="scope" value="${v}"${i===0?' checked':''}> ${esc(l)}</label>`).join('');
   $('#scd').type=kind||'date';$('#scd').value=def||'';$('#scdt').textContent=label??'From';
-  const tg=()=>{const v=document.querySelector('#sco input:checked')?.value;$('#scdl').classList.toggle('hide',v!=='from');if(v==='from')setTimeout(()=>$('#scd').focus(),0)};tg();$('#sco').onchange=tg;
+  const tg=()=>{const v=document.querySelector('#sco input:checked')?.value,w=opts.find(o=>o[0]===v)?.[2]||'';$('#scw').textContent=w;$('#scw').classList.toggle('hide',!w);$('#scdl').classList.toggle('hide',!always&&v!=='from');if(v==='from')setTimeout(()=>$('#scd').focus(),0)};tg();$('#sco').onchange=tg;
   $('#scdlg').showModal()})}
 $('#scfrm').addEventListener('submit',e=>{e.preventDefault();const r={mode:document.querySelector('#sco input:checked')?.value,from:$('#scd').value};const f=scRes;scRes=null;$('#scdlg').close();f?.(r)});
 $('#scdlg').addEventListener('close',()=>{if(scRes){const f=scRes;scRes=null;f(null)}});
 function reprice(s,p){const b=p.bill,rt=num(p.rate),n=(s.reels||[]).length,x=b==='fixed'||b==='day'?tierExtra(p.incl,p.extra,n):0,tier=!!(num(p.incl)||num(p.extra)),amt=b==='reel'?r2(rt*n):b==='day'?r2(rt*(num(s.days)||1)+x):r2(rt+x);return {...s,bill:b,rate:b==='fixed'&&!tier?'':p.rate,incl:tier?p.incl:'',extra:tier?p.extra:'',amount:String(amt),pay:statusOf(num(s.got),amt+expTotal(s))}}
-const staffRate=n=>{const[b,r]=(B()['rate:'+(n||'').toLowerCase()]||'').split(':');return b?{basis:b,rate:r||''}:null};
-function restaff(s,n,rt){const m=JSON.parse(JSON.stringify(s));let ch=false;
- for(const k of ['shoot','edit']){const who=k==='shoot'?shotOf(s):editOf(s),on=k==='shoot'?staffShot(s)&&!isEdit(s):staffEdit(s);
-  if(!on||who.toLowerCase()!==n.toLowerCase()||basis(s,k)==='salary'||feePaid(s,k))continue;
-  const r=num(rt.rate),fee=rt.basis==='reel'?r2(r*(s.reels||[]).length):rt.basis==='day'?r2(r*(num(s[k+'Days'])||1)):r;
-  m[k+'Basis']=rt.basis;m[k+'Rate']=rt.basis==='fixed'?'':rt.rate;m[k+'Fee']=String(fee);ch=true}
+/* Employee rates: business['rates:<name>'] holds a JSON list of {from,day,reel,fixed} (from = YYYY-MM-DD, '' = from the start).
+   business['rate:<name>']='basis:rate' is the older single default; it is still read when there is no list, and kept up to date for older copies of the app. */
+const RK=['day','reel','fixed'],RNAME={day:'a day',reel:'a reel',fixed:'a job'};
+function empHist(n){const k=(n||'').toLowerCase();let h=[];try{h=JSON.parse(business['rates:'+k]||'[]')}catch(e){h=[]}
+ if(!Array.isArray(h)||!h.length){const[b,r]=(business['rate:'+k]||'').split(':');h=RK.includes(b)&&r?[{from:'',[b]:r}]:[]}
+ return h.filter(x=>x&&typeof x==='object').sort((a,b)=>(a.from||'').localeCompare(b.from||''))}
+function ratesAt(h,d){const day=d||today();let o=h[0]||{};for(const x of h)if((x.from||'')<=day)o=x;return {day:o.day||'',reel:o.reel||'',fixed:o.fixed||''}}
+const empRates=(n,d)=>ratesAt(empHist(n),d);
+const ratesText=r=>RK.filter(k=>r&&r[k]).map(k=>`${r[k]} ${RNAME[k]}`).join(', ');
+function pickBasis(n,k,d){const r=empRates(n,d),b=(k==='shoot'?['day','fixed','reel']:['reel','fixed','day']).find(x=>r[x]);return b||(salOf(n)?'salary':'')}
+/* reprice an employee's fee on one job with new rates, keeping the job's pay type; paid=true also changes fees already paid */
+function restaff(s,n,rt,paid){const m=JSON.parse(JSON.stringify(s));let ch=false;
+ for(const k of ['shoot','edit']){const who=k==='shoot'?shotOf(s):editOf(s),on=k==='shoot'?staffShot(s)&&!isEdit(s):staffEdit(s),b=basis(s,k);
+  if(!on||who.toLowerCase()!==n.toLowerCase()||b==='salary'||(!paid&&feePaid(s,k)))continue;
+  const nr=(s.reels||[]).length,dy=num(s[k+'Days'])||1;let fee=null,rate=s[k+'Rate']||'',rr=s[k+'ReelRate']||'';
+  if(b==='fixed'&&rt.fixed)fee=r2(num(rt.fixed));
+  else if((b==='day'||b==='reel')&&rt[b]){rate=rt[b];fee=r2(num(rate)*(b==='day'?dy:nr))}
+  else if(b==='dayreel'&&(rt.day||rt.reel)){rate=rt.day||rate;rr=rt.reel||rr;fee=r2(num(rate)*dy+num(rr)*nr)}
+  if(fee===null||(num(s[k+'Fee'])===fee&&rate===(s[k+'Rate']||'')&&rr===(s[k+'ReelRate']||'')))continue;
+  if(b!=='fixed')m[k+'Rate']=rate;if(b==='dayreel')m[k+'ReelRate']=rr;m[k+'Fee']=String(fee);
+  const pd=feePaid(s,k);if(pd&&fee>pd+0.009){m[k+'Paid']=false;m[k+'PaidAmt']=String(pd)}
+  ch=true}
  return ch?m:null}
+
+/* Client default rates: profile.rateHist holds a JSON list of {from,bill,rate,incl,extra} so jobs keep the rate of their date. */
+function cHist(p){let h=[];try{h=JSON.parse(p?.rateHist||'[]')}catch(e){h=[]}return Array.isArray(h)?h.filter(x=>x&&x.bill).sort((a,b)=>(a.from||'').localeCompare(b.from||'')):[]}
+function profAt(p,d){const h=cHist(p);if(!p||!h.length||!p.bill||p.bill==='monthly')return p;const day=d||today();let o=h[0];for(const x of h)if((x.from||'')<=day)o=x;return o.bill==='monthly'?p:{...p,bill:o.bill,rate:o.rate||'',incl:o.incl||'',extra:o.extra||''}}
+
+/* ---------- employees (managed from Team & pay) ---------- */
+let eCur=null,eArm=null;
+function drawEmps(){const ns=staff.slice().sort((a,b)=>a.localeCompare(b));
+ $('#emps').innerHTML=ns.length?ns.map(n=>{const r=ratesText(empRates(n)),sl=salOf(n),h=empHist(n).length+Math.max(0,parseFees(sl?.fees).length-1);
+  return `<li><span><b>${esc(n)}</b> <span class="hint">${esc([r,sl&&`salary ${inr(salAt(n))} a month`].filter(Boolean).join(' · ')||'No rates yet')}${h>1?` · ${h} rate changes kept`:''}</span></span><span class="acts"><button type="button" data-ee="${esc(n)}">Edit</button></span></li>`}).join(''):'<li><span class="hint">No employees yet. Add the people who shoot or edit for you, with their rates.</span></li>'}
+function editEmp(n){eCur=n||'';eArm=null;const r=n?empRates(n):{},sl=n?salOf(n):null;
+ $('#efrm').classList.remove('hide');$('#eleg').textContent=n?'Edit '+n:'New employee';
+ $('#enew').value=n||'';$('#eday').value=r.day||'';$('#ereel').value=r.reel||'';$('#efix').value=r.fixed||'';
+ $('#esal').value=sl?String(salAt(n)):'';$('#efrom').value=sl?.from||today().slice(0,7);$('#efroml').classList.toggle('hide',!!sl);
+ $('#edel').hidden=!n;$('#edel').textContent='Remove employee';
+ const h=n?empHist(n):[],sh=parseFees(sl?.fees);
+ $('#ehist').innerHTML=h.length>1||sh.length>1?`<p class="hint"><b>Rate history</b> — each job uses the rate of its date</p><ul class="ehist">${h.map(x=>`<li>${x.from?'From '+esc(fmt(x.from)):'From the start'}: ${esc(ratesText(x)||'no rates')}</li>`).join('')}${sh.length>1?sh.map(([m,f])=>`<li>Salary from ${esc(mLabel(m))}: ${esc(inr(f))} a month</li>`).join(''):''}</ul>`:'';
+ setTimeout(()=>$('#enew').focus(),0)}
+function openEmployees(n){if(!ready){toast('Connect to Google Drive first — see the box at the top.');return}
+ drawEmps();$('#efrm').classList.add('hide');eCur=null;if(!$('#edlg').open)$('#edlg').showModal();if(typeof n==='string')editEmp(n)}
+$('#eaddb').addEventListener('click',()=>editEmp(''));
+$('#ecan').addEventListener('click',()=>{$('#efrm').classList.add('hide');eCur=null});
+$('#emps').addEventListener('click',e=>{const b=e.target.closest('button[data-ee]');if(b)editEmp(b.dataset.ee)});
+const metaBase=()=>({business:{...business},staff:[...staff],biz,plans:plans.map(p=>({...p})),salaries:salaries.map(x=>({...x}))});
+$('#efrm').addEventListener('submit',async e=>{e.preventDefault();
+ const old=eCur||'',ol=old.toLowerCase(),n=$('#enew').value.trim(),nl=n.toLowerCase();
+ if(!n){toast('Type the employee’s name');return}
+ if(['me','client'].includes(nl)){toast('Pick a different name');return}
+ if(staff.some(x=>x.toLowerCase()===nl&&x.toLowerCase()!==ol)){toast(n+' already exists');return}
+ const rt={day:$('#eday').value.trim(),reel:$('#ereel').value.trim(),fixed:$('#efix').value.trim()},sv=$('#esal').value.trim();
+ const oh=old?empHist(old):[],or=old?empRates(old):{day:'',reel:'',fixed:''},rChanged=RK.some(k=>(rt[k]||'')!==(or[k]||''));
+ let hist=oh,scope=null,from='';
+ if(rChanged&&oh.some(x=>ratesText(x))){
+  const a=await askScope({title:`From when do ${n}’s new rates apply?`,text:`New rates: ${ratesText(rt)||'none'} (before: ${ratesText(or)||'none'}). Jobs dated before this keep the old rates.`,always:true,def:today(),label:'Applies from',
+   opts:[['new','Only jobs added from now on (existing jobs keep their fees)'],['unpaid','Also existing jobs from this date whose fee isn’t paid yet'],['paid','Also jobs from this date that are already paid','Staff payments and vouchers already made don’t change. If a fee goes up, the difference shows as unpaid; if it goes down, nothing is taken back.']]});
+  if(!a)return;from=a.from||today();scope=a.mode;hist=[...oh.filter(x=>(x.from||'')<from),{from,...rt}]}
+ else if(rChanged)hist=[{from:'',...rt}];
+ const sl=old?salOf(old):null,cm=today().slice(0,7);let ns=null;
+ if(sv){if(sl&&num(sv)!==salAt(old)){
+   const a=await askScope({title:`From which month is ${n}’s new salary?`,text:`Salary changes from ${inr(salAt(old))} to ${inr(sv)} a month. Months already paid stay paid.`,kind:'month',def:cm,label:'From month',
+    opts:[['from','From a month onwards — it can be an earlier month (months before it keep the old salary)'],['all','Every month, including past months','Unpaid past months will show the new salary.']]});
+   if(!a)return;const fm=a.from||cm,ohs=parseFees(sl.fees),hs=ohs.length?ohs:[[sl.from||'2000-01',sl.fee]];
+   ns={...sl,name:n,fee:sv,fees:a.mode==='all'?'':[...hs.filter(([f])=>f<fm),[fm,sv]].map(x=>x.join(':')).join(';')}}
+  else ns=sl?{...sl,name:n}:{name:n,fee:sv,from:$('#efrom').value||cm}}
+ const nb={...business};
+ if(old&&ol!==nl){nb['rate:'+ol]='';nb['rates:'+ol]=''}
+ if(rChanged||ol!==nl){const live=hist.some(x=>ratesText(x)),c=ratesAt(hist,today()),pb=RK.find(k=>c[k]);nb['rates:'+nl]=live?JSON.stringify(hist):'';nb['rate:'+nl]=pb?pb+':'+c[pb]:''}
+ const nsal=[...salaries.filter(x=>![ol,nl].includes(x.name.toLowerCase())).map(x=>({...x})),...(ns?[ns]:[])];
+ const nst=old?staff.map(x=>x===old?n:x):[...staff,n];
+ const ok=await commit({staffRename:old&&old!==n?[{from:old,to:n}]:[],meta:{base:metaBase(),mine:{business:nb,staff:nst,biz,plans:plans.map(p=>({...p})),salaries:nsal}}});
+ if(!ok)return;
+ let nj=0;
+ if(scope==='unpaid'||scope==='paid'){const jc=shoots.filter(s=>(s.date||'')>=from).map(s=>({s,m:restaff(s,n,rt,scope==='paid')})).filter(x=>x.m).map(x=>({id:x.s.id,base:x.s,mine:x.m}));if(jc.length&&await commit({jobs:jc}))nj=jc.length}
+ setTimeout(saveSettingsBackup,500);$('#efrm').classList.add('hide');eCur=null;drawEmps();
+ toast((old?(old!==n?`Renamed ${old} to ${n} on all jobs and payments`:n+' saved'):n+' added')+(nj?` · ${nj} job fee${nj===1?'':'s'} updated`:''));
+});
+$('#edel').addEventListener('click',async()=>{const n=eCur;if(!n)return;
+ if(eArm!==n){eArm=n;$('#edel').textContent='Click again to remove '+n;setTimeout(()=>{if(eArm===n){eArm=null;$('#edel').textContent='Remove employee'}},4000);return}
+ eArm=null;const l=n.toLowerCase(),nb={...business,['rate:'+l]:'',['rates:'+l]:''};
+ if(await commit({meta:{base:metaBase(),mine:{business:nb,staff:staff.filter(x=>x!==n),biz,plans:plans.map(p=>({...p})),salaries:salaries.filter(x=>x.name.toLowerCase()!==l).map(x=>({...x}))}}})){setTimeout(saveSettingsBackup,500);$('#efrm').classList.add('hide');eCur=null;drawEmps();toast(n+' removed. Their past jobs and payments are kept.')}
+});
 
 /* ---------- business details & bills ---------- */
 const BDEF={legal:'',address:'',phone:'',email:'',pan:'',gstin:'',state:'',bankName:'',accNo:'',bank:'',ifsc:'',upi:'',prefix:'SC-',start:'1',
@@ -2242,7 +2335,7 @@ function staffDue(n){
   if(shotOf(s)===n&&staffShot(s)&&feeOwed(s,'shoot'))out.push({k:'shoot',j:s.id,amt:feeOwed(s,'shoot'),label:`Shoot – ${fmt(s.date)} · ${s.client}${s.project?' – '+s.project:''}${pp(s,'shoot')}`});
   if(editOf(s)===n&&staffEdit(s)&&feeOwed(s,'edit'))out.push({k:'edit',j:s.id,amt:feeOwed(s,'edit'),label:`Editing – ${fmt(s.date)} · ${s.client}${s.project?' – '+s.project:''} (${(s.reels||[]).length} reels)${pp(s,'edit')}`});
  }
- const sal=salOf(n);if(sal)for(const m of monthsOf(sal)){const r=salRem(n,m),g=num(months[skey(n,m)]?.got);if(r>0.009)out.push({k:'sal',id:skey(n,m),amt:r,label:'Salary – '+mLabel(m)+(g?` (part paid ${inr(g)} of ${inr(sal.fee)})`:'')})}
+ const sal=salOf(n);if(sal)for(const m of monthsOf(sal)){const r=salRem(n,m),g=num(months[skey(n,m)]?.got);if(r>0.009)out.push({k:'sal',id:skey(n,m),amt:r,label:'Salary – '+mLabel(m)+(g?` (part paid ${inr(g)} of ${inr(salAt(n,m))})`:'')})}
  return out;
 }
 let spEdit=null;
@@ -2310,7 +2403,7 @@ function staffApply(v,sign){
  const ch=new Map(),mset={};
  for(const x of v.items){
   if(x.k==='adv')continue;
-  if(x.k==='sal'){const cur=months[x.id],f=num(salOf(v.name)?.fee),got=r2((cur?.paid?num(cur.got||f):num(cur?.got))+sign*x.amt);
+  if(x.k==='sal'){const cur=months[x.id],f=salAt(v.name,x.id.split('|')[1]),got=r2((cur?.paid?num(cur.got||f):num(cur?.got))+sign*x.amt);
    mset[x.id]=got>=f-0.009?{paid:true,paidOn:v.date,got:String(got),by:me,voucher:v.no}:got>0.009?{paid:false,got:String(got),by:me,voucher:cur?.voucher||v.no}:null;continue}
   if(!ch.has(x.j)){const s=shoots.find(y=>y.id===x.j);if(s)ch.set(x.j,{base:s,mine:{...s}})}
   const c=ch.get(x.j);if(!c)continue;const m=c.mine,k=x.k;
@@ -2361,9 +2454,6 @@ $('#spays').addEventListener('click',async e=>{
  if(await commit({jobs:ap.jobs,monthsSet:ap.months,spay:{del:v.id}}))toast('Staff payment undone');
 });
 $('#team').addEventListener('click',e=>{const b=e.target.closest('button[data-pay]');if(b)return openStaffPay(b.dataset.pay);const m=e.target.closest('button[data-emp]');if(m)openEmployees(m.dataset.emp)});
-function openEmployees(n){$('#set').click();if(!$('#sdlg').open)return;$('#sdlg').classList.add('emp-only');$('#sdlg h3').textContent='Employees';const vt=$('#vtitle');if(vt){vt.dataset.was=vt.textContent;vt.textContent='Employees';$('#vsub').textContent='Add people, change their name or default rate, or remove them'}
- if(n){const i=draft.findIndex(x=>x.toLowerCase()===n.toLowerCase());const eb=document.querySelector(`#emps [data-ei="${i}"]`);if(eb)eb.click()}setTimeout(()=>$('#enew').focus(),50)}
-$('#sdlg').addEventListener('close',()=>{$('#sdlg').classList.remove('emp-only');$('#sdlg h3').textContent='Settings'});
 
 /* ---------- dashboard: money in and out by month ---------- */
 const COSTCATS=['Rent','Equipment','Software and subscriptions','Travel','Marketing','Internet and phone','Repairs','Fuel','Other'];
@@ -2389,7 +2479,7 @@ function ledger(){
  }
  for(const[k,v]of Object.entries(months)){
   if(!v)continue;
-  if(k.startsWith('staff:')){if(v.paid&&!v.voucher){const[n,m]=k.slice(6).split('|');add(out,mOf(v.paidOn||m),'Staff pay',`Salary ${mLabel(m)} · ${salOf(n)?.name||n}`,v.got||salOf(n)?.fee,v.paidOn)}continue}
+  if(k.startsWith('staff:')){if(v.paid&&!v.voucher){const[n,m]=k.slice(6).split('|');add(out,mOf(v.paidOn||m),'Staff pay',`Salary ${mLabel(m)} · ${salOf(n)?.name||n}`,v.got||salAt(n,m),v.paidOn)}continue}
   const extra=num(v.got||(v.paid?0:0))-(rcMon[k]||0);
   if(extra>0.009){const[c,m]=k.split('|'),pl=planOf(c);add(inc,byPlan?m:mOf(v.paidOn||m+'-01'),'Services',`Monthly plan ${mLabel(m)} · ${pl?.client||c}`,extra,v.paidOn)}
  }

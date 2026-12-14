@@ -1,0 +1,1 @@
+Employees can have a day rate, reel rate, job rate and monthly salary together; rate and fee changes ask from when they apply; employees are managed from Team & pay. The Mac app now also checks for updates every 4 hours (install this DMG once to get that).
