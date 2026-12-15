@@ -130,6 +130,9 @@ legend{font-size:13px;font-weight:700;padding:0 6px}
 .rl{display:grid;gap:8px}
 .rr{display:grid;grid-template-columns:20px 104px minmax(0,1fr) 98px 138px 138px 34px;gap:8px;align-items:center}
 #dlg{width:min(900px,96vw);max-width:96vw}#dlg form{max-width:none}
+/* Safari's engine draws today's date in an empty date box, which looks filled in: say "Not set" instead */
+input.nodate:not(:focus)::-webkit-datetime-edit{opacity:0}
+input.nodate:not(:focus){background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='20'%3E%3Ctext x='0' y='14.5' font-family='-apple-system,system-ui,sans-serif' font-size='13' fill='%238a8f98'%3ENot set%3C/text%3E%3C/svg%3E");background-repeat:no-repeat;background-position:11px center}
 .rr .rsel{width:18px;height:18px;min-height:0;margin:0;padding:0}.rr.sel{background:var(--soft);border-radius:8px}
 .addl{display:grid;grid-template-columns:80px 130px minmax(0,1fr) auto;gap:8px;align-items:end}
 .bulk{border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:grid;gap:10px}.bulkh{display:flex;gap:12px;align-items:end}.bulkh b{padding-bottom:10px;font-size:13px}
@@ -1516,6 +1519,23 @@ $('#rvfrm').addEventListener('submit',async e=>{e.preventDefault();await saveRev
 $('#rvlist').addEventListener('click',e=>{const d=e.target.closest('[data-rd]'),x=e.target.closest('[data-rx]');if(d)saveRevs(l=>{l[+d.dataset.rd].done=today()});if(x)saveRevs(l=>l.splice(+x.dataset.rx,1))});
 
 /* ---------- job form ---------- */
+/* Safari's engine can go on treating a date box as invalid after the app clears it, which silently blocked Save.
+   So every form is checked here, from each box's current state, instead of by the browser. */
+document.querySelectorAll('form').forEach(f=>f.noValidate=true);
+document.addEventListener('submit',e=>{
+ if(e.submitter?.formNoValidate)return;
+ const b=[...e.target.elements].find(x=>x.willValidate&&!x.validity.valid);if(!b)return;
+ e.preventDefault();e.stopImmediatePropagation();
+ const n=(b.closest('label')?.firstChild?.textContent||b.getAttribute('aria-label')||'').trim();
+ b.scrollIntoView({block:'center'});b.focus();
+ toast(b.id==='fcsel'?'Choose a client before saving the job':(n?n+': ':'')+(b.validationMessage||'check this box'));
+},true);
+/* keeps .nodate on every empty date box, whether it is typed in, set by the app or newly drawn */
+{const V=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value'),isD=e=>e instanceof HTMLInputElement&&/^(date|month)$/.test(e.getAttribute('type')),mark=e=>e.classList.toggle('nodate',!V.get.call(e));
+ Object.defineProperty(HTMLInputElement.prototype,'value',{...V,set(v){V.set.call(this,v);if(isD(this))mark(this)}});
+ const scan=n=>{if(n.nodeType!==1)return;if(isD(n))mark(n);n.querySelectorAll('input[type=date],input[type=month]').forEach(mark)};
+ for(const t of ['input','change','focusout'])document.addEventListener(t,e=>{if(isD(e.target))mark(e.target)},true);
+ new MutationObserver(l=>l.forEach(m=>m.addedNodes.forEach(scan))).observe(document.body,{childList:true,subtree:true});scan(document.body)}
 /* what a job delivers: reels, carousels, slides or photos. Items saved before 1.0.10 have no kind and are reels */
 const KINDS={reel:['Reel','reels','reel'],carousel:['Carousel','carousels','carousel'],slide:['Slide','slides','slide'],photo:['Photo','photos','photo'],other:['Other','other items','other item']};
 /* a type typed by hand is stored as it was typed */
@@ -1595,7 +1615,7 @@ $('#rows').addEventListener('change',async e=>{rowsAuto=false;const r=e.target.c
 $('#bsel').addEventListener('change',()=>{const v=$('#bsel').value;if(!v)return;rowEls().forEach(e=>{e.querySelector('.rsel').checked=v==='all'||(v==='open'&&!e.querySelector('.rdate').value)||v==='k:'+e.dataset.kind||(v.startsWith('l:')&&v.slice(2)===e.dataset.lang)});$('#bsel').value='';selChanged()});
 $('#bapply').addEventListener('click',()=>{
  const l=selRows(),k=$('#bk').value,st=$('#bst').value,du=$('#itdue').value,dl=$('#itdel').value;
- if(!k&&!st&&!du&&!dl){toast('Choose a type, stage or date to apply');return}
+ if(!k&&!st&&!du&&!dl){toast('Nothing to apply yet. Pick a due date, delivered date, type or stage first.');return}
  rowsAuto=false;for(const e of l){if(k)setKind(e,k);if(st)e.querySelector('.rstage').value=st==='todo'?'':st;if(du)e.querySelector('.rdue').value=du;if(dl)e.querySelector('.rdate').value=dl}
  bulkReset();toast(`Applied to ${l.length} item${l.length===1?'':'s'}. Save the job to keep it.`);
  const ids=new Set(l.map(e=>e.dataset.id));rowsChanged();rowEls().forEach(e=>e.querySelector('.rsel').checked=ids.has(e.dataset.id));selChanged();

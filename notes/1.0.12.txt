@@ -1,0 +1,3 @@
+Fixed: after applying a date to several items, Save did nothing on a Mac. Jobs now save normally.
+Empty date boxes now say "Not set" instead of showing today's date in grey.
+When something is missing, the app says which box and takes you to it.
