@@ -782,7 +782,7 @@ function monthUI(el){
   const ch=()=>{let y=ys.value,m=ms.value;if(m&&!y){y=String(new Date().getFullYear());ys.value=y}VDESC.set.call(el,y&&m?y+'-'+m:'');el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))};
   ms.addEventListener('change',ch);ys.addEventListener('change',ch);
  }
- const on=el.type==='month';el._mw.w.hidden=!on;el.style.display=on?'none':'';el._mw.paint();
+ const on=(el.getAttribute('type')||'').toLowerCase()==='month';el._mw.w.hidden=!on;el.style.display=on?'none':'';el._mw.paint();
 }
 
 /* ---------- local copy on this Mac + offline queue ---------- */

@@ -1,0 +1,1 @@
+Months now show as names (December 2026) in the Mac app too: on the Dashboard, client plans, employee salaries and the from-month questions.
