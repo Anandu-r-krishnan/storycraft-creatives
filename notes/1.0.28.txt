@@ -1,0 +1,3 @@
+- Holidays: mark a public or company holiday on any calendar day (+ Holiday). It applies to everyone, is paid, and a day worked on it counts as overtime (paid as an extra day for per-day and divided salaries).
+- Job fees can fall due together with the salary, on the salary pay day (employee settings).
+- Salary slips and vouchers: every export asks what to include, for new and saved payments. Job fees as one line of variable pay, a page with the work done, and attendance details. Plain is still one tick away.
