@@ -3070,12 +3070,13 @@ function bbuild(){
  const reelTxt=s=>{const rv=B().revInBills&&revOnFor(s.client),grp=new Map();
   for(const x of s.reels||[]){const k=(x.delivered||'')+(rv&&(x.revs||[]).length?'|'+x.id:'');if(!grp.has(k))grp.set(k,[]);grp.get(k).push(x)}
   return [...grp.values()].map(g=>grpTxt(g)+(g[0].delivered?' (delivered '+fmt(g[0].delivered)+')':'')+(rv&&g.length===1&&(g[0].revs||[]).length?revWords(g[0]):'')).join(', ')};
+ const delTxt=rs=>{const grp=new Map();for(const x of [...rs].sort((a,b)=>(a.delivered||'').localeCompare(b.delivered||''))){const k=x.delivered||'';if(!grp.has(k))grp.set(k,[]);grp.get(k).push(x)}return [...grp.values()].map(g=>grpTxt(g)+(g[0].delivered?' (delivered '+fmt(g[0].delivered)+')':'')).join(', ')};
  const noVideo=rs=>rs.length&&rs.every(r=>kPre(kindOf(r))&&kindOf(r)!=='reel'); /* carousels, slides, photos, other */
  const monthReels=m=>shoots.filter(s=>(s.client||'').trim().toLowerCase()===c.toLowerCase()).flatMap(s=>s.reels||[]).filter(r=>(r.delivered||'').startsWith(m));
  let lines=[];
  if(kind==='reimb'){}
  else if(mode==='detail'){
-  for(const m of ms){const rs=monthReels(m);lines.push({desc:'Monthly plan – '+mLabel(m),detail:showR&&rs.length?`${rs.length} ${itemWord(rs)} delivered: `+rs.map(r=>r.name+' ('+fmt(r.delivered)+')').join(', '):m>today().slice(0,7)||(m===today().slice(0,7)&&isAdv(prof))?'Billed in advance':'',qty:1,unit:'month',rate:feeAt(pl,m),amount:feeAt(pl,m)})}
+  for(const m of ms){const rs=monthReels(m);lines.push({desc:'Monthly plan – '+mLabel(m),detail:showR&&rs.length?`${rs.length} ${itemWord(rs)} delivered: `+delTxt(rs):m>today().slice(0,7)||(m===today().slice(0,7)&&isAdv(prof))?'Billed in advance':'',qty:1,unit:'month',rate:feeAt(pl,m),amount:feeAt(pl,m)})}
   for(const s of jobs){
    if(isMonthly(s))continue;
    const bl=bill(s),q=bl==='reel'?(s.reels||[]).length:bl==='day'?(num(s.days)||1):1,amt=num(s.amount);

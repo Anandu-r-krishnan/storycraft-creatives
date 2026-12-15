@@ -1,0 +1,1 @@
+Fixed: on a detailed monthly-plan bill, delivered items were listed one by one, such as "Slide 1 · Language 1 (Dec 12, 2026), Slide 2 · Language 1 ...". They are now joined by delivery date and language, for example "Slides 1–5 · Language 1, Slides 1–5 · Language 2, Slides 1–5 · Language 3 (delivered Dec 12, 2026)". A reel delivered on another date stays on its own with its date.
