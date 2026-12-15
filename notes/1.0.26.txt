@@ -1,0 +1,1 @@
+- Salary type "Monthly salary divided by working days": salary ÷ working days of the month × days present. Working days exclude the weekly off (Sunday by default, set per employee) and days marked Week off.
