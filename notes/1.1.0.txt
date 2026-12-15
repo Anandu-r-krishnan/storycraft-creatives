@@ -1,0 +1,6 @@
+- Restore from a backup: Settings › Storage on this Mac › "Restore jobs, bills and payments…". Pick a date, see what was deleted, added or changed since, and bring back single records or go back completely. A safety copy is saved first.
+- Draft bills: on the bill day, Reminders has "Check draft bills". Each bill is filled in for you; check it, create it or skip it, and the next one opens.
+- Collect payments shows how late each client is: not due, 1–30, 31–60 and over 60 days.
+- Much faster with many jobs. The Jobs page shows 100 jobs at a time, with a button for more.
+- If the Mac app itself is an older one, the app now tells you and shows how to install the newer one once.
+- Every release is now tested automatically before it is built.
