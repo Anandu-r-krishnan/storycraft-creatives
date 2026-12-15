@@ -1183,7 +1183,8 @@ const billedAhead=(c,m)=>[...new Set(invoices.filter(live).flatMap(i=>i.monthKey
 /* a plan month is owed from the day its bill is due to be made (client's setting, else Settings), or from the bill once there is one.
    With "No reminder" there is no such day, so it is owed from the 1st */
 const planOwedFrom=(p,m)=>monthBilled(mkey(p.client,m))?.date||planBillDay(profOf(p.client),m)||m+'-01';
-const planOwed=(p,m)=>planOwedFrom(p,m)<=today();
+/* a plan month is receivable only once its bill exists (or money was already taken for it). Until then the Due page reminds you to create the bill */
+const planOwed=(p,m)=>{const k=mkey(p.client,m),v=months[k];return monthBilled(k)||v?.paid||num(v?.got)>0?planOwedFrom(p,m)<=today():false};
 const dueMonths=()=>allPlans().flatMap(p=>monthsOf(p).filter(m=>!months[mkey(p.client,m)]?.paid&&planOwed(p,m)).map(m=>({p,m})));
 function billText(s){const r=num(s.rate);if(isMonthly(s))return 'Monthly plan';if(bill(s)==='reel'&&r)return `Per ${itemWord(s.reels,1)} ${s.rate} × ${(s.reels||[]).length} = ${s.amount}`;if(num(s.extra)&&(bill(s)==='day'||bill(s)==='fixed'))return `${bill(s)==='day'?`Per day ${s.rate} × ${s.days||1}`:`Package ${s.rate}`} for ${num(s.incl)} ${itemWord(s.reels,num(s.incl))} + ${s.extra} per extra ${itemWord(s.reels,1)} = ${s.amount}`;if(bill(s)==='day'&&r)return `Per day ${s.rate} × ${s.days||1} = ${s.amount}`;return s.amount?'Amount '+s.amount:''}
 const addDays=(d,n)=>{const x=pd(d);if(!x)return '';x.setDate(x.getDate()+(+n||0));return iso(x)};
@@ -1610,8 +1611,8 @@ function remindNow(){const t=today();let seen='';try{seen=localStorage.getItem('
  const l=[...js.map(s=>`${isEdit(s)?'Editing for':'Shoot for'} ${s.client}${s.project?' – '+s.project:''} ${s.date===t?'today':daysBetween(t,s.date)===1?'tomorrow':'on '+fmt(s.date)}${s.location?' at '+s.location:''}`),...iv.map(r=>`Raise the ${mLabel(r.m)} invoice for ${r.client}`)];
  const e=$('#notice');notes=[...l,...notes].slice(0,8);e.hidden=false;e.innerHTML=`<div class="nh"><b>Reminders</b><button id="ndis">Dismiss</button></div><ul>${notes.map(m=>`<li>${esc(m)}</li>`).join('')}</ul>`;$('#ndis').addEventListener('click',()=>{notes=[];e.hidden=true});toast(l[0]+(l.length>1?` (+${l.length-1} more)`:''))}
 function invRemind(){const out=[],t=today(),cm=t.slice(0,7);
- const ms=[addMonths(cm+'-01',-2),addMonths(cm+'-01',-1),cm+'-01',addMonths(cm+'-01',1),addMonths(cm+'-01',2)].map(d=>d.slice(0,7));
- for(const p of allPlans()){const pr=profOf(p.client);if(planWhen(pr)==='none')continue;const ps=(p.pause||'').split(',');
+ const ms0=[addMonths(cm+'-01',-2),addMonths(cm+'-01',-1),cm+'-01',addMonths(cm+'-01',1),addMonths(cm+'-01',2)].map(d=>d.slice(0,7));
+ for(const p of allPlans()){const pr=profOf(p.client);if(planWhen(pr)==='none')continue;const ps=(p.pause||'').split(','),ms=[...new Set([...monthsOf(p),...ms0])].sort(); /* every older month with no bill too, so none is forgotten */
   for(const m of ms){if(m<(p.from||'')||(p.to&&m>p.to)||ps.includes(m))continue;const k=mkey(p.client,m);if(monthBilled(k)||months[k]?.paid)continue;
    out.push({client:p.client,m,d:planBillDay(pr,m),adv:isAdv(pr),fee:feeAt(p,m)})}}
  return out}

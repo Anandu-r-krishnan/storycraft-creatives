@@ -1,0 +1,4 @@
+Monthly plan months now count as receivable and overdue only after their bill is created.
+Before the bill exists, the month is not counted as money to collect.
+Instead, once the bill day has passed, the Due page shows "Raise the invoice for <month>" with a Create bill button, marked as days late. This now covers every older month with no bill, not just the last two.
+Months you already marked paid, or took part payment for, are unchanged.
