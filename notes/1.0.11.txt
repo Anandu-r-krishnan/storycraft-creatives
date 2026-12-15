@@ -1,0 +1,4 @@
+Item types: type your own (Story, Poster, Thumbnail…) or choose Other, anywhere you pick a type.
+Settings: edit the list of item types, and choose what a new job starts with (for example 5 slides in English and Hindi).
+Bills, receipts and client reports: numbered items are joined (Slides 1-5 · English), the wording follows the item types, and long reports break pages properly.
+Receipts: an advance typed on a job now counts against its items, so a receipt no longer asks for more than the job's balance.
