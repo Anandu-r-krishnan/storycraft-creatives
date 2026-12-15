@@ -2264,7 +2264,7 @@ let iArmed=null;
 function drawBills(){
  const l=invoices.slice().sort((a,b)=>(b.date+b.no).localeCompare(a.date+a.no));
  const kindTxt=i=>i.kind==='cn'?'Credit note against '+(i.ref||''):i.kind==='reimb'?'Reimbursement bill':i.tax?'Tax invoice':'Invoice';
- $('#ilist').innerHTML=(B().gstReg?'<li><span class="hint">Monthly GST return</span><span class="acts"><button type="button" id="gstr1">GSTR-1 export</button></span></li>':'')+(l.length?l.map(i=>`<li><div><b>${esc(i.no)}</b> · ${esc(i.client)} ${i.cancelled?'<span class="pay cxl">Cancelled</span>':''}${i.creditedFull?'<span class="pay cn">Fully credited</span>':''}${i.filed?`<span class="pay">GSTR-1 ${esc(i.filed)}</span>`:''}<span class="hint">${esc(fmt(i.date))} · ${esc(kindTxt(i))} · ${i.mode==='detail'?'detailed':'summary'} · total ${esc(inr(i.total))}${i.received&&i.kind!=='cn'?' · balance '+esc(inr(i.balance)):''}${i.cancelled?` · cancelled ${esc(fmt(i.cancelled.date))}: ${esc(i.cancelled.reason)}`:''}</span></div><span class="acts"><button type="button" data-view="${esc(i.id)}">View</button>${i.file?`<button type="button" data-open="${esc(i.id)}">Open PDF</button>`:''}${!i.cancelled&&i.kind!=='cn'&&!i.creditedFull?`<button type="button" data-cn="${esc(i.id)}">Credit note</button><button type="button" data-cx="${esc(i.id)}">Cancel bill</button>`:''}</span></li>`).join(''):'<li><span class="hint">No bills yet. Create one with “+ New bill”.</span></li>');
+ $('#ilist').innerHTML=(B().gstReg?'<li><span class="hint">Monthly GST return</span><span class="acts"><button type="button" id="gstr1">GSTR-1 export</button></span></li>':'')+(l.length?l.map(i=>`<li><div><b>${esc(i.no)}</b> · ${esc(i.client)} ${i.cancelled?'<span class="pay cxl">Cancelled</span>':''}${i.creditedFull?'<span class="pay cn">Fully credited</span>':''}${i.filed?`<span class="pay">GSTR-1 ${esc(i.filed)}</span>`:''}<span class="hint">${esc(fmt(i.date))} · ${esc(kindTxt(i))} · ${i.mode==='detail'?'detailed':'summary'} · total ${esc(inr(i.total))}${i.received&&i.kind!=='cn'?' · balance '+esc(inr(i.balance)):''}${i.cancelled?` · cancelled ${esc(fmt(i.cancelled.date))}: ${esc(i.cancelled.reason)}`:''}</span></div><span class="acts"><button type="button" data-view="${esc(i.id)}">View</button>${i.file?`<button type="button" data-open="${esc(i.id)}">Open PDF</button>`:''}${!i.cancelled&&i.kind!=='cn'&&!i.creditedFull?`<button type="button" data-cn="${esc(i.id)}">Credit note</button><button type="button" data-cx="${esc(i.id)}">Cancel bill</button>`:''}<button type="button" data-bdel="${esc(i.id)}">Delete</button></span></li>`).join(''):'<li><span class="hint">No bills yet. Create one with “+ New bill”.</span></li>');
 }
 $('#bills').addEventListener('click',()=>{if(!ready){toast('Connect to Google Drive first — see the box at the top.');return}drawBills();$('#ldlg').showModal()});
 $('#bnew').addEventListener('click',()=>openBill());
@@ -2285,7 +2285,7 @@ async function makeCreditNote(i,amount,reason,full){
 $('#ilist').addEventListener('click',async e=>{
  const b=e.target.closest('button');if(!b)return;
  if(b.id==='gstr1')return gstr1();
- const i=invoices.find(x=>x.id===(b.dataset.open||b.dataset.view||b.dataset.cn||b.dataset.cx));if(!i)return;
+ const i=invoices.find(x=>x.id===(b.dataset.open||b.dataset.view||b.dataset.cn||b.dataset.cx||b.dataset.bdel));if(!i)return;
  if(b.dataset.open){desk.shell.openPath(at('invoices')+'/'+i.file).catch(()=>toast('PDF not found in the invoices folder'));return}
  if(b.dataset.view){await libs();return showPreview(invoicePdf(i,await logoData(),[]),`${i.no} · ${i.client}`,null,'Recreated from the details saved in Google Drive.'+(i.cancelled?' Stamped CANCELLED.':''))}
  if(b.dataset.cn){
@@ -2294,6 +2294,19 @@ $('#ilist').addEventListener('click',async e=>{
   if(!(amt>0)||amt>num(i.total)-num(i.credited)+0.009){toast('Enter an amount up to '+inr(num(i.total)-num(i.credited)));return}
   const r=await askScope({title:'Reason for the credit note',opts:[['Discount after billing','Discount after billing'],['Work reduced or dropped','Work reduced or dropped'],['Billing mistake','Billing mistake'],['from','Other (type below)']],kind:'text',label:'Reason'});if(!r)return;
   const cn=await makeCreditNote(i,amt,r.mode==='from'?r.from||'Other':r.mode,full);if(cn){drawBills();toast('Credit note '+cn.no+' created');showPreview(invoicePdf(cn,await logoData()),cn.no,null)}
+  return}
+ if(b.dataset.bdel){
+  if(i.tax&&i.filed){toast(i.no+' is in a filed GSTR-1 return, so it can’t be deleted. Use Credit note instead.');return}
+  const cns=invoices.filter(x=>x.kind==='cn'&&x.ref===i.no);
+  const pre=seriesPrefix(i.kind==='cn'?'cn':i.kind==='reimb'?'reimb':'bill',i.date),last=(i.no||'').startsWith(pre)&&nextNo(i.kind==='cn'?'cn':i.kind==='reimb'?'reimb':'bill',i.date)===pre+pad3(parseInt(i.no.slice(pre.length),10)+1);
+  const a=await askScope({title:'Delete bill '+i.no+' completely?',text:`It’s removed from the app on every Mac and its PDF goes to the Bin. Its jobs and plan months become unbilled, so they can go on a new bill. Receipts already recorded stay on the jobs.${cns.length?` Its credit note${cns.length>1?'s':''} ${cns.map(x=>x.no).join(', ')} stay${cns.length>1?'':'s'} in the list; delete ${cns.length>1?'them':'it'} too if needed.`:''} A copy of your data is saved first in Backups › Before deleting.`,
+   opts:last?[['reuse',`Delete it, and let the next bill use ${i.no} again`],['keep',`Delete it, but don’t reuse ${i.no}`]]:[['keep',`Delete it (${i.no} won’t be reused, because later bills already have higher numbers)`]],kind:'text',label:''});
+  if(!a)return;
+  try{const d=lp('backups')+'/Before deleting';await fs.mkdir(d,{recursive:true});await fs.writeFile(d+'/shoots-'+today()+'-'+Date.now().toString(36)+'.json',JSON.stringify(lastRaw,null,1),'utf8')}catch(err){toast('Could not save the safety copy, so nothing was deleted: '+err.message);return}
+  const ch={inv:{del:i.id}};if(a.mode==='keep')ch.purge={nos:[i.no]};
+  if(await commit(ch)){
+   const rm=fsRm();let binned=false;if(rm&&i.file)for(const p of [...new Set([at('invoices')+'/'+i.file,lp('invoices')+'/'+i.file])])try{if(await fs.exists(p)){await rm.call(fs,p);binned=true}}catch(e){}
+   drawBills();toast(`Bill ${i.no} deleted${binned?' and its PDF moved to the Bin':i.file?'. Its PDF is still in the invoices folder (this version of the Mac app can’t delete files)':''}`)}
   return}
  if(b.dataset.cx){
   if(i.tax&&i.filed){toast(i.no+' is already in a filed GSTR-1, so it can’t be cancelled. Making a full credit note instead.');const cn=await makeCreditNote(i,num(i.total)-num(i.credited),'Bill cancelled after GSTR-1 filing',true);if(cn)drawBills();return}

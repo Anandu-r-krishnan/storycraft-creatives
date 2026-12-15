@@ -1,0 +1,1 @@
+Bills can now be deleted completely (Bills › Delete), not only cancelled. Deleting the latest bill lets the next bill reuse its number; its jobs and plan months become unbilled again, and its PDF goes to the Bin.
