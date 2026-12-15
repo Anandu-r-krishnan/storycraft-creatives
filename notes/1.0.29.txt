@@ -1,0 +1,2 @@
+- Fixed monthly salaries now pay overtime too: a day worked on a holiday adds one day's pay (salary divided by working days).
+- New employee setting "Overtime on holidays": pay it (default) or do not pay it. It applies to every salary type.
