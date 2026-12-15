@@ -440,7 +440,6 @@ legend{color:var(--brand-ink);text-transform:uppercase;font-size:11px;letter-spa
   <button id="cpb" data-pg="collect" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H8l-4 4zM8 9h8M8 12h5"/></svg>Collect payments</button>
   <button id="pfb" data-pg="profit" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-9M15 6h6v6"/></svg>Profit</button>
   <button id="txb" data-pg="taxsum" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 11h3M13 11h3M8 15h3M13 15h3"/></svg>Tax summary</button>
-  <button id="tdsb" data-pg="tds" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 14l6-5M9.5 10a.8.8 0 1 0 0 .1M14.5 15a.8.8 0 1 0 0 .1"/></svg>TDS credit</button>
   <button id="iex" data-pg="iex" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11M8 10l4 4 4-4M5 17v3h14v-3"/></svg>Import &amp; export</button>
   <button id="set" data-pg="set" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>Settings</button>
  </nav>
@@ -901,12 +900,8 @@ legend{color:var(--brand-ink);text-transform:uppercase;font-size:11px;letter-spa
   <div class="row3"><label>Tax rate on profit (%)<input id="txrate" inputmode="decimal" placeholder="e.g. 20"></label></div>
   <div class="paysum" id="txsum"></div>
   <div class="scroll" id="txadv"></div>
- </div>
-</dialog>
-<dialog id="tddlg" class="wide">
- <div class="pad">
-  <div class="hd"><h3>TDS credit</h3><span class="acts"><select id="tdfy" aria-label="Financial year"></select><button type="button" id="tdx">Export to Excel</button></span></div>
-  <p class="hint">Tax your clients deducted before paying you, from the receipts you entered. It is credit against your income tax: claim it in your return and check it against Form 26AS. Ask a client for the TDS certificate (Form 16A) if the amount is missing there.</p>
+  <div class="hd" style="margin-top:22px"><h4 style="margin:0">TDS credit</h4><span class="acts"><button type="button" id="tdx">Export to Excel</button></span></div>
+  <p class="hint">Tax your clients deducted before paying you, from the receipts you entered, for the year chosen above. It is credit against your income tax: claim it in your return and check it against Form 26AS. Ask a client for the TDS certificate (Form 16A) if the amount is missing there.</p>
   <div class="paysum" id="tdsum"></div>
   <div class="scroll" id="tdcl"></div>
   <h4 style="margin:16px 0 6px">Every receipt with TDS</h4>
@@ -1667,7 +1662,7 @@ function render(){
  if(view==='quotes')drawQuotes();
  if($('#pbdlg').open)drawPb();pbNudge();if($('#cpdlg').open)drawClientPage();
  for(const id of ['#rcmode','#spmode','#xmode']){const el=$(id);if(!el||el.closest('dialog')?.open)continue;const v=el.value;el.innerHTML=optList('payModes',v);if(v)el.value=v}
- stats();team();if(view==='team')drawEcal();planView();salView();drawStaffPays();drawDash();if(view==='jobs'){drawDue('#due');drawOwed();drawCal()}if(view==='bills')drawBills();if(view==='tds')drawTds();if(view==='collect')drawCollect();if(view==='profit')drawProfit();if(view==='taxsum')drawTax();if(view==='pays')drawReceipts();if(view==='paid')drawPaid();if(view==='clients')drawClients();
+ stats();team();if(view==='team')drawEcal();planView();salView();drawStaffPays();drawDash();if(view==='jobs'){drawDue('#due');drawOwed();drawCal()}if(view==='bills')drawBills();if(view==='collect')drawCollect();if(view==='profit')drawProfit();if(view==='taxsum')drawTax();if(view==='pays')drawReceipts();if(view==='paid')drawPaid();if(view==='clients')drawClients();
  const w=$('#who'),cur=w.value,ns=names();
  w.innerHTML='<option value="">Everyone</option><option value="Me">Me</option>'+ns.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('');
  w.value=['','Me',...ns].includes(cur)?cur:'';
@@ -2556,7 +2551,7 @@ function drawTax(){
  if(document.activeElement!==$('#txrate'))$('#txrate').value=business.taxrate||'';
  $('#txsum').innerHTML=[['Profit this year',inr(D.net)],['Estimated tax',inr(est)],['TDS credit',inr(tds)],['Left to pay',inr(net)]].map(([l,v])=>`<div><span>${esc(l)}</span><b>${esc(v)}</b></div>`).join('');
  const inst=[['15 June',15,y+'-06-15'],['15 September',45,y+'-09-15'],['15 December',75,y+'-12-15'],['15 March',100,(y+1)+'-03-15']];let prev=0;
- $('#txadv').innerHTML=!rate?'<p class="hint">Enter a tax rate to see the advance tax dates.</p>':!need?`<p class="hint">Tax left after TDS is under ₹10,000, so advance tax is not due. Pay the rest with your return.</p>`:`<table><thead><tr><th>Due date</th><th class="n">Total paid by then</th><th class="n">Pay now</th></tr></thead><tbody>${inst.map(([l,p,d])=>{const cum=r2(net*p/100),pay=r2(cum-prev);prev=cum;return `<tr><td>${l}${d<today()?' <small class="hint">passed</small>':''}</td><td class="n">${esc(inr(cum))} (${p}%)</td><td class="n">${esc(inr(pay))}</td></tr>`}).join('')}</tbody></table>`}
+ $('#txadv').innerHTML=!rate?'<p class="hint">Enter a tax rate to see the advance tax dates.</p>':!need?`<p class="hint">Tax left after TDS is under ₹10,000, so advance tax is not due. Pay the rest with your return.</p>`:`<table><thead><tr><th>Due date</th><th class="n">Total paid by then</th><th class="n">Pay now</th></tr></thead><tbody>${inst.map(([l,p,d])=>{const cum=r2(net*p/100),pay=r2(cum-prev);prev=cum;return `<tr><td>${l}${d<today()?' <small class="hint">passed</small>':''}</td><td class="n">${esc(inr(cum))} (${p}%)</td><td class="n">${esc(inr(pay))}</td></tr>`}).join('')}</tbody></table>`;drawTds()}
 $('#txb').addEventListener('click',()=>{drawTax();$('#txdlg').showModal()});$('#txfy').addEventListener('change',drawTax);
 const txSave=async(k,v)=>{const nb={...business,[k]:v};await commit({meta:{base:metaBase(),mine:{business:nb,staff:[...staff],biz,plans:plans.map(x=>({...x})),salaries:salaries.map(x=>({...x}))}}});if(view==='taxsum')drawTax()};
 $('#txrate').addEventListener('change',()=>txSave('taxrate',String(num($('#txrate').value)||'')));
@@ -2566,17 +2561,13 @@ $('#txgst').addEventListener('change',e=>{const i=e.target.closest('.itc');if(i)
 const tdsRows=fy=>receipts.filter(r=>num(r.tds)>0&&(!fy||fyOf(r.date)===fy)).map(r=>{const p=profOf(r.client);return {r,fy:fyOf(r.date),client:r.client||'',pan:p?.pan||'',tan:p?.tan||'',tds:toInr(r.tds,r.cur,r.fx),got:toInr(r.amount,r.cur,r.fx)}}).sort((a,b)=>(b.r.date||'').localeCompare(a.r.date||''));
 const fyName=f=>`20${f.slice(0,2)}-${f.slice(3)}`;
 function drawTds(){
- if(!$('#tddlg'))return;const all=tdsRows(''),fys=[...new Set(all.map(x=>x.fy))].sort().reverse(),cur=$('#tdfy').value||'';
- $('#tdfy').innerHTML=`<option value="">All years</option>`+fys.map(f=>`<option value="${f}">FY ${fyName(f)}</option>`).join('');$('#tdfy').value=fys.includes(cur)?cur:'';
- const fy=$('#tdfy').value,rows=tdsRows(fy),tot=r2(rows.reduce((a,x)=>a+x.tds,0));
- $('#tdsum').innerHTML=[['TDS credit',inr(tot)],['Receipts with TDS',rows.length],['Clients',new Set(rows.map(x=>x.client.toLowerCase())).size],...(fy?[]:fys.map(f=>['FY '+fyName(f),inr(r2(all.filter(x=>x.fy===f).reduce((a,x)=>a+x.tds,0)))]))].map(([l,v])=>`<div><span>${esc(l)}</span><b>${esc(v)}</b></div>`).join('');
+ if(!$('#tdsum'))return;const fy=$('#txfy').value,rows=tdsRows(fy),tot=r2(rows.reduce((a,x)=>a+x.tds,0));
+ $('#tdsum').innerHTML=[['TDS credit',inr(tot)],['Receipts with TDS',rows.length],['Clients',new Set(rows.map(x=>x.client.toLowerCase())).size]].map(([l,v])=>`<div><span>${esc(l)}</span><b>${esc(v)}</b></div>`).join('');
  const by=new Map();for(const x of rows){const k=x.fy+'|'+x.client.toLowerCase(),o=by.get(k)||{...x,n:0,tds:0,got:0};o.n++;o.tds=r2(o.tds+x.tds);o.got=r2(o.got+x.got);by.set(k,o)}
  $('#tdcl').innerHTML=rows.length?`<table><thead><tr><th>Client</th>${fy?'':'<th>Year</th>'}<th>PAN</th><th>TAN</th><th class="n">Receipts</th><th class="n">TDS credit</th></tr></thead><tbody>${[...by.values()].sort((a,b)=>b.fy.localeCompare(a.fy)||b.tds-a.tds).map(o=>`<tr><td>${esc(o.client)}</td>${fy?'':`<td>${esc(fyName(o.fy))}</td>`}<td>${esc(o.pan)}</td><td>${esc(o.tan)}</td><td class="n">${o.n}</td><td class="n">${esc(inr(o.tds))}</td></tr>`).join('')}</tbody></table>`:'<p class="hint">No TDS recorded yet. Enter it in the TDS box when you record a receipt.</p>';
  $('#tdls').innerHTML=rows.length?`<table><thead><tr><th>Date</th><th>Receipt</th><th>Client</th><th class="n">Received</th><th class="n">TDS</th><th class="n">TDS %</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${esc(fmt(x.r.date))}</td><td>${esc(x.r.no||'')}</td><td>${esc(x.client)}</td><td class="n">${esc(inr(x.got))}</td><td class="n">${esc(inr(x.tds))}</td><td class="n">${x.got+x.tds?(x.tds/(x.got+x.tds)*100).toFixed(1):'0'}%</td></tr>`).join('')}</tbody></table>`:''}
-$('#tdsb').addEventListener('click',()=>{drawTds();$('#tddlg').showModal()});
-$('#tdfy').addEventListener('change',drawTds);
-$('#tdx').addEventListener('click',async()=>{try{const rows=tdsRows($('#tdfy').value);if(!rows.length){toast('No TDS recorded yet.');return}
- await ieSave(`TDS credit ${$('#tdfy').value?'FY '+fyName($('#tdfy').value)+' ':''}${today()}.xlsx`,[{name:'TDS credit',w:[13,12,26,13,13,14,14],head:1,last:rows.length+1,rows:[xhead(['Date','Receipt no','Client','PAN','TAN','Received','TDS credit']),...rows.map(x=>[{d:x.r.date},x.r.no||'',x.client,x.pan,x.tan,x.got,x.tds]),[],['','','Total','','','',{b:r2(rows.reduce((a,x)=>a+x.tds,0))}]]}]);
+$('#tdx').addEventListener('click',async()=>{try{const rows=tdsRows($('#txfy').value);if(!rows.length){toast('No TDS recorded yet.');return}
+ await ieSave(`TDS credit FY ${fyName($('#txfy').value)} ${today()}.xlsx`,[{name:'TDS credit',w:[13,12,26,13,13,14,14],head:1,last:rows.length+1,rows:[xhead(['Date','Receipt no','Client','PAN','TAN','Received','TDS credit']),...rows.map(x=>[{d:x.r.date},x.r.no||'',x.client,x.pan,x.tan,x.got,x.tds]),[],['','','Total','','','',{b:r2(rows.reduce((a,x)=>a+x.tds,0))}]]}]);
  toast('Exported to Documents › Spreadsheets on this Mac')}catch(err){toast('Could not export: '+err.message)}});
 
 /* ---------- import and export page: every part of the records as an Excel sheet; some can also be brought in ---------- */
@@ -4058,8 +4049,8 @@ $('#xfrm').addEventListener('submit',async e=>{e.preventDefault();
  if(await commit(ch)){$('#xdlg').close();dsel=mOf(c.date);drawDash();if(pp&&$('#pbdlg').open)drawPb();toast(pp?left?`Part payment to ${pp.vendor} saved; ₹${inr(left)} still to pay`:`Paid ${pp.vendor}; added to business expenses${pp.repeat?' and the next one is scheduled':''}`:xEdit?'Business expense updated':'Business expense added');xEdit=null}
 });
 
-const PAGES={search:['Search everything','Find any client, job, bill, receipt or lead'],collect:['Collect payments','Who owes you money, with one-click reminders'],profit:['Profit','What each client and job earns you after staff and expenses'],taxsum:['Tax summary','GST by month and a rough income tax estimate'],tds:['TDS credit','Tax deducted by clients, to claim in your income tax return'],iex:['Import & export','Excel sheets for each part of your records, or everything at once'],dash:['Dashboard','Monthly income, expenses and profit'],jobs:['Jobs','Shoots, editing, deliveries and payments'],team:['Team & pay','Staff work, salaries and staff payments'],clients:['Clients','Client profiles, compliance details and default payments'],bills:['Bills','Invoices, tax invoices and reimbursement bills'],pays:['Amount received','Amounts received from clients, with receipts'],paid:['Amount paid','Staff payments, job expenses and business bills you have paid'],payables:['Bills to pay','Rent, equipment, software and other bills you owe'],quotes:['Quotations','Quotes that turn into jobs and bills'],rep:['Client reports','Work summaries to send to clients'],leads:['Leads (CRM)','Enquiries, follow-ups, contact history and where your work comes from'],set:['Settings','Business, bank, GST, employees and data folder']};
-const PD={leads:'#leadsdlg',payables:'#pbdlg',quotes:'#qdlg',clients:'#cdlg',bills:'#ldlg',pays:'#pldlg',paid:'#pidlg',iex:'#iedlg',tds:'#tddlg',search:'#srdlg',collect:'#colldlg',profit:'#pfdlg',taxsum:'#txdlg',rep:'#rdlg',set:'#sdlg'};
+const PAGES={search:['Search everything','Find any client, job, bill, receipt or lead'],collect:['Collect payments','Who owes you money, with one-click reminders'],profit:['Profit','What each client and job earns you after staff and expenses'],taxsum:['Tax summary','GST by month, a rough income tax estimate and your TDS credit'],iex:['Import & export','Excel sheets for each part of your records, or everything at once'],dash:['Dashboard','Monthly income, expenses and profit'],jobs:['Jobs','Shoots, editing, deliveries and payments'],team:['Team & pay','Staff work, salaries and staff payments'],clients:['Clients','Client profiles, compliance details and default payments'],bills:['Bills','Invoices, tax invoices and reimbursement bills'],pays:['Amount received','Amounts received from clients, with receipts'],paid:['Amount paid','Staff payments, job expenses and business bills you have paid'],payables:['Bills to pay','Rent, equipment, software and other bills you owe'],quotes:['Quotations','Quotes that turn into jobs and bills'],rep:['Client reports','Work summaries to send to clients'],leads:['Leads (CRM)','Enquiries, follow-ups, contact history and where your work comes from'],set:['Settings','Business, bank, GST, employees and data folder']};
+const PD={leads:'#leadsdlg',payables:'#pbdlg',quotes:'#qdlg',clients:'#cdlg',bills:'#ldlg',pays:'#pldlg',paid:'#pidlg',iex:'#iedlg',search:'#srdlg',collect:'#colldlg',profit:'#pfdlg',taxsum:'#txdlg',rep:'#rdlg',set:'#sdlg'};
 function showView(v){
  view=v;
  $('#vdash').hidden=v!=='dash';$('#vjobs').hidden=v!=='jobs';$('#vteam').hidden=v!=='team';

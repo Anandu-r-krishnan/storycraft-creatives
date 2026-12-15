@@ -1,0 +1,1 @@
+- TDS credit now sits inside the Tax summary page, under the income tax estimate, and follows the financial year chosen there. The separate TDS credit page is gone from the side menu.
