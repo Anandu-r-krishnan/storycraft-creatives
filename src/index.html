@@ -1171,7 +1171,8 @@ const pad=n=>String(n).padStart(2,'0');
 const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const today=()=>iso(new Date());
 const pd=s=>{const[y,m,d]=(s||'').split('-').map(Number);return y?new Date(y,m-1,d):null};
-const fmt=s=>{const d=pd(s);return d?d.toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}):''};
+const fmtSeen=new Map();
+const fmt=s=>{let t=fmtSeen.get(s);if(t===undefined){const d=pd(s);t=d?d.toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}):'';fmtSeen.set(s,t)}return t};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const num=v=>parseFloat(String(v||'').replace(/[^\d.]/g,''))||0;
 const payOf=s=>s.pay||'Unpaid';
@@ -1206,7 +1207,8 @@ const jobTotal=s=>(isMonthly(s)?0:num(s.amount))+expTotal(s);
 const reelVal=(s,r)=>isMonthly(s)?0:bill(s)==='reel'&&num(s.rate)?num(s.rate):Math.round(num(s.amount)/Math.max(1,(s.reels||[]).length)*100)/100;
 const statusOf=(got,total)=>total>0&&got>=total-0.009?'Paid':got>0.009?'Advance paid':'Unpaid';
 const jobDue=s=>jobTotal(s)>0&&payOf(s)!=='Paid';
-const profOf=c=>profiles.find(p=>(p.name||'').trim().toLowerCase()===(c||'').trim().toLowerCase());
+let pix=null;
+const profOf=c=>{if(!pix||pix.of!==profiles||pix.n!==profiles.length){pix={of:profiles,n:profiles.length,m:new Map()};for(const p of profiles){const k=(p.name||'').trim().toLowerCase();if(!pix.m.has(k))pix.m.set(k,p)}}return pix.m.get((c||'').trim().toLowerCase())};
 function allPlans(){const out=[],seen=new Set();for(const p of profiles)if(p.bill==='monthly'&&p.name){out.push({client:p.name,fee:p.fee||'',from:p.from||today().slice(0,7),to:p.to||'',pause:p.pause||'',fees:p.fees||'',pid:p.id});seen.add(p.name.toLowerCase())}for(const p of plans)if(!seen.has(p.client.toLowerCase()))out.push(p);return out}
 const parseFees=t=>(t||'').split(';').filter(Boolean).map(x=>x.split(':')).filter(x=>x.length===2).sort((a,b)=>a[0].localeCompare(b[0]));
 function feeAt(p,m){if(!p)return 0;const h=parseFees(p.fees);if(!h.length)return num(p.fee);let f=h[0][1];for(const[a,v]of h)if(a<=m)f=v;return num(f)}
@@ -1780,7 +1782,7 @@ function drawCal(){const e=$('#cal');e.hidden=!calOn;if(!calOn)return;if(!calM)c
 $('#calt').addEventListener('click',()=>{calOn=!calOn;$('#calt').setAttribute('aria-pressed',calOn);drawCal()});
 $('#cal').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.cm){let[y,m]=calM.split('-').map(Number);m+=+b.dataset.cm;if(m<1){m=12;y--}if(m>12){m=1;y++}calM=y+'-'+pad(m);drawCal();return}if(b.dataset.nd){openForm(null);$('#fdate').value=b.dataset.nd;$('#fdate').dispatchEvent(new Event('change'));return}if(b.dataset.rb||b.dataset.pbp||b.dataset.dl||b.dataset.tl)return dueClick(e);if(b.dataset.dj)openJob(b.dataset.dj)});
 function resetJF(){for(const id of ['#fcl','#fwt','#jfrom','#jto'])$(id).value=''}
-function openJob(id){openJobs.add(id);owedOpen=false;setFilter('all');$('#q').value='';$('#who').value='';resetJF();showView('jobs');render();const el=document.querySelector(`.shoot[data-id="${CSS.escape(id)}"]`);if(el){el.scrollIntoView({block:'center'});el.style.outline='2px solid var(--brand)';setTimeout(()=>el.style.outline='',2500)}}
+function openJob(id){openJobs.add(id);listJob=id;owedOpen=false;setFilter('all');$('#q').value='';$('#who').value='';resetJF();showView('jobs');render();const el=document.querySelector(`.shoot[data-id="${CSS.escape(id)}"]`);if(el){el.scrollIntoView({block:'center'});el.style.outline='2px solid var(--brand)';setTimeout(()=>el.style.outline='',2500)}}
 function showClientJobs(c){owedOpen=false;setFilter('all');$('#q').value=c;resetJF();showView('jobs');render()}
 async function dueClick(e){
  const b=e.target.closest('button');if(!b)return;
@@ -1856,6 +1858,7 @@ async function monthClick(e){
  if(await commit({month:{key:b.dataset.pm,val:b.dataset.paid?null:{paid:true,paidOn:today(),got:b.dataset.fee,by:me}}}))toast(b.dataset.paid?'Marked unpaid':'Month marked paid');
 }
 function render(){
+ bix=pix=null;
  $('#biz').textContent=biz;if($('#leadsdlg')?.open)drawLeads();setTimeout(fxWarm,1500);
  if(view==='quotes')drawQuotes();
  if($('#pbdlg').open)drawPb();pbNudge();if($('#cpdlg').open)drawClientPage();
@@ -1866,7 +1869,13 @@ function render(){
  w.value=['','Me',...ns].includes(cur)?cur:'';
  $('#clients').innerHTML=clients().map(n=>`<option value="${esc(n)}">`).join('');fcFill();
  {const f=$('#fcl'),v=f.value,cs=clients();f.innerHTML='<option value="">All clients</option>'+cs.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('');f.value=cs.includes(v)?v:''}
- const q=$('#q').value.trim().toLowerCase();
+ if(view==='jobs')drawList();else listOld=true;
+}
+/* the job cards are drawn only on the Jobs page, 100 at a time */
+var listOld=true,listN=100,listSig='',listJob=null;
+function drawList(){
+ listOld=false;const w=$('#who'),q=$('#q').value.trim().toLowerCase();
+ {const sig=['#fcl','#fwt','#jfrom','#jto','#sort','#who'].map(i=>$(i).value).join('|')+'|'+filter+'|'+q;if(sig!==listSig){listSig=sig;listN=100}}
  /* the job added last comes first, unless another order is chosen */
  const added=s=>+s.created||Date.parse(s.date)||0,wk=s=>isEdit(s)?'edit':isShootOnly(s)?'shootonly':'shoot',sk=$('#sort').value,byC=(a,b)=>(a.client||'').localeCompare(b.client||'',undefined,{sensitivity:'base'});
  const CMP={added:(a,b)=>added(b)-added(a)||(b.date||'').localeCompare(a.date||''),addedo:(a,b)=>added(a)-added(b),date:(a,b)=>(b.date||'').localeCompare(a.date||'')||added(b)-added(a),dateo:(a,b)=>(a.date||'').localeCompare(b.date||'')||added(a)-added(b),client:(a,b)=>byC(a,b)||(b.date||'').localeCompare(a.date||''),work:(a,b)=>['shoot','shootonly','edit'].indexOf(wk(a))-['shoot','shootonly','edit'].indexOf(wk(b))||(b.date||'').localeCompare(a.date||''),due:(a,b)=>(dueOf(a)||'9').localeCompare(dueOf(b)||'9')};
@@ -1883,6 +1892,8 @@ function render(){
  if(filter==='up'){list=list.filter(s=>(s.date||'')>today());if(sk==='added')list.sort((a,b)=>a.date.localeCompare(b.date))}
  if(q)list=list.filter(s=>[s.client,s.project,s.location,s.notes,s.footage,s.footPath,payOf(s),shotOf(s),editOf(s),workLabel(s),...(s.reels||[]).map(r=>r.name)].join(' ').toLowerCase().includes(q));
  if(!list.length){$('#list').innerHTML=`<div class="empty">${shoots.length?'No jobs match.':ready?'No jobs yet. Add your first one with “+ New job”.':''}</div>`;return}
+ if(listJob){const i=list.findIndex(s=>s.id===listJob);if(i>=listN)listN=i+20;listJob=null}
+ const more=list.length-listN;if(more>0)list=list.slice(0,listN);
  $('#list').innerHTML=list.map(s=>{
   const r=s.reels||[],d=r.filter(x=>x.delivered).length,dt=pd(s.date),p=payOf(s);
   const ex=s.expenses||[],exT=expTotal(s);
@@ -1916,7 +1927,7 @@ function render(){
     ${r.length?`<ul class="reels">${r.map(x=>`<li><span class="rn">${esc(x.name)}${x.paid?'<span class="rp">paid</span>':num(x.paidAmt)?`<span class="rp part">part paid ${esc(x.paidAmt)}</span>`:''}</span>${!x.delivered&&x.due?`<span class="${x.due<today()?'owe':'hint'}">due ${esc(fmt(x.due))}</span>`:''}${x.delivered?`<span class="done">Delivered ${esc(fmt(x.delivered))}</span>`:iStage(x)==='completed'?`<span><span class="edit cmp">Completed</span> <button data-a="deliver" data-r="${esc(x.id)}">Delivered today</button></span>`:x.stage==='editing'?`<span><span class="edit">Editing</span> <button data-a="completed" data-r="${esc(x.id)}">Completed</button> <button data-a="deliver" data-r="${esc(x.id)}">Delivered today</button></span>`:`<span><span class="pend">${isShootOnly(s)?'Pending':'To edit'}</span> ${isShootOnly(s)?'':`<button data-a="editing" data-r="${esc(x.id)}">Start editing</button> `}<button data-a="deliver" data-r="${esc(x.id)}">Delivered today</button></span>`}${revHtml(x,s)}</li>`).join('')}</ul>`:''}
     ${s.notes?`<p class="notes">${esc(s.notes)}</p>`:''}
     <div class="sa"><button data-a="edit">Edit</button><button data-a="dup">Duplicate</button>${jobDue(s)?'<button data-a="receipt">Record receipt</button>':''}${owe?`<button data-a="staffpay" data-n="${esc(owe)}">Pay ${esc(owe)}</button>`:''}<button data-a="del" class="danger">${armed===s.id?'Tap again to delete':'Delete'}</button></div>`:''}
-   </div></article>`}).join('');
+   </div></article>`}).join('')+(more>0?`<button type="button" id="lmore">Show ${Math.min(100,more)} more (${more} not shown)</button>`:'');
 }
 
 /* ids of the job cards that are open on the Jobs page */
@@ -3206,9 +3217,13 @@ async function fxGet(k,date){
 async function fxWarm(){const ks=[...new Set(profiles.map(p=>String(p.cur||'').toUpperCase()).filter(k=>CURS[k]&&k!=='INR'))].filter(k=>!fxCache[k+'|'+today()]);if(!ks.length||fxWarm.busy)return;fxWarm.busy=true;let got=false;for(const k of ks)if(await fxGet(k,today()))got=true;fxWarm.busy=false;if(got)render()}
 const curOpts=sel=>Object.entries(CURS).map(([k,v])=>`<option value="${k==='INR'?'':k}"${(sel||'INR')===k?' selected':''}>${k} – ${v[3]}${k==='INR'?' (default)':''}</option>`).join('');
 const kOver=(a,b)=>a==='all'||b==='all'||a===b;
-const billedIn=(id,k='all')=>invoices.find(i=>live(i)&&(i.jobIds||[]).includes(id)&&kOver(i.kind||'all',k));
+/* which bills each job and plan month is on, looked up many times in one redraw. Made again when the list of bills changes */
+let bix=null;
+function billIx(){if(bix&&bix.of===invoices&&bix.n===invoices.length)return bix;const j=new Map(),m=new Map(),put=(M,k,i)=>{const l=M.get(k);if(l)l.push(i);else M.set(k,[i])};
+ for(const i of invoices)if(live(i)){for(const k of new Set(i.jobIds||[]))put(j,k,i);for(const k of new Set(i.monthKeys||[]))put(m,k,i)}return bix={of:invoices,n:invoices.length,j,m}}
+const billedIn=(id,k='all')=>billIx().j.get(id)?.find(i=>kOver(i.kind||'all',k));
 const live=i=>!i.cancelled&&i.kind!=='cn'&&!i.creditedFull;
-const monthBilled=k=>invoices.find(i=>live(i)&&(i.monthKeys||[]).includes(k));
+const monthBilled=k=>billIx().m.get(k)?.[0];
 function words(n){
  const a=['','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Eleven','Twelve','Thirteen','Fourteen','Fifteen','Sixteen','Seventeen','Eighteen','Nineteen'],b=['','','Twenty','Thirty','Forty','Fifty','Sixty','Seventy','Eighty','Ninety'];
  const two=x=>x<20?a[x]:b[Math.floor(x/10)]+(x%10?' '+a[x%10]:'');
@@ -4438,7 +4453,7 @@ function showView(v){
  document.querySelectorAll('.nav [data-view],.nav [data-pg]').forEach(b=>b.setAttribute('aria-current',(b.dataset.view||b.dataset.pg)===v?'page':'false'));
  $('#vtitle').textContent=PAGES[v][0];$('#vsub').textContent=PAGES[v][1];
  $('#tpay').classList.toggle('hide',v!=='team');$('#add').classList.toggle('hide',v!=='jobs'&&v!=='dash');
- if(v==='dash')drawDash();if(v==='jobs'){drawDue('#due');drawOwed()}if(v==='team')drawEcal();
+ if(v==='dash')drawDash();if(v==='jobs'){drawDue('#due');drawOwed();if(listOld)drawList()}if(v==='team')drawEcal();
  window.scrollTo(0,0);
 }
 for(const[k,s]of Object.entries(PD)){const d=$(s);d.classList.add('page');d.classList.remove('wide');$('#vpage').appendChild(d);
@@ -4455,6 +4470,7 @@ $('#who').addEventListener('change',render);
 $('#jclr').addEventListener('click',()=>{resetJF();$('#sort').value='added';$('#who').value='';$('#q').value='';setFilter('all');render()});
 document.querySelectorAll('.fil button').forEach(b=>b.addEventListener('click',()=>{owedOpen=false;setFilter(b.dataset.f);render()}));
 $('#list').addEventListener('click',async e=>{
+ if(e.target.id==='lmore'){listN+=100;drawList();return}
  const sum=e.target.closest('.jsum');
  if(sum){const id=sum.closest('.shoot').dataset.id;if(!openJobs.delete(id))openJobs.add(id);render();document.querySelector(`.shoot[data-id="${CSS.escape(id)}"] .jtog`)?.focus({preventScroll:true});return}
  const b=e.target.closest('button[data-a]');if(!b)return;
