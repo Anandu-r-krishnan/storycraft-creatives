@@ -1,0 +1,4 @@
+- When "registered for GST" is ticked in Settings, the GST on your bills now counts in what clients owe: Dashboard, Jobs, client pages, reminders and statements. Receipts have a "GST on bills" line to record it, and credit notes take their GST off first.
+- Employees can get a salary slip instead of a payment voucher. Choose it under Team & pay > Employees, or when paying.
+- Fixed: a credit note could not be completed (the Reason question did not work).
+- Fixed: paying from client credit added to the credit instead of using it up.
