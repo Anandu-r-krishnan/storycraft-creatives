@@ -1,0 +1,2 @@
+- New TDS credit page in the side menu: all the tax your clients deducted, by financial year and by client (with PAN and TAN), every receipt with TDS, and an Excel export to claim it in your tax return.
+- Import & export: bills, receipts and employees can now be imported from Excel or CSV too, each with a blank sheet. Imported bills have no PDF; imported receipts are not tied to particular jobs. Items already in the app are skipped and you confirm before anything is added.
