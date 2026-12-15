@@ -1,0 +1,1 @@
+New: choose how the app looks. Open Settings, then Appearance, and pick Dark, Light or Auto (Auto follows your Mac). Light mode was checked on the main pages.

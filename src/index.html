@@ -8,6 +8,7 @@
 <script type="application/json" id="claude-artifacts-manifest">{"permissions":["full-access"]}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem("pp.theme")||"dark"}catch(e){}</script>
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#f5f6f8,#0f1114);--surf:light-dark(#ffffff,#181b20);--side:light-dark(#ffffff,#14161a);--ink:light-dark(#14161b,#eef0f3);--mute:light-dark(#5d6470,#9aa1ad);--line:light-dark(#e4e6eb,#272b33);--soft:light-dark(#f1f2f5,#20242b);--card:var(--soft);--brand:#f08a1c;--brand-ink:light-dark(#b85f00,#ffad55);--teal:light-dark(#1d7f8a,#5cc3cc);--ok:light-dark(#157347,#5fd393);--ok-bg:light-dark(#e6f4ec,#173226);--warn:light-dark(#985700,#f0b45a);--warn-bg:light-dark(#fdf1df,#3a2c14);--bad:light-dark(#b42318,#ff8a80);--bad-bg:light-dark(#fdecea,#3b1d1b);--rec:var(--bad);--shadow:0 1px 2px rgba(16,24,40,.06),0 1px 3px rgba(16,24,40,.08)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -458,6 +459,7 @@ dialog.page .sec>.hd{justify-content:space-between;align-items:center;margin-bot
 body:has(#vteam[data-t=pay]:not([hidden])) #tpay{display:none}
 #vteam[data-t=staff]>#spays,#vteam[data-t=staff]>#sal{display:none}
 #vteam[data-t=pay]>#team,#vteam[data-t=pay]>#ecal{display:none}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=auto]{color-scheme:light dark}:root[data-theme=dark]{color-scheme:dark}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -663,6 +665,10 @@ body:has(#vteam[data-t=pay]:not([hidden])) #tpay{display:none}
    <p class="hint">A PNG of your signature (transparent background works best) is placed at “Authorised signatory” on bills and receipts. It’s stored encrypted with a password, which you type each time a bill or receipt is made.</p>
    <input id="ssigf" type="file" accept="image/png,image/jpeg" hidden>
    <input id="slogof" type="file" accept="image/png,image/jpeg" hidden>
+  </fieldset>
+  <fieldset data-sp="look"><legend>Appearance</legend>
+   <p class="hint">Choose how the app looks on this Mac. Auto follows your Mac’s light or dark setting.</p>
+   <div class="fil" id="themes"><button type="button" data-th="dark">Dark</button><button type="button" data-th="light">Light</button><button type="button" data-th="auto">Auto</button></div>
   </fieldset>
   <fieldset data-sp="bank"><legend>Bank and UPI</legend>
    <div class="row"><label>Account name<input id="s_bankName"></label><label>Account number<input id="s_accNo"></label></div>
@@ -2035,7 +2041,10 @@ $('#frm').addEventListener('submit',async e=>{
 
 /* ---------- settings ---------- */
 /* groups and the sections inside them; each section is a fieldset[data-sp] in the one settings form */
-const SETS=[['Business',[['biz','Business details'],['brand','Logo and signature']]],['Money',[['bank','Bank and UPI'],['bills','Bill numbers and terms'],['quotes','Quotations'],['tax','GST and TDS'],['plans','Monthly plans']]],['Work',[['due','Deadlines'],['items','Items in a new job'],['revs','Revisions']]],['Lists',[['lexps','Expenses'],['lpay','Payment modes'],['lsrcs','Lead sources']]],['Data and security',[['drive','Google Drive'],['store','Storage on this Mac'],['exp','Export and import'],['ca','Accounts for CA'],['lock','App lock']]]];
+const SETS=[['Business',[['biz','Business details'],['brand','Logo and signature'],['look','Appearance']]],['Money',[['bank','Bank and UPI'],['bills','Bill numbers and terms'],['quotes','Quotations'],['tax','GST and TDS'],['plans','Monthly plans']]],['Work',[['due','Deadlines'],['items','Items in a new job'],['revs','Revisions']]],['Lists',[['lexps','Expenses'],['lpay','Payment modes'],['lsrcs','Lead sources']]],['Data and security',[['drive','Google Drive'],['store','Storage on this Mac'],['exp','Export and import'],['ca','Accounts for CA'],['lock','App lock']]]];
+function setTheme(t){try{localStorage.setItem('pp.theme',t)}catch(e){}document.documentElement.dataset.theme=t;document.querySelectorAll('#themes [data-th]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.th===t))}
+$('#themes').addEventListener('click',e=>{const b=e.target.closest('[data-th]');if(b)setTheme(b.dataset.th)});
+setTheme(document.documentElement.dataset.theme||'dark');
 let setSec='biz';
 $('#snav').innerHTML=SETS.map(([g,l])=>`<div><b>${g}</b>${l.map(([k,n])=>`<button type="button" data-sk="${k}">${n}</button>`).join('')}</div>`).join('');
 function showSet(k){setSec=k;document.querySelectorAll('#sfrm [data-sp]').forEach(e=>e.hidden=e.dataset.sp!==k);document.querySelectorAll('#snav [data-sk]').forEach(b=>b.setAttribute('aria-current',b.dataset.sk===k?'page':'false'))}
