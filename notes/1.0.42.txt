@@ -1,0 +1,3 @@
+New bill: earlier unbilled work is now listed automatically.
+When you make a bill for a period (for example December), any earlier job or monthly plan month for that client that was never billed and is not marked paid also shows in the list, tagged "earlier, not billed yet", with its tick box ticked. Untick anything you do not want on this bill.
+Cleaner detailed bills: reels are now laid out in tidy lines. Each delivery date is a heading ("Delivered Dec 12, 2026"), with one line per group below it, such as "– Reels 1–3 · English".

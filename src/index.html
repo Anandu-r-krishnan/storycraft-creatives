@@ -3046,15 +3046,17 @@ function bpreset(p){
 function bpicks(){
  const c=$('#bclient').value,f=$('#bfrom').value,t=$('#bto').value,pl=planOf(c),prof=profOf(c);
  const kind=$('#bkind').value,inK=s=>kind==='reimb'?expTotal(s)>0:kind==='services'?!isMonthly(s):(!isMonthly(s)||expTotal(s)>0);
- const jobs=shoots.filter(s=>(s.client||'').trim().toLowerCase()===c.toLowerCase()&&s.date>=f&&s.date<=t&&inK(s)).sort((a,b)=>a.date.localeCompare(b.date));
+ /* jobs and plan months from before this period that were never billed (and are not paid) are listed too, so nothing gets missed */
+ const early=s=>s.date<f&&!billedIn(s.id,kind)&&payOf(s)!=='Paid'&&(kind==='reimb'||num(s.amount)>0);
+ const jobs=shoots.filter(s=>(s.client||'').trim().toLowerCase()===c.toLowerCase()&&s.date<=t&&(s.date>=f||early(s))&&inK(s)).sort((a,b)=>a.date.localeCompare(b.date));
  const cm=today().slice(0,7),ahead=[];if(pl)for(let m=nextMonth(cm),i=0;i<12;i++,m=nextMonth(m))if(m>=(pl.from||'')&&(!pl.to||m<=pl.to)&&!(pl.pause||'').split(',').includes(m))ahead.push(m);
- const ms=pl&&kind!=='reimb'?[...new Set([...monthsOf(pl),...ahead])].sort().filter(m=>m>=f.slice(0,7)&&m<=t.slice(0,7)):[];
+ const ms=pl&&kind!=='reimb'?[...new Set([...monthsOf(pl),...ahead])].sort().filter(m=>m<=t.slice(0,7)&&(m>=f.slice(0,7)||(m<=cm&&!monthBilled(mkey(pl.client,m))&&!months[mkey(pl.client,m)]?.paid))):[];
  const tick=m=>m<=cm||f.slice(0,7)>cm; /* months ahead are ticked only when you chose a period ahead */
  const terms=parseInt(prof?.terms,10);
  const d=pd($('#bdate').value||today());if(!isNaN(terms)){d.setDate(d.getDate()+terms);$('#bdue').value=iso(d)}else $('#bdue').value='';
  $('#bjobs').innerHTML=(jobs.length||ms.length)?[
-  ...ms.map(m=>{const k=mkey(pl.client,m),bi=monthBilled(k);return `<label class="pick"><input type="checkbox" data-m="${esc(m)}"${bi||!tick(m)?'':' checked'}><span><b>Monthly plan – ${esc(mLabel(m))}</b>${m>cm?' (in advance)':''} · ${esc(inr(feeAt(pl,m)))}${bi?` · <i>already on ${esc(bi.no)}</i>`:''}</span></label>`}),
-  ...jobs.map(s=>{const bi=billedIn(s.id,kind);return `<label class="pick"><input type="checkbox" data-j="${esc(s.id)}"${bi?'':' checked'}><span><b>${esc(fmt(s.date))}</b> · ${esc(s.project||workLabel(s))} · ${esc(kind==='reimb'?'Expenses '+inr(expTotal(s))+' ('+(s.expenses||[]).map(e=>e.type).join(', ')+')':billText(s)||'no amount')}${bi?` · <i>already on ${esc(bi.no)}</i>`:''}</span></label>`})
+  ...ms.map(m=>{const k=mkey(pl.client,m),bi=monthBilled(k);return `<label class="pick"><input type="checkbox" data-m="${esc(m)}"${bi||!tick(m)?'':' checked'}><span><b>Monthly plan – ${esc(mLabel(m))}</b>${m>cm?' (in advance)':m<f.slice(0,7)?' <i>(earlier, not billed yet)</i>':''} · ${esc(inr(feeAt(pl,m)))}${bi?` · <i>already on ${esc(bi.no)}</i>`:''}</span></label>`}),
+  ...jobs.map(s=>{const bi=billedIn(s.id,kind);return `<label class="pick"><input type="checkbox" data-j="${esc(s.id)}"${bi?'':' checked'}><span><b>${esc(fmt(s.date))}</b>${s.date<f?' <i>(earlier, not billed yet)</i>':''} · ${esc(s.project||workLabel(s))} · ${esc(kind==='reimb'?'Expenses '+inr(expTotal(s))+' ('+(s.expenses||[]).map(e=>e.type).join(', ')+')':billText(s)||'no amount')}${bi?` · <i>already on ${esc(bi.no)}</i>`:''}</span></label>`})
  ].join(''):'<p class="hint">No billable jobs for this client in this period. Jobs on a monthly plan are billed through the plan months.</p>';
  bcalc();
 }
@@ -3067,10 +3069,14 @@ function bbuild(){
   const ks=[...new Set(g.map(kindOf))],ls=[...new Set(g.map(r=>r.lang||''))];
   const ord=g.map((r,i)=>[r,i]).sort((a,b)=>ks.indexOf(kindOf(a[0]))-ks.indexOf(kindOf(b[0]))||ls.indexOf(a[0].lang||'')-ls.indexOf(b[0].lang||'')||a[1]-b[1]).map(x=>x[0]);
   return itemRuns(ord,r=>r.name,r=>kindOf(r),true).map(x=>x.label).join(', ')};
- const reelTxt=s=>{const rv=B().revInBills&&revOnFor(s.client),grp=new Map();
+ const grpRuns=g=>g.length===1?[g[0].name]:grpTxt(g).split(', ');
+ /* detailed bill: one block per delivery date, one tidy line per run: "Delivered Dec 12, 2026" then "– Reels 1–3 · English" */
+ const blockTxt=grps=>grps.map(g=>(g[0].delivered?['Delivered '+fmt(g[0].delivered)]:[]).concat(grpRuns(g).map(x=>'– '+x)).join('\n')).join('\n');
+ const reelTxt=(s,blk)=>{const rv=B().revInBills&&revOnFor(s.client),grp=new Map();
   for(const x of s.reels||[]){const k=(x.delivered||'')+(rv&&(x.revs||[]).length?'|'+x.id:'');if(!grp.has(k))grp.set(k,[]);grp.get(k).push(x)}
+  if(blk)return blockTxt([...grp.values()]);
   return [...grp.values()].map(g=>grpTxt(g)+(g[0].delivered?' (delivered '+fmt(g[0].delivered)+')':'')+(rv&&g.length===1&&(g[0].revs||[]).length?revWords(g[0]):'')).join(', ')};
- const delTxt=rs=>{const grp=new Map();for(const x of [...rs].sort((a,b)=>(a.delivered||'').localeCompare(b.delivered||''))){const k=x.delivered||'';if(!grp.has(k))grp.set(k,[]);grp.get(k).push(x)}return [...grp.values()].map(g=>grpTxt(g)+(g[0].delivered?' (delivered '+fmt(g[0].delivered)+')':'')).join(', ')};
+ const delTxt=(rs,blk)=>{const grp=new Map();for(const x of [...rs].sort((a,b)=>(a.delivered||'').localeCompare(b.delivered||''))){const k=x.delivered||'';if(!grp.has(k))grp.set(k,[]);grp.get(k).push(x)}if(blk)return blockTxt([...grp.values()]);return [...grp.values()].map(g=>grpTxt(g)+(g[0].delivered?' (delivered '+fmt(g[0].delivered)+')':'')).join(', ')};
  const noVideo=rs=>rs.length&&rs.every(r=>kPre(kindOf(r))&&kindOf(r)!=='reel'); /* carousels, slides, photos, other */
  const monthReels=m=>shoots.filter(s=>(s.client||'').trim().toLowerCase()===c.toLowerCase()).flatMap(s=>s.reels||[]).filter(r=>(r.delivered||'').startsWith(m));
  let lines=[];
@@ -3080,7 +3086,7 @@ function bbuild(){
   const sj=jobs.filter(s=>!isMonthly(s)),jm=s=>mOf(s.date),allM=[...new Set([...ms,...sj.map(jm)])].sort(),multi=allM.length>1;
   const jobDesc=s=>(s.project?s.project+' – ':'')+(isShootOnly(s)?(noVideo(s.reels||[])?'Shoot':'Videography – shoot'):noVideo(s.reels||[])?(isEdit(s)?'Editing (client material)':'Shoot and edit'):isEdit(s)?'Video editing (client footage)':'Videography – shoot and edit');
   const xrOf=s=>{const bl=bill(s);return bl==='day'||bl==='fixed'?tierExtra(s.incl,s.extra,(s.reels||[]).length):0};
-  const planLine=m=>{const rs=monthReels(m);lines.push({desc:'Monthly plan – '+mLabel(m),detail:mode==='detail'?(showR&&rs.length?`${rs.length} ${itemWord(rs)} delivered: `+delTxt(rs):m>today().slice(0,7)||(m===today().slice(0,7)&&isAdv(prof))?'Billed in advance':''):mode==='summary'&&showR&&rs.length?`${rs.length} ${itemWord(rs)} delivered`:'',qty:1,unit:'month',rate:feeAt(pl,m),amount:feeAt(pl,m)})};
+  const planLine=m=>{const rs=monthReels(m);lines.push({desc:'Monthly plan – '+mLabel(m),detail:mode==='detail'?(showR&&rs.length?`${rs.length} ${itemWord(rs)} delivered\n`+delTxt(rs,true):m>today().slice(0,7)||(m===today().slice(0,7)&&isAdv(prof))?'Billed in advance':''):mode==='summary'&&showR&&rs.length?`${rs.length} ${itemWord(rs)} delivered`:'',qty:1,unit:'month',rate:feeAt(pl,m),amount:feeAt(pl,m)})};
   const lump=(mj,tail)=>{ /* one line for the month's per-reel work, plus one amount-only line for items beyond a package */
    const ar=mj.flatMap(s=>s.reels||[]),xs=r2(mj.reduce((a,s)=>a+xrOf(s),0)),amt=r2(mj.reduce((a,s)=>a+num(s.amount),0)-xs),nm=noVideo(ar)?'Shoot and editing':'Videography and editing';
    lines.push({desc:nm+tail,detail:mode==='summary'?`${mj.length} job${mj.length===1?'':'s'}${showR?` · ${ar.length} ${itemWord(ar)}`:''}`:'',qty:1,unit:'lot',rate:amt,amount:amt});
@@ -3090,10 +3096,10 @@ function bbuild(){
    const mj=sj.filter(s=>jm(s)===m);if(!mj.length)continue;
    if(mode==='detail')for(const s of mj){
     const bl=bill(s),q=bl==='reel'?(s.reels||[]).length:bl==='day'?(num(s.days)||1):1,amt=num(s.amount);
-    lines.push({desc:jobDesc(s),detail:[fmt(s.date)+(s.location?', '+s.location:''),showR&&reelTxt(s)].filter(Boolean).join(' · '),
+    lines.push({desc:jobDesc(s),detail:[fmt(s.date)+(s.location?', '+s.location:''),showR&&reelTxt(s,true)].filter(Boolean).join('\n'),
      qty:q,unit:bl==='reel'?itemWord(s.reels,1):bl==='day'?'day':'job',rate:bl==='reel'||bl==='day'?num(s.rate):amt,amount:amt});
     const xr=xrOf(s);
-    if(xr>0.009){const L=lines[lines.length-1],nx=(s.reels||[]).length-num(s.incl);L.amount=r2(amt-xr);if(bl==='fixed')L.rate=L.amount;L.detail+=` · package covers ${num(s.incl)} ${itemWord(s.reels,num(s.incl))}`;lines.push({desc:'Additional '+itemWord(s.reels,2),detail:`${nx} ${itemWord(s.reels,nx)} beyond the ${num(s.incl)} included`,qty:nx,unit:itemWord(s.reels,1),rate:num(s.extra),amount:xr})}
+    if(xr>0.009){const L=lines[lines.length-1],nx=(s.reels||[]).length-num(s.incl);L.amount=r2(amt-xr);if(bl==='fixed')L.rate=L.amount;L.detail+=`\nPackage covers ${num(s.incl)} ${itemWord(s.reels,num(s.incl))}`;lines.push({desc:'Additional '+itemWord(s.reels,2),detail:`${nx} ${itemWord(s.reels,nx)} beyond the ${num(s.incl)} included`,qty:nx,unit:itemWord(s.reels,1),rate:num(s.extra),amount:xr})}
    }
    else if(multi)lump(mj,' – '+mLabel(m));
    else if(mode==='amount')for(const s of mj){
@@ -3101,7 +3107,7 @@ function bbuild(){
     lines.push({desc:jobDesc(s),detail:fmt(s.date)+(s.location?', '+s.location:''),qty:1,unit:'job',rate:amt,amount:r2(amt-xr)});
     if(xr>0.009)lines.push({desc:'Additional '+itemWord(s.reels,2),detail:'',qty:1,unit:'lot',rate:xr,amount:xr})}
    else{const ar=mj.flatMap(s=>s.reels||[]),amt=mj.reduce((a,s)=>a+num(s.amount),0);
-    lines.push({desc:noVideo(ar)?'Shoot and editing services':'Videography and editing services',detail:`${fmt($('#bfrom').value)} to ${fmt($('#bto').value)} · ${mj.length} job${mj.length===1?'':'s'}${showR?` · ${ar.length} ${itemWord(ar)}`:''}`,qty:1,unit:'lot',rate:amt,amount:amt})}
+    lines.push({desc:noVideo(ar)?'Shoot and editing services':'Videography and editing services',detail:`${fmt(mj.map(x=>x.date).sort()[0]<$('#bfrom').value?mj.map(x=>x.date).sort()[0]:$('#bfrom').value)} to ${fmt($('#bto').value)} · ${mj.length} job${mj.length===1?'':'s'}${showR?` · ${ar.length} ${itemWord(ar)}`:''}`,qty:1,unit:'lot',rate:amt,amount:amt})}
   }
  }
  const ex=kind==='services'?[]:jobs.flatMap(s=>(s.expenses||[]).filter(e=>num(e.amount)).map(e=>({s,e})));
