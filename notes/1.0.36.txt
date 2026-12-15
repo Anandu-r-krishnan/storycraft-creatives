@@ -1,0 +1,2 @@
+New: Cash & bank. Open Money, then Cash & bank, to see every receipt and payment in date order with a running balance. Cash is kept apart from Bank and UPI, using the payment mode you chose. Type your opening balances at the top, filter by account or month, and export to Excel.
+Also new: Settings, then Appearance, lets you pick Dark, Light or Auto.
