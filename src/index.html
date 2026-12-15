@@ -24,6 +24,11 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-u
 .nav button svg{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .nav button:hover{background:var(--soft);color:var(--ink)}
 .nav button[aria-current=page]{background:light-dark(#fff3e6,#2e2216);color:var(--brand-ink);font-weight:600}
+.tabs{display:flex;flex-wrap:wrap;gap:4px;margin:-6px 0 20px;border-bottom:1px solid var(--line)}
+.tabs button{border:0!important;background:transparent!important;box-shadow:none!important;color:var(--mute);font-weight:500;padding:10px 16px;min-height:0;border-radius:8px 8px 0 0;border-bottom:2px solid transparent!important;margin-bottom:-1px}
+.tabs button:hover{color:var(--ink)}
+.tabs button[aria-selected=true]{color:var(--brand-ink);font-weight:600;border-bottom-color:var(--brand)!important}
+.navhid{display:none}
 .nav hr{border:0;border-top:1px solid var(--line);margin:8px 4px}
 #status.off{background:var(--warn-bg);color:var(--warn);font-weight:600}
 #status{margin-top:auto;font-size:12px;color:var(--mute);padding:10px;border-radius:8px;background:var(--soft);overflow-wrap:anywhere}
@@ -415,6 +420,44 @@ legend{color:var(--brand-ink);text-transform:uppercase;font-size:11px;letter-spa
 .cal .atm.P{background:light-dark(#d8f0df,#1d3a27);color:var(--ink)}.cal .atm.L{background:light-dark(#fbdcd9,#4a1f1c);color:var(--ink)}.cal .atm.H{background:light-dark(#fdeccd,#443214);color:var(--ink)}.cal .atm.O{background:light-dark(#e6e6ea,#33333a);color:var(--ink)}
 .cal .dc.mP{background:light-dark(#d4efdb,#1c4228);border-color:light-dark(#8fcfa0,#2f7a46)}.cal .dc.mP.auto{background:light-dark(#e4f5e9,#17301f)}.cal .dc.mL{background:light-dark(#f8cfcb,#5a2420);border-color:light-dark(#e79a94,#a4423b)}.cal .dc.mHol{background:light-dark(#dde5fb,#1f2a52)!important;border-color:light-dark(#9db0ec,#3d57b0)!important}.cal .atm.hld{top:auto;bottom:2px;left:4px;right:auto}
 .cal .dc.mO{background:light-dark(#e3e3e8,#2c2c33);border-color:light-dark(#b9b9c2,#4a4a55)}.cal .dc.mH{background:light-dark(#fde3b4,#52401a);border-color:light-dark(#e8bf6b,#9a7a2c)}
+/* page layout: filter rows, grouped sections, tables, import and export rows */
+.bar>input[type=search]{flex:1 1 240px;width:auto;min-width:200px}
+.bar>select{flex:0 1 190px;width:auto;min-width:150px}
+.bar>.chk{flex:0 0 auto;white-space:nowrap}
+dialog.page .bar{margin-bottom:16px}
+.sec{border:1px solid var(--line);border-radius:14px;padding:16px 18px 14px;margin:0 0 16px;background:light-dark(#fbfcfd,#0f1216)}
+.sec>h4,.sec>.hd>h4{margin:0 0 6px;font-size:15px;font-weight:650}
+.sec>.hint{margin:0 0 12px}
+dialog.page .sec>.hd{justify-content:space-between;align-items:center;margin-bottom:6px}
+.sec .paysum{margin-bottom:12px}
+.sec .row3{margin-bottom:12px}
+.sec .emps{margin:0;padding:0;list-style:none}
+.sec .clist li{align-items:center}
+:is(#pftab,#txgst,#txadv,#tdcl,#tdls)>table{width:100%;border-collapse:collapse;font-size:14px}
+:is(#pftab,#txgst,#txadv,#tdcl,#tdls)>table :is(th,td){text-align:left;padding:10px 12px;border-bottom:1px solid var(--line)}
+:is(#pftab,#txgst,#txadv,#tdcl,#tdls)>table th{font-size:10.5px;text-transform:uppercase;letter-spacing:.09em;color:var(--mute);font-weight:600}
+:is(#pftab,#txgst,#txadv,#tdcl,#tdls)>table :is(th.n,td.n){text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+:is(#pftab,#txgst,#txadv,#tdcl,#tdls)>table tbody tr:last-child td{border-bottom:0}
+:is(#pftab,#txgst,#txadv,#tdcl,#tdls)>table tbody tr:hover td{background:light-dark(#f6f8fa,rgba(255,255,255,.03))}
+:is(#pftab,#txgst,#txadv,#tdcl,#tdls)>table tr.tot td{border-top:2px solid var(--line);font-weight:700}
+.acts a.btn{display:inline-flex;align-items:center;min-height:32px;padding:0 12px;border-radius:8px;font:500 13px Inter,system-ui,sans-serif;text-decoration:none;background:var(--btn);color:var(--btn-ink);border:1px solid var(--btn-line)}
+.acts a.btn:hover{background:var(--btn-h);border-color:var(--brand)}
+#ielist li{align-items:center;padding:12px 0}
+#ielist li>span:first-child{flex:1 1 auto;min-width:0;display:grid;gap:2px}
+#ielist .acts{flex:0 0 auto;display:grid;grid-template-columns:repeat(3,104px);gap:8px}
+#ielist .acts button{width:100%;padding:0 8px}
+#ielist li.ieh{display:block;padding:20px 0 6px;font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--mute);font-weight:700}
+@media(max-width:700px){#ielist li:not(.ieh){flex-wrap:wrap}#ielist .acts{grid-template-columns:repeat(3,minmax(0,1fr));width:100%}}
+.fbox{border:1px solid var(--line);border-radius:14px;padding:12px 14px 2px;margin:0 0 16px;background:light-dark(#fbfcfd,#0f1216)}
+.fbox .bar{margin-bottom:12px}
+.fbox #q{flex:1 1 200px}
+.fbox #who{flex:0 1 160px;min-width:140px}
+#ielist li.ieh{border-bottom:0}
+#pilist li>.acts{order:1;margin-left:auto}
+#pilist li>.amt{order:2;min-width:110px;justify-content:flex-end;text-align:right}
+body:has(#vteam[data-t=pay]:not([hidden])) #tpay{display:none}
+#vteam[data-t=staff]>#spays,#vteam[data-t=staff]>#sal{display:none}
+#vteam[data-t=pay]>#team,#vteam[data-t=pay]>#ecal{display:none}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -423,25 +466,29 @@ legend{color:var(--brand-ink);text-transform:uppercase;font-size:11px;letter-spa
 <aside class="side">
  <div class="brand"><img id="brandmark" alt=""><div><b id="biz">StoryCraft Creatives</b><span>Studio manager</span></div></div>
  <nav class="nav" aria-label="Sections">
+  <button id="srb" type="button" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M16 16l5 5"/></svg>Search everything</button>
   <button data-view="dash" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>Dashboard</button>
-  <button data-view="jobs" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3"/></svg>Jobs</button>
+  <button type="button" data-grp="work" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3"/></svg>Work</button>
+  <button type="button" data-grp="money" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 9v6M18 9v6"/></svg>Money</button>
   <button data-view="team" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 19c.6-3.2 3-5 6-5s5.4 1.8 6 5"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14c2.2 0 3.6 1.4 4 4"/></svg>Team &amp; pay</button>
-  <button id="cli" data-pg="clients" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="12" cy="10" r="3"/><path d="M8 17c.8-1.8 2.2-2.6 4-2.6s3.2.8 4 2.6"/></svg>Clients</button>
+  <button type="button" data-grp="insights" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Insights</button>
   <hr>
+  <button id="iex" data-pg="iex" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11M8 10l4 4 4-4M5 17v3h14v-3"/></svg>Import &amp; export</button>
+  <button id="set" data-pg="set" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>Settings</button>
+  <div class="navhid" hidden>
+  <button data-view="jobs" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3"/></svg>Jobs</button>
+  <button id="cli" data-pg="clients" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="12" cy="10" r="3"/><path d="M8 17c.8-1.8 2.2-2.6 4-2.6s3.2.8 4 2.6"/></svg>Clients</button>
   <button id="crm" data-pg="leads" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18l-7 8.5V19l-4 2v-8.5z"/></svg>Leads (CRM)</button>
+  <button id="quo" data-pg="quotes" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h5M9 8h3"/></svg>Quotations</button>
   <button id="bills" data-pg="bills" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/></svg>Bills</button>
   <button id="pays" data-pg="pays" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 9v6M18 9v6"/></svg>Amount received</button>
   <button id="paid" data-pg="paid" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 9v6M18 9v6M14 3l3 3-3 3"/></svg>Amount paid</button>
   <button id="pbl" data-pg="payables" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="15" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 15h4"/></svg>Bills to pay</button>
-  <button id="quo" data-pg="quotes" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h5M9 8h3"/></svg>Quotations</button>
-  <button id="rep" data-pg="rep" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Client reports</button>
-  <hr>
-  <button id="srb" type="button" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M16 16l5 5"/></svg>Search everything</button>
   <button id="cpb" data-pg="collect" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H8l-4 4zM8 9h8M8 12h5"/></svg>Collect payments</button>
   <button id="pfb" data-pg="profit" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-9M15 6h6v6"/></svg>Profit</button>
   <button id="txb" data-pg="taxsum" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 11h3M13 11h3M8 15h3M13 15h3"/></svg>Tax summary</button>
-  <button id="iex" data-pg="iex" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11M8 10l4 4 4-4M5 17v3h14v-3"/></svg>Import &amp; export</button>
-  <button id="set" data-pg="set" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>Settings</button>
+  <button id="rep" data-pg="rep" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Client reports</button>
+  </div>
  </nav>
  <p id="status">Starting…</p>
  <button type="button" id="lnow" class="sm ghost hide">Lock now</button>
@@ -451,6 +498,7 @@ legend{color:var(--brand-ink);text-transform:uppercase;font-size:11px;letter-spa
   <div><h1 id="vtitle">Jobs</h1><p class="sub" id="vsub">Shoots, editing, deliveries and payments</p></div>
   <div class="acts"><button id="tpay" class="hide">Pay staff</button><button id="add" class="primary">+ New job</button></div>
  </div>
+ <div id="vtabs" class="tabs" role="tablist" hidden></div>
  <div id="setup" hidden></div>
  <div id="notice" hidden></div>
  <div id="vdash">
@@ -469,8 +517,9 @@ legend{color:var(--brand-ink);text-transform:uppercase;font-size:11px;letter-spa
   <section class="card team due" id="due" hidden></section>
   <div class="stats" id="stats"></div>
   <section class="card team owed" id="owed" hidden></section>
+  <div class="fbox">
   <div class="bar">
-   <input id="q" type="search" placeholder="Search client, project, location, reel" aria-label="Search">
+   <input id="q" type="search" placeholder="Search client, project, reel" aria-label="Search">
    <div class="fil" role="group" aria-label="Filter">
     <button data-f="all" aria-pressed="true">All</button>
     <button data-f="pending" aria-pressed="false">Reels pending</button>
@@ -482,6 +531,7 @@ legend{color:var(--brand-ink);text-transform:uppercase;font-size:11px;letter-spa
    <select id="who" aria-label="Person"><option value="">Everyone</option></select>
   </div>
   <div class="bar" id="jbar2"><select id="sort" aria-label="Sort jobs"><option value="added">Newest added first</option><option value="addedo">Oldest added first</option><option value="date">Job date, latest first</option><option value="dateo">Job date, earliest first</option><option value="client">Client A to Z</option><option value="work">Work type</option><option value="due">Delivery due soonest</option></select><select id="fcl" aria-label="Client"><option value="">All clients</option></select><select id="fwt" aria-label="Work type"><option value="">All work types</option><option value="shoot">Shoot + edit</option><option value="shootonly">Shoot only</option><option value="edit">Edit only</option></select><label>Job date from <input type="date" id="jfrom"></label><label>to <input type="date" id="jto"></label><button type="button" class="sm ghost" id="jclr">Clear</button></div>
+  </div>
   <section class="card" id="cal" hidden></section>
   <section class="team card" id="plans" hidden></section>
   <div id="list"></div>
@@ -873,12 +923,12 @@ legend{color:var(--brand-ink);text-transform:uppercase;font-size:11px;letter-spa
 <dialog id="colldlg" class="wide">
  <div class="pad">
   <div class="hd"><h3>Collect payments</h3></div>
-  <p class="hint">Clients who owe you money, longest overdue first. Send a reminder by WhatsApp or email in one click; the message lists what is due with your UPI and bank details, and the date is kept here.</p>
+  <section class="sec"><h4>Clients who owe you</h4><p class="hint">Longest overdue first. Send a reminder by WhatsApp or email in one click; the message lists what is due with your UPI and bank details, and the date is kept here.</p>
   <div class="paysum" id="cpsum"></div>
-  <ul class="emps clist" id="cplist"></ul>
-  <h4 style="margin:18px 0 6px">Receipts not matched to bills or jobs</h4>
+  <ul class="emps clist" id="cplist"></ul></section>
+  <section class="sec"><h4>Receipts not matched to bills or jobs</h4>
   <p class="hint">Money received that is not yet set against a bill, job or plan month. Receipts you imported from a sheet start here. “Match” ticks the oldest dues first; change the ticks if needed, then save.</p>
-  <ul class="emps clist" id="cpun"></ul>
+  <ul class="emps clist" id="cpun"></ul></section>
  </div>
 </dialog>
 <dialog id="pfdlg" class="wide">
@@ -886,26 +936,26 @@ legend{color:var(--brand-ink);text-transform:uppercase;font-size:11px;letter-spa
   <div class="hd"><h3>Profit</h3><span class="acts"><select id="pffy" aria-label="Financial year"></select></span></div>
   <p class="hint">What each client earns you: the job and plan fees (with expenses charged to the client), minus the staff fees and expenses on those jobs. Salaries and business expenses come off at the bottom. Fees are counted by job date, not by when they are paid.</p>
   <div class="paysum" id="pfsum"></div>
-  <div class="scroll" id="pftab"></div>
+  <section class="sec"><h4>By client</h4><div class="scroll" id="pftab"></div></section>
  </div>
 </dialog>
 <dialog id="txdlg" class="wide">
  <div class="pad">
   <div class="hd"><h3>Tax summary</h3><span class="acts"><select id="txfy" aria-label="Financial year"></select></span></div>
-  <h4 style="margin:6px 0">GST by month</h4>
+  <section class="sec"><h4>GST by month</h4>
   <p class="hint">GST you charged on bills, less credit notes. Type the GST you paid on your own purchases (input credit) for each month to see what is left to pay.</p>
-  <div class="scroll" id="txgst"></div>
-  <h4 style="margin:18px 0 6px">Income tax, rough estimate</h4>
+  <div class="scroll" id="txgst"></div></section>
+  <section class="sec"><h4>Income tax, rough estimate</h4>
   <p class="hint">A guide only, not tax advice. Profit is taken from the Profit page; set the rate your CA suggests. Advance tax is due only if the tax left after TDS is ₹10,000 or more.</p>
   <div class="row3"><label>Tax rate on profit (%)<input id="txrate" inputmode="decimal" placeholder="e.g. 20"></label></div>
   <div class="paysum" id="txsum"></div>
-  <div class="scroll" id="txadv"></div>
-  <div class="hd" style="margin-top:22px"><h4 style="margin:0">TDS credit</h4><span class="acts"><button type="button" id="tdx">Export to Excel</button></span></div>
+  <div class="scroll" id="txadv"></div></section>
+  <section class="sec"><div class="hd"><h4>TDS credit</h4><span class="acts"><button type="button" id="tdx">Export to Excel</button></span></div>
   <p class="hint">Tax your clients deducted before paying you, from the receipts you entered, for the year chosen above. It is credit against your income tax: claim it in your return and check it against Form 26AS. Ask a client for the TDS certificate (Form 16A) if the amount is missing there.</p>
   <div class="paysum" id="tdsum"></div>
   <div class="scroll" id="tdcl"></div>
   <h4 style="margin:16px 0 6px">Every receipt with TDS</h4>
-  <div class="scroll" id="tdls"></div>
+  <div class="scroll" id="tdls"></div></section>
  </div>
 </dialog>
 <dialog id="iedlg" class="wide">
@@ -1616,7 +1666,7 @@ function team(){
   return {n,sh:sh.length,ed:ed.length,er:ed.reduce((a,s)=>a+(s.reels||[]).length,0),fee,owed,last,sal:sal?String(salPerDay(n)?salRate(n):salAt(n)):''};
  });
  $('#team').hidden=false;
- $('#team').innerHTML=`<div class="ch"><h2>Staff work</h2><button type="button" class="primary" data-emp="">+ Add employee</button></div><div class="scroll"><table class="stack"><thead><tr><th>Employee</th><th class="n">Shoots</th><th class="n">Edits (reels)</th><th class="n">Job fees</th><th class="n">Salary / month</th><th class="n">Unpaid</th><th>Last job</th><th></th></tr></thead><tbody>${rows.sort((a,b)=>(b.sh+b.ed)-(a.sh+a.ed)).map(o=>`<tr><td>${esc(o.n)}</td><td class="n">${o.sh}</td><td class="n">${o.ed} (${o.er})</td><td class="n">${o.fee||'—'}</td><td class="n">${esc(o.sal)||'—'}</td><td class="n${o.owed?' owe':''}">${o.owed||'—'}</td><td>${esc(fmt(o.last))}</td><td class="ta">${o.owed?`<button type="button" class="sm" data-pay="${esc(o.n)}">Pay</button>`:''}${staff.includes(o.n)?`<button type="button" class="sm" data-emp="${esc(o.n)}">Edit</button>`:''}</td></tr>`).join('')}</tbody></table></div>`;
+ $('#team').innerHTML=`<div class="ch"><h2>Staff work</h2><button type="button" class="primary" data-emp="">+ Add employee</button></div><div class="scroll"><table class="stack"><thead><tr><th>Employee</th><th class="n">Shoots</th><th class="n">Edits (reels)</th><th class="n">Job fees</th><th class="n">Salary / month</th><th class="n">Unpaid</th><th>Last job</th><th></th></tr></thead><tbody>${rows.sort((a,b)=>(b.sh+b.ed)-(a.sh+a.ed)).map(o=>`<tr><td>${esc(o.n)}</td><td class="n">${o.sh}</td><td class="n">${o.ed} (${o.er})</td><td class="n">${o.fee?esc(inr(o.fee)):'—'}</td><td class="n">${o.sal?esc(inr(num(o.sal))):'—'}</td><td class="n${o.owed?' owe':''}">${o.owed?esc(inr(o.owed)):'—'}</td><td>${esc(fmt(o.last))}</td><td class="ta">${o.owed?`<button type="button" class="sm" data-pay="${esc(o.n)}">Pay</button>`:''}${staff.includes(o.n)?`<button type="button" class="sm" data-emp="${esc(o.n)}">Edit</button>`:''}</td></tr>`).join('')}</tbody></table></div>`;
 }
 function planView(){
  const e=$('#plans');
@@ -2515,9 +2565,9 @@ function drawCollect(){
  const tot=r2(rows.reduce((a,x)=>a+cInr(x.t,x.c),0)),late=r2(rows.filter(x=>x.od>0).reduce((a,x)=>a+cInr(x.t,x.c),0));
  $('#cpsum').innerHTML=[['Outstanding',inr(tot)],['Overdue',inr(late)],['Clients owing',rows.length],['Overdue clients',rows.filter(x=>x.od>0).length]].map(([l,v])=>`<div><span>${esc(l)}</span><b>${esc(v)}</b></div>`).join('');
  const un=receipts.filter(r=>!['Client credit','Credit note'].includes(r.mode)).map(r=>({r,left:r2(num(r.amount)+num(r.tds)-(r.allocs||[]).reduce((a,x)=>a+num(x.amt),0))})).filter(x=>x.left>0.009).sort((a,b)=>(b.r.date||'').localeCompare(a.r.date||''));
- $('#cpun').innerHTML=un.length?un.map(({r,left})=>`<li><span><b>${esc(r.no||'')}</b> · ${esc(r.client||'')} <span class="hint">${esc(fmt(r.date))} · ${esc(money(left,r.cur))} not matched${owedItems(r.client||'').length?'':' · nothing is due from this client'}</span></span><span class="acts"><button type="button" data-cm="${esc(r.id)}">Match</button></span></li>`).join(''):'<li><span class="hint">Every receipt is matched.</span></li>';
+ $('#cpun').innerHTML=un.length?un.map(({r,left})=>`<li><div><span><b>${esc(r.no||'')}</b> · ${esc(r.client||'')}</span><span class="hint">${esc(fmt(r.date))} · ${esc(money(left,r.cur))} not matched${owedItems(r.client||'').length?'':' · nothing is due from this client'}</span></div><span class="acts"><button type="button" data-cm="${esc(r.id)}">Match</button></span></li>`).join(''):'<li><span class="hint">Every receipt is matched.</span></li>';
  $('#cplist').innerHTML=rows.length?rows.map(x=>{const txt=reminderText(x.c),wa=waNum(x.p?.phone),em=(x.p?.email||'').trim(),ago=x.r.on?daysBetween(x.r.on,today()):null;
-  return `<li><span><b>${esc(x.c)}</b> <span class="hint">${esc(cmoney(x.t,x.c))} · ${x.od>0?`<b class="owe">${x.od} day${x.od===1?'':'s'} overdue</b>`:'not due yet'} · ${x.r.on?`reminded ${ago===0?'today':ago+' day'+(ago===1?'':'s')+' ago'}${x.r.n>1?' ('+x.r.n+' times)':''}`:'not reminded yet'}</span></span><span class="acts">${wa?`<a class="btn" target="_blank" rel="noopener" data-cr="${esc(x.c)}" href="https://wa.me/${wa}?text=${encodeURIComponent(txt)}">WhatsApp</a>`:''}${em?`<a class="btn" target="_blank" rel="noopener" data-cr="${esc(x.c)}" href="https://mail.google.com/mail/?view=cm&to=${encodeURIComponent(em)}&su=${encodeURIComponent('Payment reminder from '+(B().legal||biz))}&body=${encodeURIComponent(txt)}">Email</a>`:''}<button type="button" data-cc="${esc(x.c)}">Copy message</button></span></li>`}).join(''):'<li><span class="hint">Nobody owes you anything right now.</span></li>'}
+  return `<li><div><b>${esc(x.c)}</b><span class="hint">${esc(cmoney(x.t,x.c))} · ${x.od>0?`<b class="owe">${x.od} day${x.od===1?'':'s'} overdue</b>`:'not due yet'} · ${x.r.on?`reminded ${ago===0?'today':ago+' day'+(ago===1?'':'s')+' ago'}${x.r.n>1?' ('+x.r.n+' times)':''}`:'not reminded yet'}</span></div><span class="acts">${wa?`<a class="btn" target="_blank" rel="noopener" data-cr="${esc(x.c)}" href="https://wa.me/${wa}?text=${encodeURIComponent(txt)}">WhatsApp</a>`:''}${em?`<a class="btn" target="_blank" rel="noopener" data-cr="${esc(x.c)}" href="https://mail.google.com/mail/?view=cm&to=${encodeURIComponent(em)}&su=${encodeURIComponent('Payment reminder from '+(B().legal||biz))}&body=${encodeURIComponent(txt)}">Email</a>`:''}<button type="button" data-cc="${esc(x.c)}">Copy message</button></span></li>`}).join(''):'<li><span class="hint">Nobody owes you anything right now.</span></li>'}
 $('#cpb').addEventListener('click',()=>{drawCollect();$('#colldlg').showModal()});
 $('#cpun').addEventListener('click',e=>{const b=e.target.closest('[data-cm]');if(!b)return;const r=receipts.find(x=>x.id===b.dataset.cm);if(!r)return;openReceipt(r.client,r);
  let left=r2(num(r.amount)+num(r.tds));for(const pk of rcPicks()){if(left<=0.009)break;const i=pk.querySelector('input[type=checkbox]');if(i.checked)continue;const amt=Math.min(+i.dataset.due||0,left);if(amt>0.009){rcFill(pk,true,amt);left=r2(left-amt)}}rcLine=true;rcplan()});
@@ -2546,7 +2596,7 @@ function drawTax(){
  if(!$('#txgst'))return;fyFill('#txfy',false);const fy=$('#txfy').value,y=2000+parseInt(fy.slice(0,2),10),ms=Array.from({length:12},(_,i)=>{const mm=(i+3)%12+1;return (mm>=4?y:y+1)+'-'+pad(mm)});
  const mo={};for(const i of invoices){if(i.cancelled||i.kind==='quote'||(i.cur&&i.cur!=='INR'))continue;const m=(i.date||'').slice(0,7);if(!ms.includes(m))continue;const k=i.kind==='cn'?-1:1,o=mo[m]||(mo[m]={sub:0,cg:0,sg:0,ig:0});o.sub+=k*num(i.sub);o.cg+=k*num(i.cgst);o.sg+=k*num(i.sgst);o.ig+=k*num(i.igst)}
  let gT=0,iT=0;const rows=ms.filter(m=>mo[m]||num(business['itc:'+m])).map(m=>{const o=mo[m]||{sub:0,cg:0,sg:0,ig:0},g=r2(o.cg+o.sg+o.ig),itc=num(business['itc:'+m]);gT+=g;iT+=itc;return `<tr><td>${esc(mLabel(m))}</td><td class="n">${esc(inr(r2(o.sub)))}</td><td class="n">${esc(inr(r2(o.cg)))}</td><td class="n">${esc(inr(r2(o.sg)))}</td><td class="n">${esc(inr(r2(o.ig)))}</td><td class="n"><b>${esc(inr(g))}</b></td><td class="n"><input class="itc" data-m="${m}" inputmode="decimal" value="${itc||''}" placeholder="0" aria-label="GST paid on purchases, ${esc(mLabel(m))}" style="width:90px;text-align:right"></td><td class="n ${r2(g-itc)>0?'owe':''}">${esc(inr(r2(g-itc)))}</td></tr>`});
- $('#txgst').innerHTML=rows.length?`<table><thead><tr><th>Month</th><th class="n">Taxable</th><th class="n">CGST</th><th class="n">SGST</th><th class="n">IGST</th><th class="n">GST charged</th><th class="n">Input credit</th><th class="n">To pay</th></tr></thead><tbody>${rows.join('')}<tr><td><b>Total</b></td><td></td><td></td><td></td><td></td><td class="n"><b>${esc(inr(r2(gT)))}</b></td><td class="n"><b>${esc(inr(r2(iT)))}</b></td><td class="n"><b>${esc(inr(r2(gT-iT)))}</b></td></tr></tbody></table>`:'<p class="hint">No bills with GST in this year.</p>';
+ $('#txgst').innerHTML=rows.length?`<table><thead><tr><th>Month</th><th class="n">Taxable</th><th class="n">CGST</th><th class="n">SGST</th><th class="n">IGST</th><th class="n">GST charged</th><th class="n">Input credit</th><th class="n">To pay</th></tr></thead><tbody>${rows.join('')}<tr class="tot"><td><b>Total</b></td><td></td><td></td><td></td><td></td><td class="n"><b>${esc(inr(r2(gT)))}</b></td><td class="n"><b>${esc(inr(r2(iT)))}</b></td><td class="n"><b>${esc(inr(r2(gT-iT)))}</b></td></tr></tbody></table>`:'<p class="hint">No bills with GST in this year.</p>';
  const rate=num(business.taxrate),D=profitData(fy),tds=r2(tdsRows(fy).reduce((a,x)=>a+x.tds,0)),est=Math.max(0,r2(D.net*rate/100)),net=Math.max(0,r2(est-tds)),need=net>=10000;
  if(document.activeElement!==$('#txrate'))$('#txrate').value=business.taxrate||'';
  $('#txsum').innerHTML=[['Profit this year',inr(D.net)],['Estimated tax',inr(est)],['TDS credit',inr(tds)],['Left to pay',inr(net)]].map(([l,v])=>`<div><span>${esc(l)}</span><b>${esc(v)}</b></div>`).join('');
@@ -2639,7 +2689,8 @@ const IEROWS=[
  ['receipts','Receipts','Amounts received. Imported receipts are not tied to particular jobs.',0,1,1,()=>receipts.length],
  ['staffPays','Staff payments','Vouchers and salary slips. Export only; to move them between Macs use Everything.',0,null,null,()=>staffPays.length],
  ['employees','Employees','Salaries, salary type and pay days.',0,1,1,()=>salaries.length]];
-function drawIe(){$('#ielist').innerHTML=IEROWS.map(([k,l,h,,imp,bl,cnt])=>`<li><span><b>${esc(l)}</b> <span class="hint">${esc(h)}${cnt()>1||k!=='all'?` · ${cnt()} now`:''}</span></span><span class="acts"><button type="button" data-iex="${k}">Export</button>${imp?`<button type="button" data-iim="${k}">Import</button>`:''}${bl?`<button type="button" data-ibl="${k}">Blank sheet</button>`:''}</span></li>`).join('')}
+const IEGRP={leads:'Work',costs:'Money',employees:'Team'};
+function drawIe(){$('#ielist').innerHTML=IEROWS.map(([k,l,h,,imp,bl,cnt])=>`${IEGRP[k]?`<li class="ieh">${IEGRP[k]}</li>`:''}<li><span><b>${esc(l)}</b> <span class="hint">${esc(h)}${cnt()>1||k!=='all'?` · ${cnt()} now`:''}</span></span><span class="acts"><button type="button" data-iex="${k}">Export</button>${imp?`<button type="button" data-iim="${k}">Import</button>`:'<span></span>'}${bl?`<button type="button" data-ibl="${k}">Blank sheet</button>`:'<span></span>'}</span></li>`).join('')}
 $('#iex').addEventListener('click',()=>{drawIe();$('#iedlg').showModal()});
 const iePick=document.createElement('input');iePick.type='file';iePick.accept='.xlsx,.csv,.xls';iePick.hidden=true;document.body.appendChild(iePick);let iePk='';
 iePick.addEventListener('change',async()=>{const f=iePick.files[0];iePick.value='';if(!f)return;try{await ieImport(f,iePk)}catch(err){toast('Could not import: '+err.message)}});
@@ -4051,8 +4102,20 @@ $('#xfrm').addEventListener('submit',async e=>{e.preventDefault();
 
 const PAGES={search:['Search everything','Find any client, job, bill, receipt or lead'],collect:['Collect payments','Who owes you money, with one-click reminders'],profit:['Profit','What each client and job earns you after staff and expenses'],taxsum:['Tax summary','GST by month, a rough income tax estimate and your TDS credit'],iex:['Import & export','Excel sheets for each part of your records, or everything at once'],dash:['Dashboard','Monthly income, expenses and profit'],jobs:['Jobs','Shoots, editing, deliveries and payments'],team:['Team & pay','Staff work, salaries and staff payments'],clients:['Clients','Client profiles, compliance details and default payments'],bills:['Bills','Invoices, tax invoices and reimbursement bills'],pays:['Amount received','Amounts received from clients, with receipts'],paid:['Amount paid','Staff payments, job expenses and business bills you have paid'],payables:['Bills to pay','Rent, equipment, software and other bills you owe'],quotes:['Quotations','Quotes that turn into jobs and bills'],rep:['Client reports','Work summaries to send to clients'],leads:['Leads (CRM)','Enquiries, follow-ups, contact history and where your work comes from'],set:['Settings','Business, bank, GST, employees and data folder']};
 const PD={leads:'#leadsdlg',payables:'#pbdlg',quotes:'#qdlg',clients:'#cdlg',bills:'#ldlg',pays:'#pldlg',paid:'#pidlg',iex:'#iedlg',search:'#srdlg',collect:'#colldlg',profit:'#pfdlg',taxsum:'#txdlg',rep:'#rdlg',set:'#sdlg'};
+const GRP=[
+ {k:'work',tabs:[['jobs','Jobs','[data-view="jobs"]'],['clients','Clients','#cli'],['leads','Leads','#crm'],['quotes','Quotations','#quo']]},
+ {k:'money',tabs:[['bills','Bills','#bills'],['pays','Received','#pays'],['paid','Paid','#paid'],['payables','Bills to pay','#pbl'],['collect','Collect payments','#cpb']]},
+ {k:'insights',tabs:[['profit','Profit','#pfb'],['taxsum','Tax summary','#txb'],['rep','Client reports','#rep']]}];
+const lastTab={};
+const goTab=sel=>document.querySelector('.navhid '+sel)?.click();
+const TTABS=[['staff','Staff and calendar'],['pay','Pay and salaries']];let teamTab='staff';
+function drawTabs(v){const g=GRP.find(x=>x.tabs.some(t=>t[0]===v));if(g)lastTab[g.k]=v;
+ document.querySelectorAll('.nav [data-grp]').forEach(b=>b.setAttribute('aria-current',g&&b.dataset.grp===g.k?'page':'false'));
+ const e=$('#vtabs'),tt=v==='team';e.hidden=!g&&!tt;e.innerHTML=g?g.tabs.map(t=>`<button type="button" role="tab" data-tab="${t[0]}" aria-selected="${t[0]===v}">${esc(t[1])}</button>`).join(''):tt?TTABS.map(([k,l])=>`<button type="button" role="tab" data-tt="${k}" aria-selected="${k===teamTab}">${l}</button>`).join(''):'';$('#vteam').dataset.t=teamTab}
+$('#vtabs').addEventListener('click',e=>{const tb=e.target.closest('[data-tt]');if(tb){teamTab=tb.dataset.tt;drawTabs('team');return}const b=e.target.closest('[data-tab]');if(!b||b.dataset.tab===view)return;const t=GRP.flatMap(g=>g.tabs).find(x=>x[0]===b.dataset.tab);goTab(t[2])});
+document.querySelectorAll('.nav [data-grp]').forEach(b=>b.addEventListener('click',()=>{const g=GRP.find(x=>x.k===b.dataset.grp),t=g.tabs.find(x=>x[0]===lastTab[g.k])||g.tabs[0];goTab(t[2])}));
 function showView(v){
- view=v;
+ view=v;drawTabs(v);
  $('#vdash').hidden=v!=='dash';$('#vjobs').hidden=v!=='jobs';$('#vteam').hidden=v!=='team';
  for(const[k,s]of Object.entries(PD)){const d=$(s);if(k!==v&&d.open)HTMLDialogElement.prototype.close.call(d)}
  document.querySelectorAll('.nav [data-view],.nav [data-pg]').forEach(b=>b.setAttribute('aria-current',(b.dataset.view||b.dataset.pg)===v?'page':'false'));

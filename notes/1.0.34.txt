@@ -1,0 +1,7 @@
+- The side menu is now grouped. Work holds Jobs, Clients, Leads and Quotations. Money holds Bills, Received, Paid, Bills to pay and Collect payments. Insights holds Profit, Tax summary and Client reports. Inside a group, switch pages with the tabs at the top of the page.
+- Team & pay has two tabs: Staff and calendar, and Pay and salaries.
+- Tax summary, Collect payments and Profit are split into clear sections, and their tables now fill the page with neat columns.
+- Search boxes and filters sit on one line instead of stacking, and the job filters are framed together.
+- Import & export is grouped into Work, Money and Team, with the buttons lined up in columns.
+- The WhatsApp and Email reminder links in Collect payments are now buttons.
+- Amounts in the Staff work table use the same format as the rest of the app.
