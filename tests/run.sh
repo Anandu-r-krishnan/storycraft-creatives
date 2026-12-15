@@ -2,7 +2,7 @@
 # Runs every test in tests/cases against src, in WebKit. Uses made-up data only.   ./tests/run.sh [name]
 set -uo pipefail
 cd "$(dirname "$0")/.."
-W=$(mktemp -d); trap 'kill $SRV 2>/dev/null; rm -rf "$W"' EXIT
+W=$(mktemp -d); trap 'kill $SRV 2>/dev/null; wait $SRV 2>/dev/null; rm -rf "$W"' EXIT
 mkdir -p dist/.tools
 [ dist/.tools/runner -nt tests/runner.swift ] || swiftc -O tests/runner.swift -o dist/.tools/runner || exit 1
 /usr/bin/python3 tests/page.py "$W" || exit 1

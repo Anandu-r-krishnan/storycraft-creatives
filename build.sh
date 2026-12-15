@@ -3,6 +3,7 @@
 #   ./build.sh            build everything for the version in VERSION (Mac app, DMG, web app, signed update)
 #   ./build.sh web        build only the web app into dist/web (used by GitHub Pages)
 #   ./build.sh mac        build only the Mac app into dist/mac (no DMG, no signing) for a quick try
+#   ./build.sh test       run the automatic tests (also run before every full build)
 #   ./build.sh keygen     one time: make the update signing key (kept in this Mac's Keychain)
 #   ./build.sh icons      redraw the icons from mac/mark.png
 set -euo pipefail
@@ -78,10 +79,12 @@ case "${1:-all}" in
     ;;
   web) build_web ;;
   mac) build_mac ;;
+  test) ./tests/run.sh ;;
   all)
     [ -s keys/update-public-key.txt ] || { echo "No signing key yet: run ./build.sh keygen first"; exit 1; }
     sign_tool
     [ "$("$TOOLS/sign" pubkey)" = "$(tr -d ' \n' < keys/update-public-key.txt)" ] || { echo "The Keychain key does not match keys/update-public-key.txt"; exit 1; }
+    say "Tests"; ./tests/run.sh || { echo "A test failed, so nothing was built."; exit 1; }
     build_web; build_mac
     OUT="$DIST/release-$VERSION"; rm -rf "$OUT"; mkdir -p "$OUT"
     say "Update bundle"
@@ -104,5 +107,5 @@ PY
     say "Done. Upload everything in $OUT to a GitHub release tagged v$VERSION:"
     ls -1 "$OUT"
     ;;
-  *) echo "usage: ./build.sh [all|web|mac|keygen|icons]"; exit 1 ;;
+  *) echo "usage: ./build.sh [all|web|mac|test|keygen|icons]"; exit 1 ;;
 esac

@@ -3582,7 +3582,7 @@ $('#qfrm').addEventListener('submit',async e=>{e.preventDefault();
  const q=qRecord();if(!q.client){toast('Enter the client');return}if(!q.lines.length){toast('Add at least one item');return}
  if(quotes.some(x=>x.no===q.no&&x.id!==q.id)){toast('Quote number '+q.no+' is already used');return}
  try{await libs();q.file=(q.no+' '+q.client).replace(/[^\w\- ]+/g,'').replace(/\s+/g,'-')+'.pdf';const path=await saveFile('quotations',q.file,invoicePdf(q,await logoData()).output('datauristring').split(',')[1]);
-  if(await commit({quote:qEdit?{patch:q}:{add:q}})){$('#qfdlg').close();drawQuotes();toast('Quotation '+q.no+' saved');desk.shell.openPath(path).catch(()=>{})}}catch(err){toast('Could not save the quotation: '+err.message)}
+  if(await commit({quote:qEdit?{patch:q}:{add:q}})){$('#qfdlg').close();let pth=path;if(q.redo){q.file=fileNo(q.no+' '+q.client)+'.pdf';q.redo=false;pth=await saveFile('quotations',q.file,invoicePdf(q,await logoData()).output('datauristring').split(',')[1]);await commit({quote:{patch:{id:q.id,file:q.file,redo:false}}})}drawQuotes();toast('Quotation '+q.no+' saved');desk.shell.openPath(pth).catch(()=>{})}}catch(err){toast('Could not save the quotation: '+err.message)}
 });
 $('#qlist').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const q=quotes.find(x=>x.id===(b.dataset.qv||b.dataset.qe||b.dataset.qj||b.dataset.qd));if(!q)return;
  if(b.dataset.qv){await libs();return showPreview(invoicePdf(q,await logoData()),`${q.no} · ${q.client}`,null)}

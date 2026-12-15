@@ -1,0 +1,5 @@
+- Two Macs can no longer lose a bill, receipt or staff payment by using the same number. Both are kept, the second gets the next free number, and the app tells you.
+- If a saved bill or receipt gets a new number, use Make PDF in its list. The PDF with the old number is put in an "Old numbers" folder.
+- Tax invoices now use the right GST: CGST + SGST in your state, IGST for other states, also for clients without a GSTIN. If the client's state is missing, the bill window asks for it.
+- The GSTR-1 export now lists large bills to other states (above 1 lakh, no GSTIN) separately, with their credit notes, and splits the SAC summary into B2B and B2C. Please check the files with your CA.
+- Large amounts on the Dashboard and Jobs tiles are no longer cut off.
