@@ -436,6 +436,10 @@ legend{color:var(--brand-ink);text-transform:uppercase;font-size:11px;letter-spa
   <button id="quo" data-pg="quotes" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h5M9 8h3"/></svg>Quotations</button>
   <button id="rep" data-pg="rep" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Client reports</button>
   <hr>
+  <button id="srb" type="button" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M16 16l5 5"/></svg>Search everything</button>
+  <button id="cpb" data-pg="collect" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H8l-4 4zM8 9h8M8 12h5"/></svg>Collect payments</button>
+  <button id="pfb" data-pg="profit" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-9M15 6h6v6"/></svg>Profit</button>
+  <button id="txb" data-pg="taxsum" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 11h3M13 11h3M8 15h3M13 15h3"/></svg>Tax summary</button>
   <button id="tdsb" data-pg="tds" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 14l6-5M9.5 10a.8.8 0 1 0 0 .1M14.5 15a.8.8 0 1 0 0 .1"/></svg>TDS credit</button>
   <button id="iex" data-pg="iex" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11M8 10l4 4 4-4M5 17v3h14v-3"/></svg>Import &amp; export</button>
   <button id="set" data-pg="set" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>Settings</button>
@@ -859,6 +863,46 @@ legend{color:var(--brand-ink);text-transform:uppercase;font-size:11px;letter-spa
  </div>
 </dialog>
 
+<dialog id="srdlg" class="wide">
+ <div class="pad">
+  <div class="hd"><h3>Search everything</h3></div>
+  <div class="bar"><input id="srq" type="search" placeholder="Name, bill or receipt number, amount, place, phone, project" aria-label="Search everything" autocomplete="off"></div>
+  <p class="hint" id="srhint">Finds clients, jobs, bills, receipts, quotations, leads, expenses and staff payments. Press ⌘K any time to open this.</p>
+  <ul class="emps clist" id="srlist"></ul>
+ </div>
+</dialog>
+<dialog id="colldlg" class="wide">
+ <div class="pad">
+  <div class="hd"><h3>Collect payments</h3></div>
+  <p class="hint">Clients who owe you money, longest overdue first. Send a reminder by WhatsApp or email in one click; the message lists what is due with your UPI and bank details, and the date is kept here.</p>
+  <div class="paysum" id="cpsum"></div>
+  <ul class="emps clist" id="cplist"></ul>
+  <h4 style="margin:18px 0 6px">Receipts not matched to bills or jobs</h4>
+  <p class="hint">Money received that is not yet set against a bill, job or plan month. Receipts you imported from a sheet start here. “Match” ticks the oldest dues first; change the ticks if needed, then save.</p>
+  <ul class="emps clist" id="cpun"></ul>
+ </div>
+</dialog>
+<dialog id="pfdlg" class="wide">
+ <div class="pad">
+  <div class="hd"><h3>Profit</h3><span class="acts"><select id="pffy" aria-label="Financial year"></select></span></div>
+  <p class="hint">What each client earns you: the job and plan fees (with expenses charged to the client), minus the staff fees and expenses on those jobs. Salaries and business expenses come off at the bottom. Fees are counted by job date, not by when they are paid.</p>
+  <div class="paysum" id="pfsum"></div>
+  <div class="scroll" id="pftab"></div>
+ </div>
+</dialog>
+<dialog id="txdlg" class="wide">
+ <div class="pad">
+  <div class="hd"><h3>Tax summary</h3><span class="acts"><select id="txfy" aria-label="Financial year"></select></span></div>
+  <h4 style="margin:6px 0">GST by month</h4>
+  <p class="hint">GST you charged on bills, less credit notes. Type the GST you paid on your own purchases (input credit) for each month to see what is left to pay.</p>
+  <div class="scroll" id="txgst"></div>
+  <h4 style="margin:18px 0 6px">Income tax, rough estimate</h4>
+  <p class="hint">A guide only, not tax advice. Profit is taken from the Profit page; set the rate your CA suggests. Advance tax is due only if the tax left after TDS is ₹10,000 or more.</p>
+  <div class="row3"><label>Tax rate on profit (%)<input id="txrate" inputmode="decimal" placeholder="e.g. 20"></label></div>
+  <div class="paysum" id="txsum"></div>
+  <div class="scroll" id="txadv"></div>
+ </div>
+</dialog>
 <dialog id="tddlg" class="wide">
  <div class="pad">
   <div class="hd"><h3>TDS credit</h3><span class="acts"><select id="tdfy" aria-label="Financial year"></select><button type="button" id="tdx">Export to Excel</button></span></div>
@@ -918,7 +962,8 @@ legend{color:var(--brand-ink);text-transform:uppercase;font-size:11px;letter-spa
   <div class="row"><label>Employee<select id="spname"></select></label><label>Payment date<input id="spdate" type="date"></label></div>
   <p class="hint">Unpaid shoot fees, editing fees and salary months for this person. Pay part of it now by typing it under Part payment; the rest stays due and you can pay it in later instalments.</p>
   <div id="spitems" class="picks tall"></div>
-  <div class="hd"><b style="font-size:13px">Bonuses and deductions</b><button type="button" class="sm" id="spadd">+ Add a line</button></div>
+  <div class="hd"><b style="font-size:13px">Bonuses and deductions</b><span class="acts"><button type="button" class="sm" id="spadvg" title="Money you give now and take back from later pay">Advance given</button><button type="button" class="sm" id="spadvr">Recover advance</button><button type="button" class="sm" id="spadd">+ Add a line</button></span></div>
+  <p class="hint" id="spadvh" hidden></p>
   <div id="spadjs" style="display:grid;gap:8px"></div>
   <p class="hint">Add as many as you need: festival bonus, overtime, travel allowance, advance taken back, loss or damage…</p>
   <div class="row3"><label>Mode<select id="spmode"><option>UPI</option><option>Bank transfer</option><option>Cash</option><option>Cheque</option><option>Other</option></select></label><label>Reference<input id="spref"></label><label>Voucher number<input id="spno"></label></div>
@@ -971,7 +1016,7 @@ legend{color:var(--brand-ink);text-transform:uppercase;font-size:11px;letter-spa
  <p class="hint">Each person can have a day rate, a reel rate, a job rate and a monthly salary at the same time. On each job you pick which one to use, or per day + per reel together.</p>
  <ul class="emps" id="emps"></ul>
  <form id="efrm" class="hide"><fieldset><legend id="eleg">Employee</legend>
-  <div class="row3"><label>Salary type<select id="esb"><option value="">Fixed monthly salary</option><option value="days">Per day present (from the attendance register)</option><option value="div">Monthly salary divided by working days, × days present</option></select></label><label>Weekly off (for working days)<select id="ewo"><option value="sun">Sunday</option><option value="satsun">Saturday and Sunday</option><option value="none">None</option></select></label><label>Overtime on holidays<select id="eotp"><option value="">Pay it (one extra day's pay per day worked)</option><option value="no">Do not pay</option></select></label></div>
+  <div class="row3"><label>Salary type<select id="esb"><option value="">Fixed monthly salary</option><option value="days">Per day present (from the attendance register)</option><option value="div">Monthly salary divided by working days, × days present</option></select></label><label>Weekly off (for working days)<select id="ewo"><option value="sun">Sunday</option><option value="satsun">Saturday and Sunday</option><option value="none">None</option></select></label><label>Paid leaves a year<input id="epl" inputmode="decimal" placeholder="e.g. 12"></label><label>Overtime on holidays<select id="eotp"><option value="">Pay it (one extra day's pay per day worked)</option><option value="no">Do not pay</option></select></label></div>
   <div class="row3"><label>Name<input id="enew" autocomplete="off"></label><label><span id="esall">Monthly salary (optional)</span><input id="esal" inputmode="decimal" placeholder="e.g. 20000"></label><label id="efroml">Salary starts<input id="efrom" type="month"></label></div>
   <div class="row3"><label>Rate per day<input id="eday" inputmode="decimal" placeholder="e.g. 3000"></label><label>Rate per reel<input id="ereel" inputmode="decimal" placeholder="e.g. 500"></label><label>Rate per job<input id="efix" inputmode="decimal" placeholder="e.g. 2500"></label></div>
   <div class="row3"><label>Document when paid<select id="edoc"><option value="voucher">Payment voucher</option><option value="slip">Salary slip</option></select></label><label>Designation<input id="edes" placeholder="e.g. Video editor"></label><label>Employee ID<input id="eeid"></label></div>
@@ -1479,7 +1524,7 @@ function owedItems(c){
  return [...out,...byBill.values()].sort((a,b)=>a.date.localeCompare(b.date));
 }
 function reminderText(c){const it=owedItems(c),t=r2(it.reduce((a,x)=>a+x.amt,0)),b=B(),p=profOf(c);
- const k=curOf(c),fx=k!=='INR';return [`Hi ${p?.contact||c},`,'',`A gentle reminder from ${b.legal||biz}: ${fx?k+' '+fmtIn(t,k):'₹'+inr(t)} is due for:`,...it.map(x=>`• ${x.label}: ${fx?k+' '+fmtIn(x.amt,k):'₹'+inr(x.amt)}`),'',b.upi&&!fx?`UPI: ${b.upi}`:'',b.accNo?`Bank: ${b.bankName||''} · A/c ${b.accNo}${b.ifsc?' · IFSC '+b.ifsc:''}${fx&&b.swift?' · SWIFT '+b.swift:''}`:'','','Please ignore this if you’ve already paid. Thank you!'].filter((l,i,a)=>l!==''||a[i-1]!=='').join('\n').trim()}
+ const k=curOf(c),fx=k!=='INR';return [`Hi ${p?.contact||c},`,'',`${(od=>od>30?'This is a follow-up from':od>7?'A reminder from':'A gentle reminder from')(overdueOf(c,it))} ${b.legal||biz}: ${fx?k+' '+fmtIn(t,k):'₹'+inr(t)} is due for:`,...it.map(x=>`• ${x.label}: ${fx?k+' '+fmtIn(x.amt,k):'₹'+inr(x.amt)}`),'',b.upi&&!fx?`UPI: ${b.upi}`:'',b.accNo?`Bank: ${b.bankName||''} · A/c ${b.accNo}${b.ifsc?' · IFSC '+b.ifsc:''}${fx&&b.swift?' · SWIFT '+b.swift:''}`:'','','Please ignore this if you’ve already paid. Thank you!'].filter((l,i,a)=>l!==''||a[i-1]!=='').join('\n').trim()}
 async function copyReminder(c){const t=reminderText(c);try{await navigator.clipboard.writeText(t);toast('Reminder for '+c+' copied. Paste it into WhatsApp or email.')}catch(e){showPreviewText('Reminder for '+c,t)}}
 function showPreviewText(title,t){$('#pvt').textContent=title;$('#pvh').textContent='Select the text and copy it.';$('#pvsave').classList.add('hide');$('#pvmsg').classList.add('hide');$('#pvprint').classList.add('hide');$('#pvf').classList.remove('hide');$('#pvf').srcdoc=`<pre style="font:15px system-ui;white-space:pre-wrap;padding:16px">${esc(t)}</pre>`;$('#pvdlg').showModal()}
 function drawOwed(){
@@ -1622,7 +1667,7 @@ function render(){
  if(view==='quotes')drawQuotes();
  if($('#pbdlg').open)drawPb();pbNudge();if($('#cpdlg').open)drawClientPage();
  for(const id of ['#rcmode','#spmode','#xmode']){const el=$(id);if(!el||el.closest('dialog')?.open)continue;const v=el.value;el.innerHTML=optList('payModes',v);if(v)el.value=v}
- stats();team();if(view==='team')drawEcal();planView();salView();drawStaffPays();drawDash();if(view==='jobs'){drawDue('#due');drawOwed();drawCal()}if(view==='bills')drawBills();if(view==='tds')drawTds();if(view==='pays')drawReceipts();if(view==='paid')drawPaid();if(view==='clients')drawClients();
+ stats();team();if(view==='team')drawEcal();planView();salView();drawStaffPays();drawDash();if(view==='jobs'){drawDue('#due');drawOwed();drawCal()}if(view==='bills')drawBills();if(view==='tds')drawTds();if(view==='collect')drawCollect();if(view==='profit')drawProfit();if(view==='taxsum')drawTax();if(view==='pays')drawReceipts();if(view==='paid')drawPaid();if(view==='clients')drawClients();
  const w=$('#who'),cur=w.value,ns=names();
  w.innerHTML='<option value="">Everyone</option><option value="Me">Me</option>'+ns.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('');
  w.value=['','Me',...ns].includes(cur)?cur:'';
@@ -2440,6 +2485,83 @@ async function importLeads(f){
  if(await commit({lead:ch})){drawLeads();toast(`${add.length} added${a.mode==='both'?`, ${pat.length} updated`:''}`)}
 }
 
+/* ---------- search everything ---------- */
+const srNorm=s=>String(s??'').toLowerCase();
+function srFind(q){const t=srNorm(q).trim();if(!t)return [];const words=t.split(/\s+/),amt=num(t.replace(/[₹,]/g,''));
+ const hit=(...f)=>{const h=srNorm(f.join(' '));return words.every(w=>h.includes(w))||(amt>0&&f.some(x=>typeof x==='number'||/^[\d.,]+$/.test(String(x))?num(x)===amt:false))};
+ const out=[],add=(type,title,sub,go)=>out.push({type,title,sub,go});
+ for(const p of profiles)if(hit(p.name,p.billName,p.contact,p.phone,p.email,p.city,p.gstin,p.pan,p.notes))add('Client',p.name,[p.contact,p.phone,p.city].filter(Boolean).join(' · '),()=>{showView('clients');$('#cdlg').open||$('#cdlg').showModal();const e=$('#cq');e.value=p.name;e.dispatchEvent(new Event('input',{bubbles:true}))});
+ for(const s of shoots)if(hit(s.client,s.project,s.location,s.notes,s.date,fmt(s.date),s.amount,s.shotBy,s.editedBy,...(s.reels||[]).map(r=>r.name)))add('Job',`${s.client||''}${s.project?' – '+s.project:''}`,`${fmt(s.date)} · ${workLabel(s)}${num(s.amount)?' · ₹'+inr(num(s.amount)):''}${s.location?' · '+s.location:''}`,()=>{showView('jobs');const e=$('#q');e.value=s.client||'';e.dispatchEvent(new Event('input',{bubbles:true}))});
+ for(const i of invoices)if(hit(i.no,i.client,i.to?.name,i.total,i.date,fmt(i.date),i.notes))add(i.kind==='cn'?'Credit note':'Bill',`${i.no} · ${i.client||''}`,`${fmt(i.date)} · ₹${inr(num(i.total))}${i.cancelled?' · cancelled':''}`,()=>$('#bills').click());
+ for(const r of receipts)if(hit(r.no,r.client,r.amount,r.ref,r.note,r.date,fmt(r.date),r.mode))add('Receipt',`${r.no} · ${r.client||''}`,`${fmt(r.date)} · ${money(r.amount,r.cur)}${r.tds?' + TDS '+inr(r.tds):''}`,()=>$('#pays').click());
+ for(const q of quotes)if(hit(q.no,q.client,q.project,q.total,q.date))add('Quotation',`${q.no} · ${q.client||''}`,`${fmt(q.date)} · ₹${inr(num(q.total))} · ${q.status||''}`,()=>$('#quo').click());
+ for(const l of leads)if(hit(l.name,l.contact,l.phone,l.email,l.city,l.need,l.source,l.notes))add('Lead',l.name,[l.phone,l.need].filter(Boolean).join(' · '),()=>{showView('leads');const e=$('#lq');e.value=l.name;e.dispatchEvent(new Event('input',{bubbles:true}))});
+ for(const c of costs)if(hit(c.desc,c.cat,c.amount,c.date,fmt(c.date),c.mode))add('Expense',`${c.cat||'Expense'}${c.desc?' – '+c.desc:''}`,`${fmt(c.date)} · ₹${inr(num(c.amount))}`,()=>$('#paid').click());
+ for(const v of staffPays)if(hit(v.no,v.name,v.amount,v.ref,v.note,v.date,fmt(v.date)))add('Staff payment',`${v.no} · ${v.name}`,`${fmt(v.date)} · ₹${inr(num(v.amount))}`,()=>$('#paid').click());
+ for(const n of staff)if(hit(n))add('Employee',n,'',()=>{showView('team')});
+ return out}
+let srRes=[];
+function drawSearch(){const q=$('#srq').value;srRes=srFind(q);$('#srhint').hidden=!!q.trim();
+ $('#srlist').innerHTML=q.trim()?(srRes.length?srRes.slice(0,60).map((x,i)=>`<li><span><span class="hint">${esc(x.type)}</span> <b>${esc(x.title)}</b> <span class="hint">${esc(x.sub)}</span></span><span class="acts"><button type="button" data-sg="${i}">Open</button></span></li>`).join('')+(srRes.length>60?`<li><span class="hint">${srRes.length-60} more. Type a little more to narrow it down.</span></li>`:''):'<li><span class="hint">Nothing found.</span></li>'):''}
+const srOpen=()=>{if(!ready){toast('Connect to Google Drive first — see the box at the top.');return}$('#srdlg').open?$('#srq').focus():($('#srdlg').showModal(),$('#srq').value='',drawSearch(),setTimeout(()=>$('#srq').focus(),50))};
+$('#srb').addEventListener('click',srOpen);$('#srq').addEventListener('input',drawSearch);
+$('#srlist').addEventListener('click',e=>{const b=e.target.closest('[data-sg]');if(!b)return;const x=srRes[+b.dataset.sg];x&&x.go()});
+document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();srOpen()}});
+
+/* ---------- collect payments: who owes, how late, one-click reminders ---------- */
+const remKey=c=>'rem:'+c.trim().toLowerCase();
+const remOf=c=>{try{return JSON.parse(business[remKey(c)]||'null')||{}}catch(e){return {}}};
+const overdueOf=(c,it)=>{const o=(it||owedItems(c)).map(x=>x.date).filter(Boolean).sort()[0];if(!o)return 0;return Math.max(0,daysBetween(addDays(o,num(profOf(c)?.terms)||num(B().dueDays)||7),today()))};
+async function noteRem(c){const r=remOf(c),nb={...business,[remKey(c)]:JSON.stringify({on:today(),n:(r.n||0)+1})};
+ await commit({meta:{base:metaBase(),mine:{business:nb,staff:[...staff],biz,plans:plans.map(x=>({...x})),salaries:salaries.map(x=>({...x}))}}});if(view==='collect')drawCollect()}
+const waNum=v=>{const d=String(v||'').replace(/\D/g,'');return d.length===10?'91'+d:d.length>=11?d:''};
+function drawCollect(){
+ if(!$('#cplist'))return;const rows=clients().map(c=>{const it=owedItems(c),t=r2(it.reduce((a,x)=>a+x.amt,0));return {c,it,t,od:overdueOf(c,it),p:profOf(c),r:remOf(c)}}).filter(x=>x.t>0.009).sort((a,b)=>b.od-a.od||cInr(b.t,b.c)-cInr(a.t,a.c));
+ const tot=r2(rows.reduce((a,x)=>a+cInr(x.t,x.c),0)),late=r2(rows.filter(x=>x.od>0).reduce((a,x)=>a+cInr(x.t,x.c),0));
+ $('#cpsum').innerHTML=[['Outstanding',inr(tot)],['Overdue',inr(late)],['Clients owing',rows.length],['Overdue clients',rows.filter(x=>x.od>0).length]].map(([l,v])=>`<div><span>${esc(l)}</span><b>${esc(v)}</b></div>`).join('');
+ const un=receipts.filter(r=>!['Client credit','Credit note'].includes(r.mode)).map(r=>({r,left:r2(num(r.amount)+num(r.tds)-(r.allocs||[]).reduce((a,x)=>a+num(x.amt),0))})).filter(x=>x.left>0.009).sort((a,b)=>(b.r.date||'').localeCompare(a.r.date||''));
+ $('#cpun').innerHTML=un.length?un.map(({r,left})=>`<li><span><b>${esc(r.no||'')}</b> · ${esc(r.client||'')} <span class="hint">${esc(fmt(r.date))} · ${esc(money(left,r.cur))} not matched${owedItems(r.client||'').length?'':' · nothing is due from this client'}</span></span><span class="acts"><button type="button" data-cm="${esc(r.id)}">Match</button></span></li>`).join(''):'<li><span class="hint">Every receipt is matched.</span></li>';
+ $('#cplist').innerHTML=rows.length?rows.map(x=>{const txt=reminderText(x.c),wa=waNum(x.p?.phone),em=(x.p?.email||'').trim(),ago=x.r.on?daysBetween(x.r.on,today()):null;
+  return `<li><span><b>${esc(x.c)}</b> <span class="hint">${esc(cmoney(x.t,x.c))} · ${x.od>0?`<b class="owe">${x.od} day${x.od===1?'':'s'} overdue</b>`:'not due yet'} · ${x.r.on?`reminded ${ago===0?'today':ago+' day'+(ago===1?'':'s')+' ago'}${x.r.n>1?' ('+x.r.n+' times)':''}`:'not reminded yet'}</span></span><span class="acts">${wa?`<a class="btn" target="_blank" rel="noopener" data-cr="${esc(x.c)}" href="https://wa.me/${wa}?text=${encodeURIComponent(txt)}">WhatsApp</a>`:''}${em?`<a class="btn" target="_blank" rel="noopener" data-cr="${esc(x.c)}" href="https://mail.google.com/mail/?view=cm&to=${encodeURIComponent(em)}&su=${encodeURIComponent('Payment reminder from '+(B().legal||biz))}&body=${encodeURIComponent(txt)}">Email</a>`:''}<button type="button" data-cc="${esc(x.c)}">Copy message</button></span></li>`}).join(''):'<li><span class="hint">Nobody owes you anything right now.</span></li>'}
+$('#cpb').addEventListener('click',()=>{drawCollect();$('#colldlg').showModal()});
+$('#cpun').addEventListener('click',e=>{const b=e.target.closest('[data-cm]');if(!b)return;const r=receipts.find(x=>x.id===b.dataset.cm);if(!r)return;openReceipt(r.client,r);
+ let left=r2(num(r.amount)+num(r.tds));for(const pk of rcPicks()){if(left<=0.009)break;const i=pk.querySelector('input[type=checkbox]');if(i.checked)continue;const amt=Math.min(+i.dataset.due||0,left);if(amt>0.009){rcFill(pk,true,amt);left=r2(left-amt)}}rcLine=true;rcplan()});
+$('#cplist').addEventListener('click',async e=>{const a=e.target.closest('[data-cr]');if(a){noteRem(a.dataset.cr);return}const b=e.target.closest('[data-cc]');if(b){await copyReminder(b.dataset.cc);noteRem(b.dataset.cc)}});
+
+/* ---------- profit by client and job ---------- */
+function profitData(fy){const inP=d=>!fy||fyOf(d)===fy,per=new Map(),get=c=>{if(!per.has(c))per.set(c,{c,rev:0,staff:0,exp:0,jobs:[]});return per.get(c)};
+ for(const s of shoots){if(!inP(s.date||today()))continue;const c=(s.client||'').trim()||'(no client)',o=get(c),rev=cInr(jobTotal(s),c);let st=0;
+  for(const k of ['shoot','edit']){const isS=k==='shoot'?staffShot(s)&&!isEdit(s):staffEdit(s);if(isS&&basis(s,k)!=='salary')st+=num(s[k+'Fee'])}
+  const ex=cInr(expTotal(s),c);o.rev+=rev;o.staff+=st;o.exp+=ex;o.jobs.push({d:s.date,t:s.project||workLabel(s),rev,staff:st,exp:ex})}
+ for(const p of allPlans())for(const m of monthsOf(p)){if(!inP(m+'-01'))continue;const v=cInr(feeAt(p,m),p.client),o=get(p.client);o.rev+=v;o.jobs.push({d:m+'-01',t:'Monthly plan – '+mLabel(m),rev:v,staff:0,exp:0})}
+ const rows=[...per.values()].map(o=>({...o,rev:r2(o.rev),staff:r2(o.staff),exp:r2(o.exp),profit:r2(o.rev-o.staff-o.exp)})).sort((a,b)=>b.profit-a.profit);
+ let sal=0;for(const s of salaries)for(const m of monthsOf(s))if(inP(m+'-01'))sal+=salAt(s.name,m);
+ const biz2=r2(costs.filter(c=>inP(c.date||today())).reduce((a,c)=>a+num(c.amount),0)),gross=r2(rows.reduce((a,o)=>a+o.profit,0)),rev=r2(rows.reduce((a,o)=>a+o.rev,0));
+ return {rows,rev,gross,sal:r2(sal),biz:biz2,net:r2(gross-sal-biz2)}}
+const fyList=()=>[...new Set([...shoots.map(s=>s.date),...invoices.map(i=>i.date),...receipts.map(r=>r.date),today()].filter(Boolean).map(fyOf))].sort().reverse();
+const fyFill=(sel,all)=>{const cur=$(sel).value;$(sel).innerHTML=(all?'<option value="">All years</option>':'')+fyList().map(f=>`<option value="${f}">FY ${fyName(f)}</option>`).join('');$(sel).value=[...$(sel).options].some(o=>o.value===cur)?cur:(all?'':fyOf(today()))};
+function drawProfit(){
+ if(!$('#pftab'))return;fyFill('#pffy',true);const D=profitData($('#pffy').value),pc=(a,b)=>b>0?Math.round(a/b*100)+'%':'–';
+ $('#pfsum').innerHTML=[['Fees earned',inr(D.rev)],['Profit on jobs',inr(D.gross)],['Salaries',inr(D.sal)],['Business expenses',inr(D.biz)],['Net profit',inr(D.net)]].map(([l,v])=>`<div><span>${esc(l)}</span><b class="${l==='Net profit'&&D.net<0?'owe':''}">${esc(v)}</b></div>`).join('');
+ $('#pftab').innerHTML=D.rows.length?`<table><thead><tr><th>Client</th><th class="n">Fees</th><th class="n">Staff fees</th><th class="n">Expenses</th><th class="n">Profit</th><th class="n">Margin</th></tr></thead><tbody>${D.rows.map(o=>`<tr><td><details><summary><b>${esc(o.c)}</b> <small class="hint">${o.jobs.length} job${o.jobs.length===1?'':'s'}</small></summary><ul class="led">${o.jobs.sort((a,b)=>(b.d||'').localeCompare(a.d||'')).map(j=>`<li><span>${esc(fmt(j.d))} · ${esc(j.t)}</span><span class="amt">${esc(inr(r2(j.rev-j.staff-j.exp)))}</span></li>`).join('')}</ul></details></td><td class="n">${esc(inr(o.rev))}</td><td class="n">${esc(inr(o.staff))}</td><td class="n">${esc(inr(o.exp))}</td><td class="n ${o.profit<0?'owe':''}">${esc(inr(o.profit))}</td><td class="n">${pc(o.profit,o.rev)}</td></tr>`).join('')}</tbody></table>`:'<p class="hint">No jobs in this period yet.</p>'}
+$('#pfb').addEventListener('click',()=>{drawProfit();$('#pfdlg').showModal()});$('#pffy').addEventListener('change',drawProfit);
+
+/* ---------- tax summary: GST by month, rough income tax and advance tax ---------- */
+function drawTax(){
+ if(!$('#txgst'))return;fyFill('#txfy',false);const fy=$('#txfy').value,y=2000+parseInt(fy.slice(0,2),10),ms=Array.from({length:12},(_,i)=>{const mm=(i+3)%12+1;return (mm>=4?y:y+1)+'-'+pad(mm)});
+ const mo={};for(const i of invoices){if(i.cancelled||i.kind==='quote'||(i.cur&&i.cur!=='INR'))continue;const m=(i.date||'').slice(0,7);if(!ms.includes(m))continue;const k=i.kind==='cn'?-1:1,o=mo[m]||(mo[m]={sub:0,cg:0,sg:0,ig:0});o.sub+=k*num(i.sub);o.cg+=k*num(i.cgst);o.sg+=k*num(i.sgst);o.ig+=k*num(i.igst)}
+ let gT=0,iT=0;const rows=ms.filter(m=>mo[m]||num(business['itc:'+m])).map(m=>{const o=mo[m]||{sub:0,cg:0,sg:0,ig:0},g=r2(o.cg+o.sg+o.ig),itc=num(business['itc:'+m]);gT+=g;iT+=itc;return `<tr><td>${esc(mLabel(m))}</td><td class="n">${esc(inr(r2(o.sub)))}</td><td class="n">${esc(inr(r2(o.cg)))}</td><td class="n">${esc(inr(r2(o.sg)))}</td><td class="n">${esc(inr(r2(o.ig)))}</td><td class="n"><b>${esc(inr(g))}</b></td><td class="n"><input class="itc" data-m="${m}" inputmode="decimal" value="${itc||''}" placeholder="0" aria-label="GST paid on purchases, ${esc(mLabel(m))}" style="width:90px;text-align:right"></td><td class="n ${r2(g-itc)>0?'owe':''}">${esc(inr(r2(g-itc)))}</td></tr>`});
+ $('#txgst').innerHTML=rows.length?`<table><thead><tr><th>Month</th><th class="n">Taxable</th><th class="n">CGST</th><th class="n">SGST</th><th class="n">IGST</th><th class="n">GST charged</th><th class="n">Input credit</th><th class="n">To pay</th></tr></thead><tbody>${rows.join('')}<tr><td><b>Total</b></td><td></td><td></td><td></td><td></td><td class="n"><b>${esc(inr(r2(gT)))}</b></td><td class="n"><b>${esc(inr(r2(iT)))}</b></td><td class="n"><b>${esc(inr(r2(gT-iT)))}</b></td></tr></tbody></table>`:'<p class="hint">No bills with GST in this year.</p>';
+ const rate=num(business.taxrate),D=profitData(fy),tds=r2(tdsRows(fy).reduce((a,x)=>a+x.tds,0)),est=Math.max(0,r2(D.net*rate/100)),net=Math.max(0,r2(est-tds)),need=net>=10000;
+ if(document.activeElement!==$('#txrate'))$('#txrate').value=business.taxrate||'';
+ $('#txsum').innerHTML=[['Profit this year',inr(D.net)],['Estimated tax',inr(est)],['TDS credit',inr(tds)],['Left to pay',inr(net)]].map(([l,v])=>`<div><span>${esc(l)}</span><b>${esc(v)}</b></div>`).join('');
+ const inst=[['15 June',15,y+'-06-15'],['15 September',45,y+'-09-15'],['15 December',75,y+'-12-15'],['15 March',100,(y+1)+'-03-15']];let prev=0;
+ $('#txadv').innerHTML=!rate?'<p class="hint">Enter a tax rate to see the advance tax dates.</p>':!need?`<p class="hint">Tax left after TDS is under ₹10,000, so advance tax is not due. Pay the rest with your return.</p>`:`<table><thead><tr><th>Due date</th><th class="n">Total paid by then</th><th class="n">Pay now</th></tr></thead><tbody>${inst.map(([l,p,d])=>{const cum=r2(net*p/100),pay=r2(cum-prev);prev=cum;return `<tr><td>${l}${d<today()?' <small class="hint">passed</small>':''}</td><td class="n">${esc(inr(cum))} (${p}%)</td><td class="n">${esc(inr(pay))}</td></tr>`}).join('')}</tbody></table>`}
+$('#txb').addEventListener('click',()=>{drawTax();$('#txdlg').showModal()});$('#txfy').addEventListener('change',drawTax);
+const txSave=async(k,v)=>{const nb={...business,[k]:v};await commit({meta:{base:metaBase(),mine:{business:nb,staff:[...staff],biz,plans:plans.map(x=>({...x})),salaries:salaries.map(x=>({...x}))}}});if(view==='taxsum')drawTax()};
+$('#txrate').addEventListener('change',()=>txSave('taxrate',String(num($('#txrate').value)||'')));
+$('#txgst').addEventListener('change',e=>{const i=e.target.closest('.itc');if(i)txSave('itc:'+i.dataset.m,String(num(i.value)||''))});
+
 /* ---------- TDS credit: tax clients deducted, by financial year and client ---------- */
 const tdsRows=fy=>receipts.filter(r=>num(r.tds)>0&&(!fy||fyOf(r.date)===fy)).map(r=>{const p=profOf(r.client);return {r,fy:fyOf(r.date),client:r.client||'',pan:p?.pan||'',tan:p?.tan||'',tds:toInr(r.tds,r.cur,r.fx),got:toInr(r.amount,r.cur,r.fx)}}).sort((a,b)=>(b.r.date||'').localeCompare(a.r.date||''));
 const fyName=f=>`20${f.slice(0,2)}-${f.slice(3)}`;
@@ -2669,13 +2791,13 @@ function profAt(p,d){const h=cHist(p);if(!p||!h.length||!p.bill||p.bill==='month
 /* ---------- employees (managed from Team & pay) ---------- */
 let eCur=null,eArm=null;
 /* business['emp:<name>'] holds a JSON {doc,des,eid,pan,bank,uan}: what a salary slip prints, and which document the person gets */
-const EK=['doc','des','eid','pan','bank','uan','pay','payd','sb','wo','otp'];
+const EK=['doc','des','eid','pan','bank','uan','pay','payd','sb','wo','otp','pl'];
 /* job fees (per reel, per day, per job) can be due once a month on a fixed day: the month after the work */
 const payDue=(n,d)=>{const i=empInfo(n);if(!['month','sal'].includes(i.pay)||!d)return '';const day=Math.min(28,Math.max(1,+i.payd||5));return addMonths(d.slice(0,7)+'-01',1).slice(0,7)+'-'+pad(day)};
 const empInfo=n=>{try{return JSON.parse(business['emp:'+(n||'').toLowerCase()]||'{}')||{}}catch(e){return {}}};
 function drawEmps(){const ns=staff.slice().sort((a,b)=>a.localeCompare(b));
  $('#emps').innerHTML=ns.length?ns.map(n=>{const r=ratesText(empRates(n)),sl=salOf(n),h=empHist(n).length+Math.max(0,parseFees(sl?.fees).length-1);
-  return `<li><span><b>${esc(n)}</b> <span class="hint">${esc([r,sl&&(salPerDay(n)?`${inr(salRate(n))} per day present`:salDiv(n)?`salary ${inr(salRate(n))} a month, by days present`:`salary ${inr(salAt(n))} a month`)].filter(Boolean).join(' · ')||'No rates yet')}${h>1?` · ${h} rate changes kept`:''}</span></span><span class="acts"><button type="button" data-ee="${esc(n)}">Edit</button></span></li>`}).join(''):'<li><span class="hint">No employees yet. Add the people who shoot or edit for you, with their rates.</span></li>'}
+  return `<li><span><b>${esc(n)}</b> <span class="hint">${esc([r,sl&&(salPerDay(n)?`${inr(salRate(n))} per day present`:salDiv(n)?`salary ${inr(salRate(n))} a month, by days present`:`salary ${inr(salAt(n))} a month`)].filter(Boolean).join(' · ')||'No rates yet')}${h>1?` · ${h} rate changes kept`:''}${advTxt(n)}${(lv=>lv?` · leave left ${lv.left} of ${lv.pl}`:'')(leaveOf(n))}</span></span><span class="acts"><button type="button" data-ee="${esc(n)}">Edit</button></span></li>`}).join(''):'<li><span class="hint">No employees yet. Add the people who shoot or edit for you, with their rates.</span></li>'}
 function editEmp(n){eCur=n||'';eArm=null;const r=n?empRates(n):{},sl=n?salOf(n):null;
  /* switching to another employee with unsaved changes asks first */
  if(dirty($('#edlg'))&&!confirm(ASK))return;
@@ -3616,7 +3738,7 @@ function drawEcal(){
   const c=inM?mk[k]||'':'',hn=inM?hl[k]:undefined,wk=inM&&(c==='P'||(!c&&ev.some(x=>x.c==='ecs')));cells+=`<div class="dc${inM?'':' out'}${k===t?' td':''}${ay?' away':''}${hn!==undefined?' mHol':''}${c?' m'+c:ev.some(x=>x.c==='ecs')?' mP auto':''}"><span class="dn">${d.getDate()}</span>${hn!==undefined?`<span class="awl">Holiday · ${esc(hn)}${wk?' · overtime':''}</span>`:''}${inM?`<button type="button" class="atm hld${hn!==undefined?' on':''}" data-hol="${k}" title="Holiday for everyone: click to ${hn!==undefined?'rename or remove':'mark this day as a public or company holiday'}">${hn!==undefined?'Holiday':'+ Holiday'}</button>`:''}${inM?`<button type="button" class="atm${c?' on '+c:''}" data-at="${k}" title="Click to mark: present, leave, half day, week off">${c?ATL[c]:'Mark'}</button>`:''}${ay?`<span class="awl">Away${away[k]&&away[k]!=='Away'?' · '+esc(away[k]):''}</span>`:''}${ev.map(x=>`<button type="button" class="ev ${x.c}" data-dj="${esc(x.id)}" title="${esc(x.t+(x.l?' · '+x.l:''))}">${esc(x.t)}</button>`).join('')}</div>`}
  const list=Object.keys(days).sort().map(d=>`<li><b>${esc(fmt(d))}</b><span>${days[d].map(x=>esc(x.w+' · '+x.nm+(x.l?' · '+x.l:''))).join('; ')}</span></li>`).join('');
  e.innerHTML=`<div class="ch"><h2>Employee calendar and attendance</h2><button type="button" class="sm" data-ecopen aria-expanded="true">Close ▴</button></div><div class="ecbar"><select id="ecn" aria-label="Employee">${ns.map(n=>`<option${n===ecN?' selected':''}>${esc(n)}</option>`).join('')}</select><div class="mnav"><button type="button" data-ecm="-1" aria-label="Previous month">‹</button><b>${esc(mLabel(ecM))}</b><button type="button" data-ecm="1" aria-label="Next month">›</button></div></div>
- <div class="paysum">${[['Present',sum.present],['Holidays',sum.hol],['Overtime days',sum.ot],['On leave',sum.leave],['Half days',sum.half],['Week off',sum.off],['Shoot days',sum.shoot],['Days away (no shoot)',sum.away],['Days with editing',sum.edit],['Items delivered',sum.items],['Jobs',sum.jobs]].map(([l,v])=>`<div><span>${esc(l)}</span><b>${v}</b></div>`).join('')}</div>
+ <div class="paysum">${[...(leaveOf(ecN)?[['Leave left this year',leaveOf(ecN).left+' of '+leaveOf(ecN).pl]]:[]),['Present',sum.present],['Holidays',sum.hol],['Overtime days',sum.ot],['On leave',sum.leave],['Half days',sum.half],['Week off',sum.off],['Shoot days',sum.shoot],['Days away (no shoot)',sum.away],['Days with editing',sum.edit],['Items delivered',sum.items],['Jobs',sum.jobs]].map(([l,v])=>`<div><span>${esc(l)}</span><b>${v}</b></div>`).join('')}</div>
  <div class="ecbar"><button type="button" class="sm" id="atfill">Mark unmarked days up to today as present (not Sundays)</button><button type="button" class="sm ghost" id="atclr">Clear this month’s marks</button></div>
  <p class="hint">Holidays: click + Holiday on a day to mark a public or company holiday for everyone. A holiday is paid, and a day worked on it counts as overtime. Attendance register: click Mark on a day to cycle Present, Leave, Half day, Week off. Shoot days count as present by themselves. Filled in from the job cards: ● shoot days, ✂ editing, ✔ deliveries. Days between shoots in the same place, and days with a stay expense, show as away. Click an entry to open the job.</p>
  <div class="cal">${['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(d=>`<div class="dh">${d}</div>`).join('')}${cells}</div>
@@ -3656,7 +3778,14 @@ function setAdjs(l){$('#spadjs').innerHTML=(l.length?l:[null]).map(adjRow).join(
 $('#spadd').addEventListener('click',()=>{$('#spadjs').insertAdjacentHTML('beforeend',adjRow(null));$('#spadjs .adjl:last-child .ada').focus()});
 $('#spadjs').addEventListener('click',e=>{const b=e.target.closest('.adx');if(!b)return;b.closest('.adjl').remove();if(!$('#spadjs .adjl'))setAdjs([]);spcalc()});
 $('#spadjs').addEventListener('input',()=>spcalc());$('#spadjs').addEventListener('change',()=>spcalc());
-function spitems(){
+const advBal=n=>r2(staffPays.filter(v=>(v.name||'').toLowerCase()===(n||'').toLowerCase()).flatMap(adjOf).filter(a=>/^advance/i.test(a.note||'')).reduce((a,x)=>a+num(x.amt),0));
+const advTxt=n=>advBal(n)>0.009?` · advance ${inr(advBal(n))} to recover`:'';
+function spAdvHint(){const n=$('#spname').value,b=advBal(n);$('#spadvh').hidden=!b;$('#spadvh').textContent=b?`${n} has ${inr(b)} of advance still to recover. “Recover advance” deducts it from this payment (change the amount to take only part).`:''}
+const spAdvLine=(sign,note,amt)=>{const l=spAdjs().filter(x=>x.amt||x.note);setAdjs([...l,{amt:sign*amt,note}]);$('#spadjs .adjl:last-child .ada').focus();spcalc()};
+$('#spadvg').addEventListener('click',()=>spAdvLine(1,'Advance given',0));
+$('#spadvr').addEventListener('click',()=>{const b=advBal($('#spname').value);if(b<=0.009){toast('No advance to recover for '+$('#spname').value);return}spAdvLine(-1,'Advance recovered',b)});
+const leaveOf=n=>{const pl=num(empInfo(n).pl);if(!pl)return null;const fy=fyOf(today());let t=0;for(const[d,v]of Object.entries(attOf(n)))if(fyOf(d)===fy)t+=v==='L'?1:v==='H'?0.5:0;return {pl,taken:t,left:r2(pl-t)}};
+function spitems(){spAdvHint();
  $('#spamt').value='';
  const d=withUndone(spEdit&&spEdit.name===$('#spname').value?spEdit:null,()=>staffDue($('#spname').value)),was=x=>!spEdit||spEdit.items.some(o=>o.k===x.k&&(o.j?o.j===x.j:o.id===x.id));
  $('#spitems').innerHTML=d.length?d.map((x,i)=>`<label class="pick"><input type="checkbox" data-i="${i}"${was(x)?' checked':''}><span>${esc(x.label)}<b class="amt">${esc(inr(x.amt))}</b></span></label>`).join(''):'<p class="hint">Nothing unpaid for this person. You can still pay an advance or bonus using the lines below.</p>';
@@ -3929,8 +4058,8 @@ $('#xfrm').addEventListener('submit',async e=>{e.preventDefault();
  if(await commit(ch)){$('#xdlg').close();dsel=mOf(c.date);drawDash();if(pp&&$('#pbdlg').open)drawPb();toast(pp?left?`Part payment to ${pp.vendor} saved; ₹${inr(left)} still to pay`:`Paid ${pp.vendor}; added to business expenses${pp.repeat?' and the next one is scheduled':''}`:xEdit?'Business expense updated':'Business expense added');xEdit=null}
 });
 
-const PAGES={tds:['TDS credit','Tax deducted by clients, to claim in your income tax return'],iex:['Import & export','Excel sheets for each part of your records, or everything at once'],dash:['Dashboard','Monthly income, expenses and profit'],jobs:['Jobs','Shoots, editing, deliveries and payments'],team:['Team & pay','Staff work, salaries and staff payments'],clients:['Clients','Client profiles, compliance details and default payments'],bills:['Bills','Invoices, tax invoices and reimbursement bills'],pays:['Amount received','Amounts received from clients, with receipts'],paid:['Amount paid','Staff payments, job expenses and business bills you have paid'],payables:['Bills to pay','Rent, equipment, software and other bills you owe'],quotes:['Quotations','Quotes that turn into jobs and bills'],rep:['Client reports','Work summaries to send to clients'],leads:['Leads (CRM)','Enquiries, follow-ups, contact history and where your work comes from'],set:['Settings','Business, bank, GST, employees and data folder']};
-const PD={leads:'#leadsdlg',payables:'#pbdlg',quotes:'#qdlg',clients:'#cdlg',bills:'#ldlg',pays:'#pldlg',paid:'#pidlg',iex:'#iedlg',tds:'#tddlg',rep:'#rdlg',set:'#sdlg'};
+const PAGES={search:['Search everything','Find any client, job, bill, receipt or lead'],collect:['Collect payments','Who owes you money, with one-click reminders'],profit:['Profit','What each client and job earns you after staff and expenses'],taxsum:['Tax summary','GST by month and a rough income tax estimate'],tds:['TDS credit','Tax deducted by clients, to claim in your income tax return'],iex:['Import & export','Excel sheets for each part of your records, or everything at once'],dash:['Dashboard','Monthly income, expenses and profit'],jobs:['Jobs','Shoots, editing, deliveries and payments'],team:['Team & pay','Staff work, salaries and staff payments'],clients:['Clients','Client profiles, compliance details and default payments'],bills:['Bills','Invoices, tax invoices and reimbursement bills'],pays:['Amount received','Amounts received from clients, with receipts'],paid:['Amount paid','Staff payments, job expenses and business bills you have paid'],payables:['Bills to pay','Rent, equipment, software and other bills you owe'],quotes:['Quotations','Quotes that turn into jobs and bills'],rep:['Client reports','Work summaries to send to clients'],leads:['Leads (CRM)','Enquiries, follow-ups, contact history and where your work comes from'],set:['Settings','Business, bank, GST, employees and data folder']};
+const PD={leads:'#leadsdlg',payables:'#pbdlg',quotes:'#qdlg',clients:'#cdlg',bills:'#ldlg',pays:'#pldlg',paid:'#pidlg',iex:'#iedlg',tds:'#tddlg',search:'#srdlg',collect:'#colldlg',profit:'#pfdlg',taxsum:'#txdlg',rep:'#rdlg',set:'#sdlg'};
 function showView(v){
  view=v;
  $('#vdash').hidden=v!=='dash';$('#vjobs').hidden=v!=='jobs';$('#vteam').hidden=v!=='team';

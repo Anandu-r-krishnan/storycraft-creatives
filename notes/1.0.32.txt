@@ -1,0 +1,7 @@
+- Collect payments page: clients who owe you, longest overdue first, with days overdue and when you last reminded them. Send the reminder by WhatsApp or email in one click, or copy it. The wording gets firmer the later the payment is.
+- Receipts not matched to bills: receipts you imported appear in a list on the same page. "Match" ticks the oldest dues first so the balances come right.
+- Profit page: fees, staff fees and expenses per client and per job, then salaries and business expenses, by financial year.
+- Tax summary page: GST charged by month (type the GST you paid on purchases to see what is left to pay) and a rough income tax and advance tax estimate that uses your TDS credit.
+- Staff advances: "Advance given" and "Recover advance" in Pay staff. The balance shows in the employee list and recovery appears on the slip.
+- Leave balance: set paid leaves a year per employee; the calendar and employee list show how many are left.
+- Search everything (side menu, or ⌘K): finds clients, jobs, bills, receipts, quotations, leads, expenses and staff payments by name, number or amount.
