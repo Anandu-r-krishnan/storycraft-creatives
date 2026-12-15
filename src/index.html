@@ -975,7 +975,11 @@ function monthsOf(p){const out=[],now=today().slice(0,7),end=p.to&&p.to<now?p.to
  if(p.client)for(const k of billedAhead(p.client,end))if((!p.to||k<=p.to)&&k>=(p.from||'')&&!ps.includes(k))out.push(k);return out}
 /* months after m that are already on a bill (billed in advance) */
 const billedAhead=(c,m)=>[...new Set(invoices.filter(live).flatMap(i=>i.monthKeys||[]))].filter(k=>k.startsWith(mkey(c,''))).map(k=>k.split('|')[1]).filter(k=>k>m).sort();
-const dueMonths=()=>allPlans().flatMap(p=>monthsOf(p).filter(m=>!months[mkey(p.client,m)]?.paid).map(m=>({p,m})));
+/* a plan month is owed from the day its bill is due to be made (client's setting, else Settings), or from the bill once there is one.
+   With "No reminder" there is no such day, so it is owed from the 1st */
+const planOwedFrom=(p,m)=>monthBilled(mkey(p.client,m))?.date||planBillDay(profOf(p.client),m)||m+'-01';
+const planOwed=(p,m)=>planOwedFrom(p,m)<=today();
+const dueMonths=()=>allPlans().flatMap(p=>monthsOf(p).filter(m=>!months[mkey(p.client,m)]?.paid&&planOwed(p,m)).map(m=>({p,m})));
 function billText(s){const r=num(s.rate);if(isMonthly(s))return 'Monthly plan';if(bill(s)==='reel'&&r)return `Per ${itemWord(s.reels,1)} ${s.rate} × ${(s.reels||[]).length} = ${s.amount}`;if(num(s.extra)&&(bill(s)==='day'||bill(s)==='fixed'))return `${bill(s)==='day'?`Per day ${s.rate} × ${s.days||1}`:`Package ${s.rate}`} for ${num(s.incl)} ${itemWord(s.reels,num(s.incl))} + ${s.extra} per extra ${itemWord(s.reels,1)} = ${s.amount}`;if(bill(s)==='day'&&r)return `Per day ${s.rate} × ${s.days||1} = ${s.amount}`;return s.amount?'Amount '+s.amount:''}
 const addDays=(d,n)=>{const x=pd(d);if(!x)return '';x.setDate(x.getDate()+(+n||0));return iso(x)};
 const daysBetween=(a,b)=>Math.round((pd(b)-pd(a))/864e5);
@@ -1375,7 +1379,7 @@ function stats(){
 function setFilter(f){filter=f;document.querySelectorAll('.fil button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.f===f))}
 function owedItems(c){
  const lc=c.toLowerCase(),out=[],byBill=new Map(),pl=planOf(c);
- if(pl)for(const m of monthsOf(pl)){const v=months[mkey(pl.client,m)],d=r2(feeAt(pl,m)-(v?.paid?feeAt(pl,m):num(v?.got)));if(d>0.009)out.push({label:'Monthly plan – '+mLabel(m),amt:d,date:m+'-01'})}
+ if(pl)for(const m of monthsOf(pl).filter(m=>planOwed(pl,m))){const v=months[mkey(pl.client,m)],d=r2(feeAt(pl,m)-(v?.paid?feeAt(pl,m):num(v?.got)));if(d>0.009)out.push({label:'Monthly plan – '+mLabel(m),amt:d,date:planOwedFrom(pl,m)})}
  for(const s of shoots){if((s.client||'').trim().toLowerCase()!==lc)continue;const d=r2(jobTotal(s)-num(s.got));if(d<=0.009)continue;
   const b=billedIn(s.id),it={label:`${fmt(s.date)} · ${s.project||workLabel(s)}`,amt:d,date:s.date||'',id:s.id};
   if(b){if(!byBill.has(b.no))byBill.set(b.no,{label:'Bill '+b.no+' · '+fmt(b.date),amt:0,date:b.date||'',sub:[]});const g=byBill.get(b.no);g.amt=r2(g.amt+d);g.sub.push(it)}else out.push(it)}
@@ -1487,7 +1491,7 @@ function planView(){
  }
  const del=(c,m)=>shoots.filter(s=>(s.client||'').trim().toLowerCase()===c.toLowerCase()).flatMap(s=>s.reels||[]).filter(r=>(r.delivered||'').startsWith(m)).length;
  e.hidden=false;
- e.innerHTML=`<h2>Monthly clients</h2><div class="scroll"><table><thead><tr><th>Client</th><th>Month</th><th class="n">Fee</th><th class="n">Items delivered</th><th>Status</th><th></th></tr></thead><tbody>${rows.map(({p,m,v})=>`<tr><td>${esc(p.client)}</td><td>${esc(mLabel(m))}${m===now?' (this month)':''}</td><td class="n">${esc(inr(feeAt(p,m)))}</td><td class="n">${del(p.client,m)}</td><td class="${v?.paid?'':'owe'}">${v?.paid?'Paid '+esc(fmt(v.paidOn)):num(v?.got)?'Part paid '+esc(inr(v.got)):'Unpaid'}</td><td class="ta"><button data-pm="${esc(mkey(p.client,m))}" data-fee="${esc(feeAt(p,m))}" data-paid="${v?.paid?1:''}">${v?.paid?'Undo':'Record receipt'}</button>${!v?.paid&&!num(v?.got)&&p.pid?`<button data-pause="${esc(p.pid)}" data-m="${esc(m)}">Pause month</button>`:''}</td></tr>`).join('')}</tbody></table></div>`;
+ e.innerHTML=`<h2>Monthly clients</h2><div class="scroll"><table><thead><tr><th>Client</th><th>Month</th><th class="n">Fee</th><th class="n">Items delivered</th><th>Status</th><th></th></tr></thead><tbody>${rows.map(({p,m,v})=>`<tr><td>${esc(p.client)}</td><td>${esc(mLabel(m))}${m===now?' (this month)':''}</td><td class="n">${esc(inr(feeAt(p,m)))}</td><td class="n">${del(p.client,m)}</td><td class="${v?.paid||!planOwed(p,m)?'':'owe'}">${v?.paid?'Paid '+esc(fmt(v.paidOn)):num(v?.got)?'Part paid '+esc(inr(v.got)):planOwed(p,m)?'Unpaid':'Bill on '+esc(fmt(planOwedFrom(p,m)))}</td><td class="ta"><button data-pm="${esc(mkey(p.client,m))}" data-fee="${esc(feeAt(p,m))}" data-paid="${v?.paid?1:''}">${v?.paid?'Undo':'Record receipt'}</button>${!v?.paid&&!num(v?.got)&&p.pid?`<button data-pause="${esc(p.pid)}" data-m="${esc(m)}">Pause month</button>`:''}</td></tr>`).join('')}</tbody></table></div>`;
 }
 function salView(){
  const e=$('#sal');
@@ -2073,7 +2077,7 @@ function statementRows(c,allGst){
  const lc=c.toLowerCase(),rows=[],mine=receipts.filter(r=>(r.client||'').toLowerCase()===lc),al={};
  for(const r of mine)for(const a of r.allocs||[])if(a.j)al[a.j]=(al[a.j]||0)+num(a.amt);
  for(const s of shoots.filter(s=>(s.client||'').trim().toLowerCase()===lc)){const t=jobTotal(s);if(t>0)rows.push({d:s.date,t:`${s.project||workLabel(s)}${billedIn(s.id)?' · bill '+billedIn(s.id).no:''}`,dr:t,cr:0});const ex=r2(num(s.got)-(al[s.id]||0));if(ex>0.009)rows.push({d:s.paidOn||s.date,t:'Payment recorded on the job',dr:0,cr:ex})}
- const pl=planOf(c);if(pl)for(const m of monthsOf(pl)){rows.push({d:m+'-01',t:'Monthly plan – '+mLabel(m),dr:feeAt(pl,m),cr:0});const v=months[mkey(pl.client,m)],got=v?.paid?num(v.got||feeAt(pl,m)):num(v?.got),viaR=mine.flatMap(r=>r.allocs||[]).filter(a=>a.k==='m'&&a.id===mkey(pl.client,m)).reduce((a,x)=>a+num(x.amt),0);if(got-viaR>0.009)rows.push({d:v?.paidOn||m+'-01',t:'Amount received, marked on '+mLabel(m),dr:0,cr:r2(got-viaR)})}
+ const pl=planOf(c);if(pl)for(const m of monthsOf(pl)){const v=months[mkey(pl.client,m)];if(v?.paid||planOwed(pl,m))rows.push({d:planOwed(pl,m)?planOwedFrom(pl,m):m+'-01',t:'Monthly plan – '+mLabel(m),dr:feeAt(pl,m),cr:0});const got=v?.paid?num(v.got||feeAt(pl,m)):num(v?.got),viaR=mine.flatMap(r=>r.allocs||[]).filter(a=>a.k==='m'&&a.id===mkey(pl.client,m)).reduce((a,x)=>a+num(x.amt),0);if(got-viaR>0.009)rows.push({d:v?.paidOn||m+'-01',t:'Amount received, marked on '+mLabel(m),dr:0,cr:r2(got-viaR)})}
  if(allGst||B().gstReg)for(const i of invoices)if(live(i)&&i.tax&&(i.client||'').trim().toLowerCase()===lc&&Math.abs(billGst(i))>0.009)rows.push({d:i.date,t:'GST on bill '+i.no,dr:billGst(i),cr:0});
  for(const r of mine){if(r.mode==='Client credit')continue;rows.push({d:r.date,t:r.mode==='Credit note'?`Credit note ${r.ref||''}`:`Receipt ${r.no} · ${r.mode}${r.ref?' '+r.ref:''}`,dr:0,cr:num(r.amount)});if(r.tds)rows.push({d:r.date,t:`TDS deducted on ${r.no}`,dr:0,cr:num(r.tds)})}
  return rows.sort((a,b)=>(a.d||'').localeCompare(b.d||'')||b.dr-a.dr);

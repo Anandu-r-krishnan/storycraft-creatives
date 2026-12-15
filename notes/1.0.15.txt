@@ -1,0 +1,1 @@
+- Monthly plans now count as owed from their billing date, or from the bill once you've made one, not from the 1st of the month. With "No reminder" chosen, they still count from the 1st.
