@@ -826,7 +826,7 @@ legend{color:var(--brand-ink);text-transform:uppercase;font-size:11px;letter-spa
  <form id="rcfrm">
   <h3>Record receipt</h3>
   <div class="row"><label>Client<select id="rcclient"></select></label><label>Receipt date<input id="rcdate" type="date"></label></div>
-  <div class="row3"><label>Amount received (lower it for a part payment)<input id="rcamt" inputmode="decimal" placeholder="e.g. 5000"></label><label>TDS deducted by client <button type="button" class="sm ghost" id="rctdsb" style="min-height:24px;padding:0 6px">Apply %</button><input id="rctds" inputmode="decimal" placeholder="0"></label><label>Mode<select id="rcmode"><option>UPI</option><option>Bank transfer</option><option>Cash</option><option>Cheque</option><option>Card</option><option>Other</option></select></label><label>Reference (UTR, cheque no.)<input id="rcref"></label></div>
+  <div class="row3"><label>Amount received (lower it for a part payment)<input id="rcamt" inputmode="decimal" placeholder="e.g. 5000"></label><label>TDS (on value before GST) <button type="button" class="sm ghost" id="rctdsb" style="min-height:24px;padding:0 6px">Apply %</button><input id="rctds" inputmode="decimal" placeholder="0"></label><label>Mode<select id="rcmode"><option>UPI</option><option>Bank transfer</option><option>Cash</option><option>Cheque</option><option>Card</option><option>Other</option></select></label><label>Reference (UTR, cheque no.)<input id="rcref"></label></div>
   <div class="row hide" id="rcfxrow"><label><span id="rcfxl">Exchange rate on the receipt date (1 USD in INR)</span><input id="rcfx" inputmode="decimal" placeholder="e.g. 92.40"></label><p class="hint" id="rcfxh" style="align-self:end"></p></div>
   <p class="hint" id="rchint">Tick what this receipt is for, or type an amount against each job, bill month or expense. Typing only the amount received fills the oldest items first. Anything extra is kept as client credit or as an advance on a job.</p><p class="hide"> The amount fills in from your selection; lower it for an advance or part payment, and record the rest later in as many payments as needed. Leave everything unticked to record a general advance on a job.</p>
   <div id="rcitems" class="picks tall"></div>
@@ -3096,7 +3096,7 @@ function openReceipt(client,edit){
  $('#rcclient').innerHTML=cs.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('');
  if(client)$('#rcclient').value=client;
  $('#rcfx').value='';$('#rcfx').dataset.t='';rcfxFor='';
- $('#rcdate').value=today();$('#rctds').value='';$('#rcamt').value='';$('#rcref').value='';$('#rcnote').value='';$('#rcno').value=nextRc();$('#rcpdf').checked=true;rcTouched=false;$('#rcusecr').checked=false;rcEdit=null;
+ $('#rcdate').value=today();$('#rctds').value='';$('#rcamt').value='';$('#rcref').value='';$('#rcnote').value='';$('#rcno').value=nextRc();$('#rcpdf').checked=true;rcTouched=false;rcTdsAuto=false;$('#rcusecr').checked=false;rcEdit=null;
  $('#rcdlg h3').textContent=edit?'Edit receipt '+edit.no:'Record receipt';
  if(edit){const u=applyAlloc(edit,-1);rcEdit={r:edit,ov:{jobs:new Map(u.jobs.map(x=>[x.id,x.mine])),months:u.months}};
   $('#rcclient').value=edit.client;$('#rcdate').value=edit.date;if(edit.fx){$('#rcfx').value=String(edit.fx);$('#rcfx').dataset.t='1'}$('#rcref').value=edit.ref||'';$('#rcnote').value=edit.note||'';$('#rcno').value=edit.no;$('#rcpdf').checked=!!edit.file;
@@ -3108,7 +3108,8 @@ function openReceipt(client,edit){
   rcLine=true;rcplan()}
  $('#pldlg').close();$('#rcdlg').showModal();
 }
-let rcEdit=null,rcLine=false;
+let rcEdit=null,rcLine=false,rcTdsAuto=false;
+const tdsOn=sel=>r2(sel.filter(x=>x.k!=='exp'&&x.k!=='gst').reduce((a,x)=>a+x.amt,0)*num(B().tdsRate||10)/100);
 function rcView(){const ov=rcEdit?.ov;return {J:s=>ov?.jobs.get(s.id)||s,M:k=>ov&&(k in ov.months)?(ov.months[k]||undefined):months[k]}}
 const pickRow=(attrs,text,sub)=>`<div class="pick${sub?' sub':''}"><label><input type="checkbox" ${attrs}><span>${text}</span></label><input class="pamt" inputmode="decimal" aria-label="Amount for this item" placeholder="0"></div>`;
 function nextMonth(m){let[y,mm]=m.split('-').map(Number);if(++mm>12){mm=1;y++}return y+'-'+pad(mm)}
@@ -3152,10 +3153,11 @@ function rcfxSync(){const c=$('#rcclient').value,k=curOf(c),on=k!=='INR';$('#rcf
  const want=k+'|'+($('#rcdate').value||today());if(rcfxFor!==want&&!$('#rcfx').dataset.t){rcfxFor=want;fxGet(k,$('#rcdate').value||today()).then(v=>{if(rcfxFor!==want||$('#rcfx').dataset.t)return;$('#rcfx').value=v?String(v):'';if(!v)$('#rcfxh').textContent='Couldn’t get the rate (offline?). Type it from your bank statement.';else rcfxSync()})}}
 function rcplan(){
  const sel=rcsel(),sum=r2(sel.reduce((a,x)=>a+x.amt,0));
+ if(rcTdsAuto){const t=tdsOn(sel);$('#rctds').value=t?String(t):''}
  if(!rcTouched)$('#rcamt').value=sum?String(r2(sum-num($('#rctds').value))):'';
  const total=r2(num($('#rcamt').value)+num($('#rctds').value)),left=r2(total-sum),cr=$('#rcusecr').checked;
- const cur=curOf($('#rcclient').value),fin=r2(sel.reduce((a,x)=>a+x.due,0)),tds=num($('#rctds').value);
- paySum('#rcsum',[['Final amount (ticked)',fin,cur],...(tds?[['TDS',tds,cur]]:[]),[cr?'From client credit':'Paying now',num($('#rcamt').value),cur],['Left to pay',Math.max(0,r2(fin-total)),cur]]);
+ const cur=curOf($('#rcclient').value),fin=r2(rcPicks().reduce((a,pk)=>a+(+pk.querySelector('input[type=checkbox]').dataset.due||0),0)),tds=num($('#rctds').value);
+ paySum('#rcsum',[['Final amount (all due)',fin,cur],...(rcLine&&sel.length?[['Ticked for this receipt',r2(sel.reduce((a,x)=>a+x.due,0)),cur]]:[]),...(tds?[['TDS',tds,cur]]:[]),[cr?'From client credit':'Paying now',num($('#rcamt').value),cur],['Left to pay',Math.max(0,r2(fin-total)),cur]]);
  $('#rcadvrow').classList.toggle('hide',!(left>0.009)||cr);
  const full=sel.filter(x=>x.amt>=x.due-0.009).map(x=>x.label),part=sel.filter(x=>x.amt<x.due-0.009).map(x=>`${x.label} (${inr(x.amt)} of ${inr(x.due)})`);
  const adv=$('#rcadv');
@@ -3240,19 +3242,22 @@ $('#rcfrm').addEventListener('submit',async e=>{
  }catch(err){toast('Could not save the receipt: '+err.message)}
  finally{$('#rcgo').disabled=false}
 });
-$('#rcclient').addEventListener('change',()=>{rcTouched=false;$('#rcfx').value='';$('#rcfx').dataset.t='';rcitems()});
+$('#rcclient').addEventListener('change',()=>{rcTouched=false;rcTdsAuto=false;$('#rctds').value='';$('#rcfx').value='';$('#rcfx').dataset.t='';rcitems()});
 $('#rcdate').addEventListener('change',()=>{if(!$('#rcfx').dataset.t)$('#rcfx').value='';rcfxSync()});
 $('#rcfx').addEventListener('input',()=>{$('#rcfx').dataset.t=$('#rcfx').value?'1':'';rcfxSync()});
 $('#rcamt').addEventListener('input',rcfxSync);
 $('#rcitems').addEventListener('change',e=>{const i=e.target;if(i.type!=='checkbox')return;const pk=i.closest('.pick');
- if(i.checked){let amt=+i.dataset.due;if(rcTouched){const others=r2(rcsel().filter(x=>!(x.k===i.dataset.k&&x.id==(i.dataset.id||undefined)&&x.j==(i.dataset.j||undefined))).reduce((a,x)=>a+x.amt,0));amt=Math.max(0,Math.min(amt,r2(num($('#rcamt').value)-others)))}rcFill(pk,amt>0.009,amt)}else rcFill(pk,false);
+ if(i.checked){let amt=+i.dataset.due;if(rcTouched){const others=r2(rcsel().filter(x=>!(x.k===i.dataset.k&&x.id==(i.dataset.id||undefined)&&x.j==(i.dataset.j||undefined))).reduce((a,x)=>a+x.amt,0));const room=r2(num($('#rcamt').value)+num($('#rctds').value)-others);if(room>0.009)amt=Math.min(amt,room);else rcTouched=false/* typed amount used up: the amount grows with the new line */}rcFill(pk,amt>0.009,amt)}else rcFill(pk,false);
  rcLine=true;rcplan()});
 $('#rcitems').addEventListener('input',e=>{if(!e.target.classList.contains('pamt'))return;const pk=e.target.closest('.pick');pk.querySelector('input[type=checkbox]').checked=num(e.target.value)>0;rcLine=true;rcplan()});
-$('#rcitems').addEventListener('click',e=>{const b=e.target.closest('.jall');if(!b)return;rcPicks().forEach(pk=>{const i=pk.querySelector('input[type=checkbox]');if(i.dataset.j===b.dataset.j||i.dataset.for===b.dataset.j)rcFill(pk,true)});rcLine=true;if(rcTouched){const s=r2(rcsel().reduce((a,x)=>a+x.amt,0));if(s>num($('#rcamt').value))rcTouched=false}rcplan()});
-$('#rcamt').addEventListener('input',()=>{rcTouched=true;rcSpread(r2(num($('#rcamt').value)+num($('#rctds').value)),rcLine&&rcsel().length>0);rcplan()});
-$('#rctds').addEventListener('input',()=>{if(rcTouched)rcSpread(r2(num($('#rcamt').value)+num($('#rctds').value)),rcLine&&rcsel().length>0);rcplan()});
+$('#rcitems').addEventListener('click',e=>{const b=e.target.closest('.jall');if(!b)return;rcPicks().forEach(pk=>{const i=pk.querySelector('input[type=checkbox]');if(i.dataset.j===b.dataset.j||i.dataset.for===b.dataset.j)rcFill(pk,true)});rcLine=true;if(rcTouched){const s=r2(rcsel().reduce((a,x)=>a+x.amt,0));if(s>num($('#rcamt').value)+num($('#rctds').value))rcTouched=false}rcplan()});
+$('#rcamt').addEventListener('input',()=>{rcTouched=true;rcTdsAuto=false;rcSpread(r2(num($('#rcamt').value)+num($('#rctds').value)),rcLine&&rcsel().length>0);rcplan()});
+$('#rctds').addEventListener('input',()=>{rcTdsAuto=false;if(rcTouched)rcSpread(r2(num($('#rcamt').value)+num($('#rctds').value)),rcLine&&rcsel().length>0);rcplan()});
 $('#rcfull').addEventListener('click',()=>{const on=rcPicks().filter(pk=>pk.querySelector('input[type=checkbox]').checked);for(const pk of on)rcFill(pk,true);rcTouched=false;rcLine=on.length>0;rcplan();rcfxSync()});
-$('#rctdsb').addEventListener('click',()=>{const sel=rcsel().filter(x=>x.k!=='exp'),base=r2(sel.reduce((a,x)=>a+x.amt,0))||num($('#rcamt').value);const t=r2(base*num(B().tdsRate||10)/100);const all=r2(rcsel().reduce((a,x)=>a+x.amt,0))||r2(num($('#rcamt').value)+num($('#rctds').value));$('#rctds').value=String(t);rcTouched=true;$('#rcamt').value=String(r2(all-t));rcplan()});
+$('#rctdsb').addEventListener('click',()=>{
+ if(rcsel().length){rcTdsAuto=true;rcTouched=false;rcLine=true}
+ else{const a=r2(num($('#rcamt').value)+num($('#rctds').value)),t=r2(a*num(B().tdsRate||10)/100);$('#rctds').value=t?String(t):'';$('#rcamt').value=a?String(r2(a-t)):'';rcTouched=!!a}
+ rcplan();rcfxSync()});
 $('#rcadv').addEventListener('change',rcplan);
 $('#rcusecr').addEventListener('change',()=>{if($('#rcusecr').checked){$('#rcpdf').checked=false;const cr=+$('#rccrrow').dataset.cr||0;if(!rcLine){rcTouched=true;$('#rcamt').value=String(cr);rcSpread(cr)}}rcplan()});
 let rArmed=null;

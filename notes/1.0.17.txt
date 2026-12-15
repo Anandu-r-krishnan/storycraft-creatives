@@ -1,0 +1,3 @@
+- Record receipt: after applying the TDS %, you can still tick other bills and GST lines. TDS and the amount received follow what you tick.
+- TDS is worked out on the value before GST. GST lines and reimbursed expenses are left out.
+- Record receipt now shows what the client still owes in total, not only the ticked items.
