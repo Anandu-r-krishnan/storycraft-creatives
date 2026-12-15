@@ -436,6 +436,7 @@ legend{color:var(--brand-ink);text-transform:uppercase;font-size:11px;letter-spa
   <button id="quo" data-pg="quotes" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h5M9 8h3"/></svg>Quotations</button>
   <button id="rep" data-pg="rep" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Client reports</button>
   <hr>
+  <button id="iex" data-pg="iex" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11M8 10l4 4 4-4M5 17v3h14v-3"/></svg>Import &amp; export</button>
   <button id="set" data-pg="set" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>Settings</button>
  </nav>
  <p id="status">Starting…</p>
@@ -857,6 +858,13 @@ legend{color:var(--brand-ink);text-transform:uppercase;font-size:11px;letter-spa
  </div>
 </dialog>
 
+<dialog id="iedlg" class="wide">
+ <div class="pad">
+  <div class="hd"><h3>Import and export</h3></div>
+  <p class="hint">Take each part of your records out as an Excel sheet, or bring a sheet in. Exports are saved in Documents › Spreadsheets on this Mac. For an import, a blank sheet shows the columns to fill in; rows already in the app are never doubled.</p>
+  <ul class="emps clist" id="ielist"></ul>
+ </div>
+</dialog>
 <dialog id="pidlg" class="wide">
  <div class="pad">
   <div class="hd"><h3>Amount paid</h3><button type="button" class="primary" id="pinew">Pay staff</button></div>
@@ -1109,7 +1117,7 @@ function monthUI(el){
 const LOCALDIR='~/Library/Application Support/StoryCraft Creatives';
 let mode='drive',driveDir=null,pending=[],syncing=false,macOnly=false;
 const STORE='sc.store';
-const LMAP={'':'Data',backups:'Backups',invoices:'Documents/Bills',receipts:'Documents/Receipts',quotations:'Documents/Quotations',gst:'Documents/GST returns',leads:'Documents/Leads',accounts:'Documents/Accounts for CA',statements:'Documents/Statements',reports:'Documents/Client reports','staff-payments':'Documents/Staff payments',expenses:'Attachments/Expense documents',originals:'Attachments/Full-size photos','old-backups':'Backups/Moved from Google Drive',settings:'Settings',preview:'Previews'};
+const LMAP={'':'Data',backups:'Backups',invoices:'Documents/Bills',receipts:'Documents/Receipts',quotations:'Documents/Quotations',gst:'Documents/GST returns',leads:'Documents/Leads',sheets:'Documents/Spreadsheets',accounts:'Documents/Accounts for CA',statements:'Documents/Statements',reports:'Documents/Client reports','staff-payments':'Documents/Staff payments',expenses:'Attachments/Expense documents',originals:'Attachments/Full-size photos','old-backups':'Backups/Moved from Google Drive',settings:'Settings',preview:'Previews'};
 const lp=x=>LOCALDIR+'/'+(LMAP[x||'']??x);
 const at=x=>folder===LOCALDIR?lp(x):folder+(x?'/'+x:'');
 /* move files from the old flat layout into Data, Documents, Attachments, Backups */
@@ -2420,6 +2428,68 @@ async function importLeads(f){
  const ch=add.map(l=>({add:l}));if(a.mode==='both')for(const{ex,p}of pat)ch.push({patch:{id:ex.id,...p,...(p.stage?{...stageCh(ex,p.stage),...(p.stage==='won'?{wonOn:today()}:{})}:{}),updated:Date.now(),updatedBy:me}});
  if(await commit({lead:ch})){drawLeads();toast(`${add.length} added${a.mode==='both'?`, ${pat.length} updated`:''}`)}
 }
+
+/* ---------- import and export page: every part of the records as an Excel sheet; some can also be brought in ---------- */
+const IE_CL=[['name','Name',26,'clientname|customer|customername|company|companyname|client'],['contact','Contact person',20,'contact|contactname'],['phone','Phone',17,'mobile|phonenumber|phoneno|mobilenumber|mobileno|whatsapp'],['email','Email',26,'emailaddress|emailid|mail'],['address','Address',34,'streetaddress'],['city','City',16,'town'],['state','State',16,''],['pin','PIN code',10,'pincode|zip|zipcode|postalcode'],['country','Country',14,''],['billName','Name on bills',26,'billingname|legalname'],['gstin','GSTIN',19,'gst|gstno|gstnumber'],['pan','PAN',13,'panno|pannumber'],['notes','Notes',34,'note|remarks']];
+const IE_JB=[['date','Date',13,'jobdate|shootdate'],['client','Client',24,'clientname|customer'],['work','Work',18,'worktype|type|service'],['project','Project',24,'projectname|title|job'],['location','Location',18,'place|city'],['amount','Amount',12,'fee|price|total|rate'],['pay','Payment status',16,'status|paymentstatus|paid'],['notes','Notes',34,'note|remarks']];
+const IE_CO=[['date','Date',13,'expensedate|paidon'],['cat','Category',22,'type|head'],['desc','Details',34,'description|detail|particulars|narration|vendor|note'],['amount','Amount',12,'cost|total|value|rs|inr'],['mode','Paid by',14,'mode|paymentmode|method']];
+const ieWork=v=>{const h=hkey(v);return /editonly|^edit|editing/.test(h)?'edit':/shootonly|^shoot$|noedit/.test(h)?'shootonly':'shoot'};
+const iePay=v=>{const h=hkey(v);return /^paid|received|done|clear/.test(h)?'Paid':/advance|part/.test(h)?'Advance paid':'Unpaid'};
+const IEDEF={
+ clients:{word:'client',list:'clients',cols:IE_CL,need:'name',key:o=>hkey(o.name),have:()=>profiles.map(p=>hkey(p.name)),make:o=>({id:uid(),...o,created:Date.now()})},
+ jobs:{word:'job',list:'shoots',cols:IE_JB,need:'client',key:o=>[o.date,hkey(o.client),hkey(o.project),hkey(o.work)].join('|'),have:()=>shoots.map(s=>[s.date,hkey(s.client),hkey(s.project),hkey(workLabel(s))].join('|')),
+  make:(o,bad)=>{const d=xdate(o.date);if(o.date&&!d)bad.push(`date ${o.date}`);const w=ieWork(o.work),a=num(o.amount),pay=iePay(o.pay);
+   return {id:uid(),work:w,date:d||today(),client:o.client,project:o.project,location:o.location,custom:false,bill:'fixed',rate:'',days:'',amount:a?String(a):'',pay,got:pay==='Paid'?String(a||''):'0',paidOn:pay==='Paid'?today():'',shootBasis:'fixed',shootRate:'',shootDays:'',shootFee:'',shootPaid:false,shotBy:'Me',editBasis:'fixed',editRate:'',editDays:'',editFee:'',editPaid:false,editedBy:'Me',notes:o.notes,expenses:[],reels:[],created:Date.now(),updated:Date.now(),by:me}},
+  fix:o=>{o.work=o.work},keyIn:o=>[xdate(o.date)||today(),hkey(o.client),hkey(o.project),hkey({edit:'Edit only',shootonly:'Shoot only',shoot:'Shoot + edit'}[ieWork(o.work)])].join('|')},
+ costs:{word:'expense',list:'costs',cols:IE_CO,need:'amount',key:o=>[o.date,hkey(o.desc),num(o.amount)].join('|'),have:()=>costs.map(c=>[c.date,hkey(c.desc),num(c.amount)].join('|')),
+  make:(o,bad)=>{const d=xdate(o.date);if(o.date&&!d)bad.push(`date ${o.date}`);const cat=COSTCATS.find(c=>hkey(c)===hkey(o.cat))||o.cat||'Other';return {id:uid(),date:d||today(),cat,desc:o.desc,amount:String(num(o.amount)),mode:o.mode||'',docs:[],by:me,created:Date.now()}},keyIn:o=>[xdate(o.date)||today(),hkey(o.desc),num(o.amount)].join('|')}};
+IEDEF.jobs.key=IEDEF.jobs.keyIn;IEDEF.costs.key=IEDEF.costs.keyIn;
+async function ieImport(f,kind){
+ const D=IEDEF[kind];if(/\.xls$/i.test(f.name))throw new Error('this is the old .xls format. Open it in Excel or Numbers, save it as .xlsx, then import that.');
+ const u=new Uint8Array(await f.arrayBuffer()),rows=u[0]===0x50&&u[1]===0x4b?await xlsxRead(u):csvRead(new TextDecoder().decode(u));
+ const map=r=>{const hs=r.map(hkey),m={};for(const[k,n]of D.cols){const i=hs.indexOf(hkey(n));if(i>=0)m[k]=i}for(const[k,,,al]of D.cols)if(m[k]===undefined)for(const a of al.split('|')){const i=a?hs.indexOf(a):-1;if(i>=0&&!Object.values(m).includes(i)){m[k]=i;break}}return m};
+ let hi=-1,m={};for(let i=0;i<Math.min(rows.length,15);i++){const x=map(rows[i]);if(x[D.need]!==undefined&&Object.keys(x).length>Object.keys(m).length){m=x;hi=i}}
+ if(hi<0)throw new Error(`no “${D.cols.find(c=>c[0]===D.need)[1]}” column was found. The first row should have column headings; “Blank sheet” gives you one.`);
+ const have=new Set(D.have()),add=[],bad=[];let same=0,gone=0;
+ for(const r of rows.slice(hi+1)){if(!r.some(Boolean))continue;const o={};for(const[k]of D.cols)o[k]=m[k]===undefined?'':String(r[m[k]]??'').trim();
+  if(!o[D.need]||(D.need==='amount'&&!num(o.amount))){gone++;continue}
+  if(kind==='clients'){o.gstin=o.gstin.toUpperCase();o.pan=o.pan.toUpperCase()}
+  const k=D.key(o);if(have.has(k)){same++;continue}have.add(k);add.push(D.make(o,bad))}
+ const n=(x,w)=>`${x} ${w}${x===1?'':'s'}`,info=[`${n(add.length,'new '+D.word)}.`,same?`${n(same,'row')} already in the app, left as they are.`:'',gone?`${n(gone,'row')} without the needed ${D.need==='amount'?'amount':D.cols.find(c=>c[0]===D.need)[1].toLowerCase()} left out.`:'',bad.length?`${n(bad.length,'date')} could not be read; today’s date was used.`:''].filter(Boolean).join(' ');
+ if(!add.length){toast('Nothing new to import. '+info);return}
+ const a=await askScope({title:`Import ${D.word}s from ${f.name}`,text:info,opts:[['add',`Add ${n(add.length,D.word)}`],['no','Don’t import']],kind:'text',label:''});
+ if(!a||a.mode==='no')return;
+ if(await commit({imp:{[D.list]:add}})){drawIe();if(typeof drawClients==='function'&&$('#cdlg').open)drawClients();toast(`${n(add.length,D.word)} added`)}
+}
+const ieSave=async(name,sheets)=>{const p=await saveLocal('sheets',name,b64e(xlsxMake(sheets)));desk.shell.showItemInFolder(p).catch(()=>{});return p};
+const ieBlank=(cols,tips)=>[{name:'Sheet',w:cols.map(c=>c[2]),rows:[xhead(cols.map(c=>c[1]))],head:1},{name:'How to fill it in',w:[22,80],rows:[xhead(['Column','What to type']),...tips],head:1}];
+const IEX={
+ clients:()=>[{name:'Clients',w:IE_CL.map(c=>c[2]),head:1,rows:[xhead(IE_CL.map(c=>c[1])),...profiles.slice().sort((a,b)=>(a.name||'').localeCompare(b.name||'')).map(p=>IE_CL.map(([k])=>p[k]||''))]}],
+ jobs:()=>[{name:'Jobs',w:[13,24,18,24,18,12,16,34,14,14],head:1,rows:[xhead(['Date','Client','Work','Project','Location','Amount','Payment status','Notes','Shot by','Edited by']),...shoots.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||'')).map(s=>[{d:s.date},s.client||'',workLabel(s),s.project||'',s.location||'',num(s.amount)||'',s.pay||'',s.notes||'',s.shotBy||'',s.editedBy||''])]}],
+ costs:()=>[{name:'Business expenses',w:[13,22,34,12,14,14],head:1,rows:[xhead(['Date','Category','Details','Amount','Paid by','Entered by']),...costs.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||'')).map(c=>[{d:c.date},c.cat||'',c.desc||'',num(c.amount),c.mode||'',c.by||''])]}],
+ bills:()=>[{name:'Bills',w:[16,13,13,24,16,12,12,12,12,14],head:1,rows:[xhead(['Bill no','Date','Due date','Client','Type','Taxable','CGST','SGST','IGST','Total']),...invoices.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||'')||String(b.no).localeCompare(String(a.no))).map(i=>[i.no||'',{d:i.date},{d:i.due},i.client||'',i.kind==='cn'?'Credit note':i.kind||'',num(i.sub)||'',num(i.cgst)||'',num(i.sgst)||'',num(i.igst)||'',num(i.total??i.amount)||''])]}],
+ receipts:()=>[{name:'Receipts',w:[12,13,24,14,10,10,14,20,30],head:1,rows:[xhead(['Receipt no','Date','Client','Amount','Currency','Rate','Paid by','Reference','Note']),...receipts.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||'')).map(r=>[r.no||'',{d:r.date},r.client||'',num(r.amount),r.cur||'INR',r.fx||'',r.mode||'',r.ref||'',r.note||''])]}],
+ staffPays:()=>[{name:'Staff payments',w:[12,13,20,14,14,20,30],head:1,rows:[xhead(['Voucher no','Date','Name','Amount','Paid by','Reference','Note']),...staffPays.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||'')).map(v=>[v.no||'',{d:v.date},v.name||'',num(v.amount),v.mode||'',v.ref||'',v.note||''])]}],
+ employees:()=>[{name:'Employees',w:[22,14,12,16,16,22,22],head:1,rows:[xhead(['Name','Salary','From month','Salary type','Pay day','PAN','Designation']),...salaries.map(s=>{const i=empInfo(s.name);return [s.name,num(s.fee)||'',s.from||'',salPerDay(s.name)?'Per day present':salDiv(s.name)?'Monthly ÷ working days × present':'Fixed monthly',i.pay==='sal'||i.pay==='month'?'Day '+(i.payd||5):'',i.pan||'',i.des||'']})]}]};
+const IETIPS={clients:[['Name','Needed. A client already in the app (same name) is skipped.'],['GSTIN, PAN','Typed as on the certificate.']],jobs:[['Date','Like 25/12/2026 (day first) or 25 Dec 2026.'],['Client','Needed.'],['Work','Shoot + edit, Shoot only or Edit only. Empty means Shoot + edit.'],['Amount','The fee for the job. Reels, staff pay and expenses are added inside the app afterwards.'],['Payment status','Unpaid, Advance paid or Paid.']],get costs(){return [['Amount','Needed.'],['Category',COSTCATS.join(', ')+'.'],['Date','Like 25/12/2026 (day first) or 25 Dec 2026.']]}};
+const IEROWS=[
+ ['all','Everything','All data, settings, logo, signature, bills, receipts and attachments in one file. Importing it merges in what is missing.',()=>$('#sexp').click(),()=>$('#simp').click(),null,()=>1],
+ ['leads','Leads','Enquiries and their contact history.',()=>$('#lexp').click(),()=>$('#limp').click(),()=>$('#lblank').click(),()=>leads.length],
+ ['clients','Clients','Profiles with contact, GST and PAN details.',0,1,1,()=>profiles.length],
+ ['jobs','Jobs','Shoots and editing: date, client, work, amount, payment status. Importing adds the jobs only; add reels and staff pay inside the app.',0,1,1,()=>shoots.length],
+ ['costs','Business expenses','Rent, equipment, software and the like.',0,1,1,()=>costs.length],
+ ['bills','Bills','Invoices with GST and totals. Export only; to move bills between Macs use Everything.',0,null,null,()=>invoices.length],
+ ['receipts','Receipts','Amounts received. Export only.',0,null,null,()=>receipts.length],
+ ['staffPays','Staff payments','Vouchers and salary slips. Export only.',0,null,null,()=>staffPays.length],
+ ['employees','Employees','Salaries and pay days. Export only.',0,null,null,()=>salaries.length]];
+function drawIe(){$('#ielist').innerHTML=IEROWS.map(([k,l,h,,imp,bl,cnt])=>`<li><span><b>${esc(l)}</b> <span class="hint">${esc(h)}${cnt()>1||k!=='all'?` · ${cnt()} now`:''}</span></span><span class="acts"><button type="button" data-iex="${k}">Export</button>${imp?`<button type="button" data-iim="${k}">Import</button>`:''}${bl?`<button type="button" data-ibl="${k}">Blank sheet</button>`:''}</span></li>`).join('')}
+$('#iex').addEventListener('click',()=>{drawIe();$('#iedlg').showModal()});
+const iePick=document.createElement('input');iePick.type='file';iePick.accept='.xlsx,.csv,.xls';iePick.hidden=true;document.body.appendChild(iePick);let iePk='';
+iePick.addEventListener('change',async()=>{const f=iePick.files[0];iePick.value='';if(!f)return;try{await ieImport(f,iePk)}catch(err){toast('Could not import: '+err.message)}});
+$('#ielist').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.iex||b.dataset.iim||b.dataset.ibl,row=IEROWS.find(r=>r[0]===k);
+ try{if(b.dataset.iex){if(row[3])return row[3]();if(!row[6]()){toast('Nothing to export yet.');return}await ieSave(`${row[1]} ${today()}.xlsx`,IEX[k]());toast(`Exported ${row[6]()} to Documents › Spreadsheets on this Mac`)}
+ else if(b.dataset.iim){if(typeof row[4]==='function')return row[4]();iePk=k;iePick.click()}
+ else if(b.dataset.ibl){if(typeof row[5]==='function')return row[5]();const D=IEDEF[k];await ieSave(`${row[1]} to import (blank).xlsx`,ieBlank(D.cols,IETIPS[k]))}}catch(err){toast('Could not '+(b.dataset.iim?'import':'export')+': '+err.message)}});
 
 /* ---------- accounts for the CA: one workbook, with copies of the documents behind it ---------- */
 function caPreset(p){const t=today(),y=+t.slice(0,4),m=+t.slice(5,7),fy=m>=4?y:y-1,last=(a,b)=>iso(new Date(a,b,0));let f,o;
@@ -3815,8 +3885,8 @@ $('#xfrm').addEventListener('submit',async e=>{e.preventDefault();
  if(await commit(ch)){$('#xdlg').close();dsel=mOf(c.date);drawDash();if(pp&&$('#pbdlg').open)drawPb();toast(pp?left?`Part payment to ${pp.vendor} saved; ₹${inr(left)} still to pay`:`Paid ${pp.vendor}; added to business expenses${pp.repeat?' and the next one is scheduled':''}`:xEdit?'Business expense updated':'Business expense added');xEdit=null}
 });
 
-const PAGES={dash:['Dashboard','Monthly income, expenses and profit'],jobs:['Jobs','Shoots, editing, deliveries and payments'],team:['Team & pay','Staff work, salaries and staff payments'],clients:['Clients','Client profiles, compliance details and default payments'],bills:['Bills','Invoices, tax invoices and reimbursement bills'],pays:['Amount received','Amounts received from clients, with receipts'],paid:['Amount paid','Staff payments, job expenses and business bills you have paid'],payables:['Bills to pay','Rent, equipment, software and other bills you owe'],quotes:['Quotations','Quotes that turn into jobs and bills'],rep:['Client reports','Work summaries to send to clients'],leads:['Leads (CRM)','Enquiries, follow-ups, contact history and where your work comes from'],set:['Settings','Business, bank, GST, employees and data folder']};
-const PD={leads:'#leadsdlg',payables:'#pbdlg',quotes:'#qdlg',clients:'#cdlg',bills:'#ldlg',pays:'#pldlg',paid:'#pidlg',rep:'#rdlg',set:'#sdlg'};
+const PAGES={iex:['Import & export','Excel sheets for each part of your records, or everything at once'],dash:['Dashboard','Monthly income, expenses and profit'],jobs:['Jobs','Shoots, editing, deliveries and payments'],team:['Team & pay','Staff work, salaries and staff payments'],clients:['Clients','Client profiles, compliance details and default payments'],bills:['Bills','Invoices, tax invoices and reimbursement bills'],pays:['Amount received','Amounts received from clients, with receipts'],paid:['Amount paid','Staff payments, job expenses and business bills you have paid'],payables:['Bills to pay','Rent, equipment, software and other bills you owe'],quotes:['Quotations','Quotes that turn into jobs and bills'],rep:['Client reports','Work summaries to send to clients'],leads:['Leads (CRM)','Enquiries, follow-ups, contact history and where your work comes from'],set:['Settings','Business, bank, GST, employees and data folder']};
+const PD={leads:'#leadsdlg',payables:'#pbdlg',quotes:'#qdlg',clients:'#cdlg',bills:'#ldlg',pays:'#pldlg',paid:'#pidlg',iex:'#iedlg',rep:'#rdlg',set:'#sdlg'};
 function showView(v){
  view=v;
  $('#vdash').hidden=v!=='dash';$('#vjobs').hidden=v!=='jobs';$('#vteam').hidden=v!=='team';

@@ -1,0 +1,2 @@
+- New Import & export page in the side menu. Export each part of your records as an Excel sheet: leads, clients, jobs, business expenses, bills, receipts, staff payments and employees. Everything exports the whole backup.
+- Import from Excel or CSV for leads, clients, jobs and business expenses. A blank sheet shows the columns to fill in. Rows already in the app are not doubled, and you confirm before anything is added.
