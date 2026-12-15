@@ -1,0 +1,9 @@
+Reminders is now its own page in the sidebar, with a count of clients that are waiting for a bill. The Due list on the Dashboard and Work pages is a single "Due soon" list again.
+Each client has one entry in Reminders. It lists everything that is not billed yet (plan months and other work), with the total and one Create bill button that opens a bill with all of it ticked. Items whose bill day is still coming up are shown greyed and are not ticked.
+Work charged per reel, per day or at a fixed amount is now reminded too, once it is delivered. Choose when it is billed in Settings › Bill days (month end by default), or for one client in their profile: on delivery, at month end, on a day of the next month, or no reminder.
+A client can now have two billing types, for example a monthly plan and some reels charged per reel. Add the second one in the client profile under "Second billing type". On each job, "Charge this job as" lets you pick which one applies.
+Work that is waiting for its bill is no longer shown as overdue or as money to collect in Due soon. It still counts in Outstanding. If you choose "No reminder" for per reel, per day or fixed work, that work is treated as before: it is money to collect from the day of the job.
+Payment reminders you send to clients (WhatsApp, email or copied) leave out work that is still waiting for its bill. In Collect payments, a client with nothing billed yet gets a Create bill button instead.
+If only the services or only the expenses of a job are billed, Reminders keeps the other part until it has its own bill.
+Monthly plan clients set to "No reminder" are still listed in Reminders as "not billed yet", so no month is forgotten, but they are not counted as late and you are not notified.
+In the bill window, changing the bill date no longer resets what you ticked.
