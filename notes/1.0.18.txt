@@ -1,0 +1,1 @@
+- Record receipt counts only months already due in the total, and fills them before advance months.
