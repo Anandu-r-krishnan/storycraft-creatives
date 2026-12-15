@@ -332,9 +332,41 @@ final class Updater {
 
 // MARK: - window, menus, dialogs
 
-final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNavigationDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKUIDelegate, WKNavigationDelegate {
     var window: NSWindow!
     var web: WKWebView!
+    var leaving = false   // the user has already agreed to close
+
+    // MARK: unsaved changes: ask before anything that would throw away a half-filled form
+    func pageHasChanges(_ done: @escaping (Bool) -> Void) {
+        var answered = false
+        func reply(_ v: Bool) { if !answered { answered = true; done(v) } }
+        web.evaluateJavaScript("typeof window.unsavedChanges === 'function' && window.unsavedChanges()") { r, _ in reply((r as? Bool) ?? false) }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3) { reply(false) }   // a stuck page must not block quitting
+    }
+    func discardOK(_ verb: String) -> Bool {
+        let a = NSAlert(); a.messageText = "You have unsaved changes"; a.informativeText = "\(verb) without saving them?"
+        a.addButton(withTitle: "Keep Editing"); a.addButton(withTitle: verb)
+        return a.runModal() == .alertSecondButtonReturn
+    }
+    func unlessUnsaved(_ verb: String, _ go: @escaping () -> Void) {
+        pageHasChanges { dirty in if !dirty || self.discardOK(verb) { go() } }
+    }
+    func applicationShouldTerminate(_ s: NSApplication) -> NSApplication.TerminateReply {
+        if leaving { return .terminateNow }
+        if window.attachedSheet != nil { window.makeKeyAndOrderFront(nil); return .terminateCancel }   // a question is already open
+        pageHasChanges { dirty in
+            let ok = !dirty || self.discardOK("Quit")
+            if ok { self.leaving = true }
+            NSApp.reply(toApplicationShouldTerminate: ok)
+        }
+        return .terminateLater
+    }
+    func windowShouldClose(_ w: NSWindow) -> Bool {
+        if leaving { return true }
+        unlessUnsaved("Close") { self.leaving = true; w.close() }
+        return false
+    }
 
     func applicationDidFinishLaunching(_ n: Notification) {
         buildMenu()
@@ -349,6 +381,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
         window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1280, height: 840),
                           styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
         window.title = "StoryCraft Creatives"; window.contentView = web
+        window.delegate = self; window.isReleasedWhenClosed = false
         window.center(); window.setFrameAutosaveName("main"); window.makeKeyAndOrderFront(nil)
         web.load(URLRequest(url: URL(string: "storycraft://app/index.html")!))
         NSApp.activate(ignoringOtherApps: true)
@@ -370,8 +403,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
         let now = Date().timeIntervalSince1970
         if !force && last > 0 && now - last < hours * 3600 && last <= now { return }
         if window.attachedSheet != nil || NSApp.modalWindow != nil { return }   // don't interrupt a dialog
-        d.set(now, forKey: "SCLastCheck")
-        Updater.shared.check(userAsked: false)
+        // an update reloads the screen, so it waits while a form has unsaved changes
+        pageHasChanges { dirty in if !dirty { d.set(now, forKey: "SCLastCheck"); Updater.shared.check(userAsked: false) } }
     }
     func applicationShouldTerminateAfterLastWindowClosed(_ s: NSApplication) -> Bool { true }
 
@@ -408,10 +441,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
     @objc func about() {
         _ = Updater.shared.alert("StoryCraft Creatives", "App version \(activeVersion()) (installed with \(BUNDLED_VERSION), shell \(SHELL_VERSION)).\nYour data stays in Google Drive and in ~/Library/Application Support/StoryCraft Creatives.")
     }
-    @objc func checkUpdates() { Updater.shared.check(userAsked: true) }
-    @objc func rollBack() { Updater.shared.rollBack() }
+    @objc func checkUpdates() { unlessUnsaved("Continue") { Updater.shared.check(userAsked: true) } }
+    @objc func rollBack() { unlessUnsaved("Continue") { Updater.shared.rollBack() } }
     @objc func showBackups() { try? fm.createDirectory(atPath: updateBackups, withIntermediateDirectories: true); NSWorkspace.shared.open(URL(fileURLWithPath: updateBackups)) }
-    @objc func reload() { web.reload() }
+    @objc func reload() { unlessUnsaved("Reload") { self.web.reload() } }
 
     // open links to websites in the browser
     func webView(_ w: WKWebView, decidePolicyFor a: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {

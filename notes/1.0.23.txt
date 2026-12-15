@@ -1,0 +1,1 @@
+- Quitting, closing the window or reloading now asks first if a form has unsaved changes. This part needs the new download: install the DMG over the app.

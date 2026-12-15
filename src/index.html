@@ -1847,6 +1847,8 @@ for(const id of ['dlg','sdlg','leaddlg','kdlg','tdlg','pdlg','bdlg','rcdlg','spd
  d.addEventListener('click',e=>{if(e.target.closest('button:not(.close),.attach'))s.touched=true},true);
  d.addEventListener('cancel',e=>{if(e.target===d&&dirty(d)&&!confirm(ASK))e.preventDefault()});
 }
+/* the Mac app asks this before quitting, closing the window or reloading */
+window.unsavedChanges=()=>[...formState.keys()].some(d=>d.open&&dirty(d));
 document.addEventListener('click',e=>{
  const b=e.target.closest?.('dialog .close, #ecan, .nav button');if(!b)return;
  const d=b.matches('.nav button')?($('#sdlg').open?$('#sdlg'):null):b.closest('dialog');
