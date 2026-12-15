@@ -66,6 +66,10 @@ textarea{resize:vertical}
 #notice .nh{display:flex;justify-content:space-between;align-items:center;gap:10px}
 #notice ul{margin:6px 0 0;padding-left:20px;font-size:14px}
 #list{display:grid;gap:12px}
+.jsum{cursor:pointer}
+.brief{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;margin-top:8px;font-size:13px;color:var(--mute)}
+.brief .late,.brief .owe{color:var(--bad)}.brief .soon{color:var(--warn)}
+.brief .jtog{margin-left:auto}
 .shoot{background:var(--surf);border:1px solid var(--line);border-radius:12px;padding:16px 18px;display:grid;grid-template-columns:64px minmax(0,1fr);gap:16px;box-shadow:var(--shadow)}
 @media(max-width:560px){.shoot{grid-template-columns:minmax(0,1fr)}.date{display:flex;gap:8px;align-items:baseline;width:auto!important}}
 .date{width:64px;height:64px;border-radius:10px;background:var(--soft);display:grid;place-content:center;text-align:center}
@@ -1455,7 +1459,7 @@ function drawCal(){const e=$('#cal');e.hidden=!calOn;if(!calOn)return;if(!calM)c
  e.innerHTML=`<div class="ch"><div class="mnav"><button type="button" data-cm="-1" aria-label="Previous month">‹</button><h2>${esc(mLabel(calM))}</h2><button type="button" data-cm="1" aria-label="Next month">›</button></div><span class="hint">● shoot · ✂ edit job · Due = delivery · Invoice = monthly plan bill · Pay = bill to pay · Follow up = lead or client · + adds a job on that day</span></div><div class="cal">${['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(d=>`<div class="dh">${d}</div>`).join('')}${cells}</div>`}
 $('#calt').addEventListener('click',()=>{calOn=!calOn;$('#calt').setAttribute('aria-pressed',calOn);drawCal()});
 $('#cal').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.cm){let[y,m]=calM.split('-').map(Number);m+=+b.dataset.cm;if(m<1){m=12;y--}if(m>12){m=1;y++}calM=y+'-'+pad(m);drawCal();return}if(b.dataset.nd){openForm(null);$('#fdate').value=b.dataset.nd;$('#fdate').dispatchEvent(new Event('change'));return}if(b.dataset.bm||b.dataset.pbp||b.dataset.dl||b.dataset.tl)return dueClick(e);if(b.dataset.dj)openJob(b.dataset.dj)});
-function openJob(id){owedOpen=false;setFilter('all');$('#q').value='';$('#who').value='';showView('jobs');render();const el=document.querySelector(`.shoot[data-id="${CSS.escape(id)}"]`);if(el){el.scrollIntoView({block:'center'});el.style.outline='2px solid var(--brand)';setTimeout(()=>el.style.outline='',2500)}}
+function openJob(id){openJobs.add(id);owedOpen=false;setFilter('all');$('#q').value='';$('#who').value='';showView('jobs');render();const el=document.querySelector(`.shoot[data-id="${CSS.escape(id)}"]`);if(el){el.scrollIntoView({block:'center'});el.style.outline='2px solid var(--brand)';setTimeout(()=>el.style.outline='',2500)}}
 function showClientJobs(c){owedOpen=false;setFilter('all');$('#q').value=c;showView('jobs');render()}
 async function dueClick(e){
  const b=e.target.closest('button');if(!b)return;
@@ -1540,7 +1544,9 @@ function render(){
  w.value=['','Me',...ns].includes(cur)?cur:'';
  $('#clients').innerHTML=clients().map(n=>`<option value="${esc(n)}">`).join('');fcFill();
  const q=$('#q').value.trim().toLowerCase();
- let list=shoots.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+ /* the job added last comes first */
+ const added=s=>+s.created||Date.parse(s.date)||0;
+ let list=shoots.slice().sort((a,b)=>added(b)-added(a)||(b.date||'').localeCompare(a.date||''));
  if(w.value)list=list.filter(s=>shotOf(s)===w.value||editOf(s)===w.value);
  if(filter==='pending')list=list.filter(s=>(s.reels||[]).some(r=>!r.delivered));
  if(filter==='unpaid')list=list.filter(jobDue);
@@ -1565,20 +1571,27 @@ function render(){
   const ph=receipts.filter(r=>(r.allocs||[]).some(a=>a.j===s.id)).map(r=>({d:r.date,a:r2((r.allocs||[]).filter(a=>a.j===s.id).reduce((x,a)=>x+num(a.amt),0)),t:`${r.mode}${r.ref?' '+r.ref:''} · ${r.no}`})).sort((a,b)=>a.d.localeCompare(b.d));
   const early=r2(num(s.got)-ph.reduce((x,p)=>x+p.a,0));if(early>0.009)ph.unshift({d:s.paidOn||'',a:early,t:'recorded on the job'});
   const owe=staffOwed(s)?(staffShot(s)&&feeOwed(s,'shoot')?shotOf(s):editOf(s)):'';
-  return `<article class="shoot" data-id="${esc(s.id)}">
+  /* the one-line summary a closed card shows */
+  const open=openJobs.has(s.id),cur=curOf(s.client),due=facts.find(f=>f[0]==='Delivery'),bal=r2(tot-num(s.got));
+  const brief=[`<span>${d} of ${r.length} ${esc(itemWord(r))} delivered</span>`,due&&`<span class="${due[2]||''}">${esc(due[1])}</span>`,!isMonthly(s)&&tot?`<span class="${bal>0.009?'owe':''}">${bal>0.009?'Balance '+esc(payMoney(bal,cur)):esc(payMoney(tot,cur))+' received'}</span>`:''].filter(Boolean).join('');
+  return `<article class="shoot${open?' open':''}" data-id="${esc(s.id)}">
    <div class="date"><b>${dt?dt.getDate():'?'}</b><span>${dt?esc(dt.toLocaleDateString(undefined,{month:'short',year:'numeric'})):''}</span></div>
    <div>
-    <div class="hd"><div><h2>${esc(s.client)}${s.project?`<span class="proj"> – ${esc(s.project)}</span>`:''}</h2><p class="meta">${esc(workLabel(s))} · ${esc(fmt(s.date))}${s.location?' · '+esc(s.location):''}</p></div>
+    <div class="jsum"><div class="hd"><div><h2>${esc(s.client)}${s.project?`<span class="proj"> – ${esc(s.project)}</span>`:''}</h2><p class="meta">${esc(workLabel(s))} · ${esc(fmt(s.date))}${s.location?' · '+esc(s.location):''}</p></div>
      <div class="tags">${curOf(s.client)!=='INR'?`<span class="pay">${curOf(s.client)}</span>`:''}${isMonthly(s)?'<span class="pay mon">Monthly plan</span>':`<span class="pay ${payCls[p]||'unpaid'}">${esc(p)}</span>`}${bills.map(b=>`<span class="pay bill">${b.kind==='reimb'?'Reimb. ':'Billed '}${esc(b.no)}</span>`).join('')}</div></div>
+     <div class="brief">${brief}<button type="button" class="sm ghost jtog" aria-expanded="${open}">${open?'Hide details ▴':'View details ▾'}</button></div></div>
+    ${open?`
     <dl class="facts">${facts.map(([k,v,o])=>`<div><dt>${k}</dt><dd${o?` class="${o==='late'||o==='soon'?o:'owe'}"`:''}>${esc(v)}</dd></div>`).join('')}</dl>
     ${ph.length?`<div class="phist"><b>Amount received</b>${ph.map((x,i)=>`<span>${i+1}. ${esc(x.d?fmt(x.d):'Earlier')} · ₹${esc(inr(x.a))} · ${esc(x.t)}</span>`).join('')}</div>`:''}
     <div class="progrow"><div class="prog"><i style="width:${r.length?Math.round(d/r.length*100):0}%"></i></div><span class="pl">${d} of ${r.length} ${itemWord(r)} delivered${oneKind(r)?'':` (${itemSum(r)})`}</span></div>
     ${r.length?`<ul class="reels">${r.map(x=>`<li><span class="rn">${esc(x.name)}${x.paid?'<span class="rp">paid</span>':num(x.paidAmt)?`<span class="rp part">part paid ${esc(x.paidAmt)}</span>`:''}</span>${!x.delivered&&x.due?`<span class="${x.due<today()?'owe':'hint'}">due ${esc(fmt(x.due))}</span>`:''}${x.delivered?`<span class="done">Delivered ${esc(fmt(x.delivered))}</span>`:iStage(x)==='completed'?`<span><span class="edit cmp">Completed</span> <button data-a="deliver" data-r="${esc(x.id)}">Delivered today</button></span>`:x.stage==='editing'?`<span><span class="edit">Editing</span> <button data-a="completed" data-r="${esc(x.id)}">Completed</button> <button data-a="deliver" data-r="${esc(x.id)}">Delivered today</button></span>`:`<span><span class="pend">${isShootOnly(s)?'Pending':'To edit'}</span> ${isShootOnly(s)?'':`<button data-a="editing" data-r="${esc(x.id)}">Start editing</button> `}<button data-a="deliver" data-r="${esc(x.id)}">Delivered today</button></span>`}${revHtml(x,s)}</li>`).join('')}</ul>`:''}
     ${s.notes?`<p class="notes">${esc(s.notes)}</p>`:''}
-    <div class="sa"><button data-a="edit">Edit</button><button data-a="dup">Duplicate</button>${jobDue(s)?'<button data-a="receipt">Record receipt</button>':''}${owe?`<button data-a="staffpay" data-n="${esc(owe)}">Pay ${esc(owe)}</button>`:''}<button data-a="del" class="danger">${armed===s.id?'Tap again to delete':'Delete'}</button></div>
+    <div class="sa"><button data-a="edit">Edit</button><button data-a="dup">Duplicate</button>${jobDue(s)?'<button data-a="receipt">Record receipt</button>':''}${owe?`<button data-a="staffpay" data-n="${esc(owe)}">Pay ${esc(owe)}</button>`:''}<button data-a="del" class="danger">${armed===s.id?'Tap again to delete':'Delete'}</button></div>`:''}
    </div></article>`}).join('');
 }
 
+/* ids of the job cards that are open on the Jobs page */
+var openJobs=new Set();
 /* ---------- reel revisions ---------- */
 function revHtml(x,s){if(s?!revOnFor(s.client):!B().revOn)return '';const rv=x.revs||[],pend=rv.filter(r=>!r.done).length;if(!rv.length&&!x.delivered)return '';return `<span class="revs">${rv.length?`<button type="button" class="rb" data-a="revs" data-r="${esc(x.id)}">Rev ${rv.length}${pend?' · pending':''}</button>`:''}${x.delivered&&!pend?`<button type="button" class="sm ghost" data-a="revs" data-r="${esc(x.id)}">+ Revision</button>`:''}</span>`}
 let rvJob=null,rvReel=null;
@@ -3463,14 +3476,27 @@ $('#spfrm').addEventListener('submit',async e=>{
 let spArmed=null;
 function drawStaffPays(){
  const e=$('#spays'),l=staffPays.slice().sort((a,b)=>(b.date+b.no).localeCompare(a.date+a.no)).slice(0,30);
- e.innerHTML=`<div class="ch"><h2>Staff payments</h2><button type="button" class="primary" id="spnew">Pay staff</button></div>`+(l.length?`<div class="scroll"><table class="stack"><thead><tr><th>Voucher</th><th>Date</th><th>Paid to</th><th>For</th><th class="n">Amount</th><th></th></tr></thead><tbody>${l.map(v=>`<tr><td>${esc(v.no)}</td><td>${esc(fmt(v.date))}</td><td>${esc(v.name)}</td><td>${esc(v.items.map(x=>x.label.split(' · ')[0]).join(', ')||v.adjNote||'Adjustment')}</td><td class="n">${esc(inr(v.amount))}</td><td class="ta"><button type="button" class="sm" data-vv="${esc(v.id)}">View</button>${v.file?`<button type="button" class="sm" data-vo="${esc(v.id)}">${v.doc==='slip'?'Salary slip':'Voucher'}</button>`:''}<button type="button" class="sm" data-ve="${esc(v.id)}">Edit</button><button type="button" class="sm ghost" data-vd="${esc(v.id)}">${spArmed===v.id?'Tap again':'Undo'}</button></td></tr>`).join('')}</tbody></table></div>`:'<p class="hint">No staff payments yet.</p>');
+ e.innerHTML=`<div class="ch"><h2>Staff payments</h2><button type="button" class="primary" id="spnew">Pay staff</button></div>`+(l.length?`<div class="scroll"><table class="stack"><thead><tr><th>Voucher</th><th>Date</th><th>Paid to</th><th>For</th><th class="n">Amount</th><th></th></tr></thead><tbody>${l.map(v=>`<tr><td>${esc(v.no)}</td><td>${esc(fmt(v.date))}</td><td>${esc(v.name)}</td><td>${esc(v.items.map(x=>x.label.split(' · ')[0]).join(', ')||v.adjNote||'Adjustment')}</td><td class="n">${esc(inr(v.amount))}</td><td class="ta"><button type="button" class="sm" data-vk="voucher" data-id="${esc(v.id)}">Voucher</button><button type="button" class="sm" data-vk="slip" data-id="${esc(v.id)}">Salary slip</button><button type="button" class="sm" data-ve="${esc(v.id)}">Edit</button><button type="button" class="sm ghost" data-vd="${esc(v.id)}">${spArmed===v.id?'Tap again':'Undo'}</button></td></tr>`).join('')}</tbody></table></div>`:'<p class="hint">No staff payments yet.</p>');
+}
+/* a voucher or a salary slip for any past staff payment, whichever was made at the time */
+async function printPay(v,kind){
+ if(v.file&&(v.doc||'voucher')===kind){const p=await docPath('staff-payments',v.file);if(p){await desk.shell.openPath(p);toast('Opened in Preview. Press ⌘P to print.');return}}
+ const slip=kind==='slip',x={...v,doc:slip?'slip':undefined,...(slip?{emp:v.emp||empInfo(v.name)}:{})};
+ /* a slip doesn't list salary for months after its own as still to be paid */
+ if(slip&&v.doc!=='slip')x.owed=r2(staffDue(v.name).filter(d=>!(d.k==='sal'&&d.id.split('|')[1]>spMonths(v).at(-1))).reduce((a,d)=>a+d.amt,0));
+ const what=slip?'salary slip':'payment voucher';
+ await libs();const sg=await askSig(what+' '+v.no);if(sg===false)return;pdfSig=sg||null;
+ let pdf;try{pdf=staffPdf(x,await logoData())}finally{pdfSig=null}
+ const name=((slip?'Salary slip '+spMonths(v).join(' ')+' ':'')+v.no+' '+v.name).replace(/[^\w\- ]+/g,'').replace(/\s+/g,'-')+'.pdf';
+ await showPreview(pdf,`${v.no} · ${v.name} · ${what}`,async()=>{try{const path=await saveLocal('staff-payments',name,pdf.output('datauristring').split(',')[1]);
+   if(!v.file)await commit({spay:{patch:{id:v.id,file:name,...(slip?{doc:'slip',emp:x.emp,owed:x.owed}:{}),...(sg?{signed:true}:{})}}});
+   await desk.shell.openPath(path);toast('Saved in staff-payments')}catch(err){toast('Could not save: '+err.message)}},'Print from Preview with ⌘P, or save a copy with your other payment documents.');
 }
 $('#spays').addEventListener('click',async e=>{
  if(e.target.closest('#spnew'))return openStaffPay();
- const b=e.target.closest('button[data-vo],button[data-vd],button[data-vv],button[data-ve]');if(!b)return;const v=staffPays.find(x=>x.id===(b.dataset.vo||b.dataset.vd||b.dataset.vv||b.dataset.ve));if(!v)return;
+ const b=e.target.closest('button[data-vk],button[data-vd],button[data-ve]');if(!b)return;const v=staffPays.find(x=>x.id===(b.dataset.id||b.dataset.vd||b.dataset.ve));if(!v)return;
  if(b.dataset.ve)return openStaffPay(v.name,v);
- if(b.dataset.vv){await libs();return showPreview(staffPdf(v,await logoData()),`${v.no} · ${v.name}`,null,'Recreated from the details saved in Google Drive.')}
- if(b.dataset.vo){const pth=await docPath('staff-payments',v.file);if(pth)desk.shell.openPath(pth);else{await libs();showPreview(staffPdf(v,await logoData()),v.no,null,'Recreated: the PDF is on the other Mac.')}return}
+ if(b.dataset.vk){try{await printPay(v,b.dataset.vk)}catch(err){toast('Could not make the PDF: '+err.message)}return}
  if(spArmed!==v.id){spArmed=v.id;drawStaffPays();setTimeout(()=>{if(spArmed===v.id){spArmed=null;drawStaffPays()}},4000);return}
  spArmed=null;const ap=staffApply(v,-1);
  if(await commit({jobs:ap.jobs,monthsSet:ap.months,spay:{del:v.id}}))toast('Staff payment undone');
@@ -3605,6 +3631,8 @@ $('#q').addEventListener('input',render);
 $('#who').addEventListener('change',render);
 document.querySelectorAll('.fil button').forEach(b=>b.addEventListener('click',()=>{owedOpen=false;setFilter(b.dataset.f);render()}));
 $('#list').addEventListener('click',async e=>{
+ const sum=e.target.closest('.jsum');
+ if(sum){const id=sum.closest('.shoot').dataset.id;if(!openJobs.delete(id))openJobs.add(id);render();document.querySelector(`.shoot[data-id="${CSS.escape(id)}"] .jtog`)?.focus({preventScroll:true});return}
  const b=e.target.closest('button[data-a]');if(!b)return;
  const s=shoots.find(x=>x.id===b.closest('.shoot').dataset.id);if(!s)return;
  const a=b.dataset.a;

@@ -1,0 +1,3 @@
+- Jobs page: each job shows a short summary. Click it to see everything.
+- The job you added last is listed first.
+- Staff payments: every past payment has Voucher and Salary slip buttons, whichever was made at the time.
