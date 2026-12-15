@@ -1,0 +1,2 @@
+Staff payments can have several bonuses and deductions (Add a line: festival bonus, travel allowance, advance taken back…), each printed on the payment slip.
+Leads keep a stage history: every move (New enquiry, Contacted, Quoted, Won or Lost) is saved with its date and who moved it, shown on the lead, on the client page of a won lead, and as days in stage on the board.
