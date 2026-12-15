@@ -1,0 +1,5 @@
+- Item stages are now To edit, Editing, Completed and Delivered. Setting a delivered date marks the item Delivered.
+- Monthly plans can be billed in advance, during the month, at month end or after it. Choose it for everyone in Settings, or for one client in their profile. Bills can be made for months ahead.
+- Leads: import from Excel or CSV, export to Excel, and a blank sheet to fill in. Repeated leads are found and skipped or updated.
+- Accounts for CA (on the Dashboard): one file with sales, credit notes, receipts, TDS, expenses, staff payments, balances and a day book, with copies of the documents for audit.
+- Settings is split into short sections with a menu.

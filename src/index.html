@@ -117,6 +117,13 @@ textarea{resize:vertical}
 .scroll{overflow-x:auto}
 dialog{border:1px solid var(--line);border-radius:14px;padding:0;width:min(640px,96vw);background:var(--surf);color:var(--ink);box-shadow:0 20px 50px rgba(0,0,0,.25)}
 dialog.wide{width:min(840px,96vw)}
+fieldset[hidden]{display:none}
+.sets{display:grid;grid-template-columns:210px minmax(0,1fr);gap:22px;align-items:start}
+#snav{display:grid;gap:10px}#snav div{display:grid;gap:2px}#snav b{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);padding:0 10px 4px}
+#snav button{border:0;background:none;text-align:left;justify-content:flex-start;min-height:30px;padding:4px 10px;font-size:13.5px;transition:none;border-radius:8px;color:var(--ink);font-weight:500}
+#snav button:hover{background:var(--soft)}#snav button[aria-current=page]{background:color-mix(in srgb,var(--brand-ink) 16%,transparent);color:var(--brand-ink);font-weight:650}
+.edit.cmp{color:var(--teal)}
+@media(max-width:760px){.sets{grid-template-columns:minmax(0,1fr)}#snav div{display:flex;flex-wrap:wrap;align-items:center}#snav b{width:100%}}
 dialog::backdrop{background:rgba(15,17,20,.45);backdrop-filter:blur(2px)}
 form,.pad{padding:22px 24px;display:grid;gap:14px}
 form h3,.pad h3{margin:0;font-size:20px;font-weight:700}
@@ -405,7 +412,7 @@ legend{color:var(--brand-ink);text-transform:uppercase;font-size:11px;letter-spa
  <div id="setup" hidden></div>
  <div id="notice" hidden></div>
  <div id="vdash">
-  <div class="dbar"><div class="mnav"><button type="button" id="dprev" aria-label="Previous month">‹</button><input type="month" id="dmon" aria-label="Month"><button type="button" id="dnext" aria-label="Next month">›</button></div><span class="acts"><button type="button" id="dcal">Calendar</button><button type="button" id="dpb">Bills to pay</button><button type="button" class="primary" id="dadd">+ Business expense</button></span></div>
+  <div class="dbar"><div class="mnav"><button type="button" id="dprev" aria-label="Previous month">‹</button><input type="month" id="dmon" aria-label="Month"><button type="button" id="dnext" aria-label="Next month">›</button></div><span class="acts"><button type="button" id="dcal">Calendar</button><button type="button" id="dpb">Bills to pay</button><button type="button" id="dca">Accounts for CA</button><button type="button" class="primary" id="dadd">+ Business expense</button></span></div>
   <section class="card team due" id="ddue" hidden></section>
   <div class="stats" id="dkpi"></div>
   <section class="card"><div class="ch"><h2>Income and expenses, last 12 months</h2><div class="lg"><span class="li">Income received</span><span class="lo">Expenses</span></div></div><div class="chart" id="dchart"></div></section>
@@ -444,6 +451,7 @@ legend{color:var(--brand-ink);text-transform:uppercase;font-size:11px;letter-spa
  </div>
 </main>
 </div>
+<input id="limpf" type="file" accept=".xlsx,.csv,.xls,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
 <input id="file" type="file" accept=".json,.zip,application/json,application/zip" hidden>
 <datalist id="clients"></datalist><datalist id="footl"></datalist>
 
@@ -522,7 +530,7 @@ legend{color:var(--brand-ink);text-transform:uppercase;font-size:11px;letter-spa
    <div class="bulkh"><label>Select<select id="bsel"></select></label><b id="bcount" aria-live="polite"></b></div>
    <div class="bulkf" id="bulkf">
     <label>Type<select id="bk"></select></label>
-    <label>Stage<select id="bst"><option value="">No change</option><option value="todo">To edit</option><option value="editing">Editing</option></select></label>
+    <label>Stage<select id="bst"><option value="">No change</option><option value="todo">To edit</option><option value="editing">Editing</option><option value="completed">Completed</option><option value="delivered">Delivered</option></select></label>
     <label>Due date<input id="itdue" type="date"></label>
     <label>Delivered on<input id="itdel" type="date"></label>
     <div class="bulkb"><button type="button" id="bapply" class="primary">Apply to selected</button><button type="button" id="bclr">Clear their dates</button><button type="button" id="brm" class="danger">Remove selected</button></div>
@@ -548,70 +556,91 @@ legend{color:var(--brand-ink);text-transform:uppercase;font-size:11px;letter-spa
 <dialog id="sdlg">
  <form id="sfrm">
   <h3>Settings</h3>
-  <div class="row"><label>Business name (shown on PDF reports)<input id="sbiz"></label><label>Your name on this Mac<input id="sme" placeholder="e.g. Ajai"></label></div>
-  <p class="hint">Your name is shown to the other Mac when you change a job.</p>
-  <fieldset><legend>Business details (for bills)</legend>
-   <div class="row"><label>Legal name on bills<input id="s_legal" placeholder="e.g. Storycraft – Creative Agency"></label><label>Phone<input id="s_phone"></label></div>
+  <div class="sets"><nav id="snav" aria-label="Settings sections"></nav><div class="spans">
+  <fieldset data-sp="biz"><legend>Business details</legend>
+<div class="row"><label>Business name (shown on PDF reports)<input id="sbiz"></label><label>Your name on this Mac<input id="sme" placeholder="e.g. Ajai"></label></div><p class="hint">Your name is shown to the other Mac when you change a job.</p>   <div class="row"><label>Legal name on bills<input id="s_legal" placeholder="e.g. Storycraft – Creative Agency"></label><label>Phone<input id="s_phone"></label></div>
    <label>Address<textarea id="s_address" rows="2"></textarea></label>
    <div class="row3"><label>State<input id="s_state" placeholder="e.g. Kerala"></label><label>Email<input id="s_email"></label><label>PAN<input id="s_pan" maxlength="10"></label></div>
-   <div class="hd"><span id="slogo"></span><button type="button" id="slogob">Choose logo</button></div>
+  </fieldset>
+  <fieldset data-sp="brand"><legend>Logo and signature</legend>
+<div class="hd"><span id="slogo"></span><button type="button" id="slogob">Choose logo</button></div>
    <div class="hd"><span id="ssig" class="hint">No signature yet</span><span class="acts"><button type="button" id="ssigb">Add signature</button><button type="button" id="ssigx" class="hide">Remove</button></span></div>
    <p class="hint">A PNG of your signature (transparent background works best) is placed at “Authorised signatory” on bills and receipts. It’s stored encrypted with a password, which you type each time a bill or receipt is made.</p>
    <input id="ssigf" type="file" accept="image/png,image/jpeg" hidden>
    <input id="slogof" type="file" accept="image/png,image/jpeg" hidden>
   </fieldset>
-  <fieldset><legend>Bank and payment terms</legend>
+  <fieldset data-sp="bank"><legend>Bank and UPI</legend>
    <div class="row"><label>Account name<input id="s_bankName"></label><label>Account number<input id="s_accNo"></label></div>
    <div class="row3"><label>Bank<input id="s_bank"></label><label>IFSC<input id="s_ifsc"></label><label>UPI ID<input id="s_upi"></label></div>
    <div class="row"><label>SWIFT / BIC code (for clients abroad)<input id="s_swift" placeholder="e.g. DBSSINBB"></label><label>LUT ARN (export of services without GST)<input id="s_lut" placeholder="Only if GST registered"></label></div>
-   <label>Payment terms (one per line)<textarea id="s_terms" rows="3"></textarea></label>
-   <div class="row3"><label>Bill number prefix<input id="s_prefix"></label><label>First bill number<input id="s_start" type="number" min="1"></label><label>Header colour<input id="s_color" type="color"></label></div>
-    <label class="chk"><input type="checkbox" id="s_fyNum"> Number bills by financial year, e.g. SC/26-27/001 (restarts every April)</label>
-    <label class="chk"><input type="checkbox" id="s_upiQr"> Print a UPI QR code for the amount due on bills (needs your UPI ID)</label>
-    <div class="row3"><label>TDS rate clients usually deduct (%)<input id="s_tdsRate" inputmode="decimal"></label><label>Quotation prefix<input id="s_quotePrefix"></label><label>Quotes valid for (days)<input id="s_quoteValid" type="number" min="1"></label></div>
-    <label>Usual advance on quotations (%)<input id="s_quoteAdv" type="number" min="0" max="100"></label>
+<label class="chk"><input type="checkbox" id="s_upiQr"> Print a UPI QR code for the amount due on bills (needs your UPI ID)</label>
   </fieldset>
-  <fieldset><legend>GST</legend>
+  <fieldset data-sp="bills"><legend>Bill numbers and terms</legend>
+<div class="row3"><label>Bill number prefix<input id="s_prefix"></label><label>First bill number<input id="s_start" type="number" min="1"></label><label>Header colour<input id="s_color" type="color"></label></div><label class="chk"><input type="checkbox" id="s_fyNum"> Number bills by financial year, e.g. SC/26-27/001 (restarts every April)</label><label>Payment terms (one per line)<textarea id="s_terms" rows="3"></textarea></label>
+  </fieldset>
+  <fieldset data-sp="quotes"><legend>Quotations</legend>
+<div class="row3"><label>Quotation prefix<input id="s_quotePrefix"></label><label>Quotes valid for (days)<input id="s_quoteValid" type="number" min="1"></label><label>Usual advance (%)<input id="s_quoteAdv" type="number" min="0" max="100"></label></div>
+  </fieldset>
+  <fieldset data-sp="tax"><legend>GST and TDS</legend>
    <label class="chk"><input type="checkbox" id="s_gstReg"> I'm registered for GST (new bills default to Tax invoice)</label>
    <div class="row3"><label>Your GSTIN<input id="s_gstin" maxlength="15"></label><label>GST rate %<input id="s_gstRate" inputmode="decimal"></label><label>SAC code<input id="s_sac"></label></div>
    <p class="hint">Tax invoices use CGST + SGST when you and the client are in the same state, and IGST when not. SAC 998383 covers photography and videography; check it with your accountant.</p>
+  
+<label>TDS rate clients usually deduct (%)<input id="s_tdsRate" inputmode="decimal"></label>
   </fieldset>
-  <fieldset><legend>Deadlines and income</legend>
-    <div class="row3"><label>Delivery due (days after shoot)<input id="s_dueDays" type="number" min="0"></label><label>“Due soon” looks ahead (days)<input id="s_soonDays" type="number" min="1"></label><label>Monthly plan income counts in<select id="s_planIncome"><option value="plan">The plan month</option><option value="received">The month it’s received</option></select></label></div>
-   </fieldset>
-   <fieldset><legend>Reels and revisions</legend>
+  <fieldset data-sp="plans"><legend>Monthly plans</legend>
+<div class="row"><label>When the monthly bill is made<select id="s_planBill"><option value="none">No reminder</option><option value="start">In advance, on the 1st of the month</option><option value="end">At month end, on the last day</option></select></label><label>Monthly plan income counts in<select id="s_planIncome"><option value="plan">The plan month</option><option value="received">The month it’s received</option></select></label></div><p class="hint">The app reminds you on that day, in Due soon and on the calendar. You can choose a different day for any client in their profile.</p>
+  </fieldset>
+  <fieldset data-sp="due"><legend>Deadlines</legend>
+<div class="row"><label>Delivery due (days after shoot)<input id="s_dueDays" type="number" min="0"></label><label>“Due soon” looks ahead (days)<input id="s_soonDays" type="number" min="1"></label></div>
+  </fieldset>
+  <fieldset data-sp="items"><legend>Items in a new job</legend>
+<label>Item types in jobs (one per line)<textarea id="s_itemTypes" rows="6" placeholder="Reel&#10;Carousel&#10;Story"></textarea></label><div><b style="font-size:13px">A new job starts with</b><input type="hidden" id="s_newItems"><div id="defs" style="display:grid;gap:8px;margin-top:8px"></div>
+    <p class="hint" style="margin:6px 0">Leave the list empty to start with no items. You can always change them in the job.</p><button type="button" class="sm" id="defadd">+ Add a line</button></div>
+  </fieldset>
+  <fieldset data-sp="revs"><legend>Revisions</legend>
     <label class="chk"><input type="checkbox" id="s_revOn"> Track revisions on each reel</label>
     <label>Free revisions per reel (later ones are marked chargeable)<input id="s_revFree" type="number" min="0"></label>
     <label class="chk"><input type="checkbox" id="s_revInBills"> Show revisions on detailed bills (e.g. “Reel 1, 3 revisions, 1 chargeable”)</label>
     <label class="chk"><input type="checkbox" id="s_revInReport"> Include a revision summary in client reports</label>
-   </fieldset>
-   <fieldset><legend>Your lists</legend>
-    <p class="hint">One item per line. These fill the drop-down lists across the app.</p>
-    <div class="row3"><label>Reimbursable expense types<textarea id="s_expTypes" rows="5"></textarea></label><label>Business expense categories<textarea id="s_costCats" rows="5"></textarea></label><label>Payment modes<textarea id="s_payModes" rows="5"></textarea></label></div>
-    <div class="row"><label>Lead sources (one per line)<textarea id="s_leadSources" rows="5"></textarea></label><label>Item types in jobs (one per line)<textarea id="s_itemTypes" rows="5" placeholder="Reel&#10;Carousel&#10;Story"></textarea></label></div>
-    <div><b style="font-size:13px">A new job starts with</b><input type="hidden" id="s_newItems"><div id="defs" style="display:grid;gap:8px;margin-top:8px"></div>
-    <p class="hint" style="margin:6px 0">Leave the list empty to start with no items. You can always change them in the job.</p><button type="button" class="sm" id="defadd">+ Add a line</button></div>
-   </fieldset>
-   <fieldset><legend>App lock (this Mac)</legend>
+   
+  </fieldset>
+  <fieldset data-sp="lexps"><legend>Expense lists</legend>
+<p class="hint">One item per line. These fill the drop-down lists across the app.</p><div class="row"><label>Reimbursable expense types<textarea id="s_expTypes" rows="8"></textarea></label><label>Business expense categories<textarea id="s_costCats" rows="8"></textarea></label></div>
+  </fieldset>
+  <fieldset data-sp="lpay"><legend>Payment modes</legend>
+<p class="hint">One item per line. These fill the drop-down lists across the app.</p><label>Payment modes<textarea id="s_payModes" rows="7"></textarea></label>
+  </fieldset>
+  <fieldset data-sp="lsrcs"><legend>Lead sources</legend>
+<p class="hint">One item per line. These fill the drop-down lists across the app.</p><label>Lead sources<textarea id="s_leadSources" rows="8"></textarea></label>
+  </fieldset>
+  <fieldset data-sp="lock"><legend>App lock (this Mac)</legend>
     <p class="hint" id="lockh">Ask for a PIN when the app opens and after it sits idle. A simple lock against prying eyes; your data in Google Drive is not encrypted by it.</p>
     <div class="row3"><label>New PIN (4 to 8 digits)<input id="lpin" type="password" inputmode="numeric" autocomplete="new-password" maxlength="8"></label><label>Lock after idle (minutes)<input id="s_lockMins" type="number" min="1"></label><div class="acts" style="align-self:end"><button type="button" id="lset">Set PIN</button><button type="button" id="lrm">Remove PIN</button></div></div>
-   </fieldset>
-   <fieldset><legend>Storage</legend>
+   
+  </fieldset>
+  <fieldset data-sp="drive"><legend id="sdleg">Data in Google Drive</legend>
+   <p class="path" id="spath"></p>
+   <p class="hint" id="smaconly"></p>
+   <div class="acts"><button type="button" id="sopen">Show in Finder</button><button type="button" id="sfold">Change folder</button><button type="button" id="stodrive" class="hide">Move my data to Google Drive</button></div>
+  </fieldset>
+  <fieldset data-sp="store"><legend>Storage on this Mac</legend>
     <label class="chk"><input type="checkbox" id="s_fullPhotos"> Keep expense photos at full quality (uses much more Google Drive space)</label>
     <p class="hint">On this Mac, everything is kept in one folder: <b>Data</b> (working copy and changes waiting to sync), <b>Documents</b> (bills, receipts, statements, reports, vouchers), <b>Attachments</b> (expense documents and full-size photos), <b>Backups</b> (one per day for the last month and one per month, overwritten so they never pile up) and <b>Settings</b> (a copy of your settings).</p>
     <div class="acts" id="stfold"><button type="button" data-lf="">Data</button><button type="button" data-lf="Documents">Documents</button><button type="button" data-lf="Attachments">Attachments</button><button type="button" data-lf="backups">Backups</button><button type="button" data-lf="settings">Settings</button><button type="button" id="strest">Restore settings from this Mac</button></div>
     <div class="acts"><button type="button" id="stchk">Check storage use</button><button type="button" id="stcsv">Export spreadsheet (CSV)</button><button type="button" id="stlogo">Shrink logo</button><button type="button" id="stbak">Clean up old backups</button><button type="button" id="stdel">Delete unwanted data…</button><button type="button" id="stloc">Show this Mac’s copy</button></div>
     <div id="stout"></div>
-   </fieldset>
-  <fieldset><legend id="sdleg">Data in Google Drive</legend>
-   <p class="path" id="spath"></p>
-   <p class="hint" id="smaconly"></p>
-   <div class="acts"><button type="button" id="sopen">Show in Finder</button><button type="button" id="sfold">Change folder</button><button type="button" id="stodrive" class="hide">Move my data to Google Drive</button></div>
+   
   </fieldset>
-  <fieldset><legend>Export and import</legend>
+  <fieldset data-sp="exp"><legend>Export and import</legend>
    <p class="hint">Export makes one file with all your data, settings, logo, signature, bills, receipts and attachments. Import it in this app on another Mac or under another Google account to carry everything over. Records already there are kept; only missing ones are added.</p>
    <div class="acts"><button type="button" id="sexp">Export everything</button><button type="button" id="simp">Import an export or backup file</button></div>
+  
   </fieldset>
+  <fieldset data-sp="ca"><legend>Accounts for your CA</legend>
+<p class="hint">Makes one file for a financial year, month or any dates: sales, credit notes, money received, TDS, expenses, staff payments, balances and a day book, with copies of the documents for audit.</p><div class="acts"><button type="button" class="primary" id="sca">Make accounts file…</button></div>
+  </fieldset>
+  </div></div>
   <div class="fa"><button type="button" class="close">Cancel</button><button type="submit" class="primary">Save settings</button></div>
  </form>
 </dialog>
@@ -634,9 +663,22 @@ legend{color:var(--brand-ink);text-transform:uppercase;font-size:11px;letter-spa
  </form>
 </dialog>
 
+<dialog id="cadlg">
+ <form id="cafrm">
+  <h3>Accounts for your CA</h3>
+  <p class="hint">One file with sales, credit notes, money received, TDS, expenses, staff payments, balances and a day book for the period. Send it to your accountant to enter in their accounting software.</p>
+  <div class="chips" id="capre"><button type="button" data-p="fy">This financial year</button><button type="button" data-p="lfy">Last financial year</button><button type="button" data-p="q">Last quarter</button><button type="button" data-p="this">This month</button><button type="button" data-p="last">Last month</button></div>
+  <div class="row"><label>From<input id="cafrom" type="date" required></label><label>To<input id="cato" type="date" required></label></div>
+  <label class="chk"><input type="checkbox" id="cadocs" checked> Include copies of the bills, receipts, staff vouchers and expense documents (for audit)</label>
+  <p class="hint" id="cainfo"></p>
+  <p class="hint">With copies you get a .zip with the Excel workbook, a summary PDF and the documents in folders. Without, only the Excel workbook. Saved in Documents › Accounts for CA on this Mac.</p>
+  <div class="fa"><button type="button" class="close">Cancel</button><button type="submit" class="primary" id="cago">Create accounts file</button></div>
+ </form>
+</dialog>
+
 <dialog id="leadsdlg" class="wide">
  <div class="pad">
-  <div class="hd"><h3>Leads</h3><span class="acts"><button type="button" class="primary" id="lnew">+ New lead</button></span></div>
+  <div class="hd"><h3>Leads</h3><span class="acts"><button type="button" id="limp" title="Excel (.xlsx) or CSV">Import from Excel</button><button type="button" id="lexp">Export to Excel</button><button type="button" id="lblank" title="An Excel sheet with the right columns to fill in">Blank sheet</button><button type="button" class="primary" id="lnew">+ New lead</button></span></div>
   <div class="stats" id="lstats"></div>
   <div class="bar"><input id="lq" type="search" placeholder="Search name, phone, what they want, source" aria-label="Search leads"><label class="chk"><input type="checkbox" id="llost"> Show lost leads</label></div>
   <div class="board" id="lboard"></div>
@@ -724,7 +766,7 @@ legend{color:var(--brand-ink);text-transform:uppercase;font-size:11px;letter-spa
     <label id="c_tol">Plan ends (optional)<input id="c_to" type="month"></label>
    </div>
    <div id="c_pausel" class="hide" style="display:grid;gap:8px"><b style="font-size:13px">Paused months</b><div class="addrow"><input id="c_pm" type="month" aria-label="Month to pause"><button type="button" id="c_pbtn">Pause this month</button></div><input id="c_pause" type="hidden"><div class="chips" id="c_pchips"></div><p class="hint">Paused months aren’t charged and don’t show as due. Leave “Plan ends” empty while the plan is running.</p></div>
-   <label id="c_invl">Remind me to raise the invoice on day (1–31 of the month)<input id="c_invDay" type="number" min="1" max="31" placeholder="e.g. 25"></label>
+   <div class="row" id="c_invl"><label>When the monthly bill is made<select id="c_invWhen"></select></label><label id="c_invDayl">Day (1–31)<input id="c_invDay" type="number" min="1" max="31" placeholder="e.g. 25"></label></div>
    <label>Payment due in (days)<input id="c_terms" type="number" min="0" placeholder="e.g. 15"></label>
    <p class="hint">New jobs for this client use this payment. You can still set a separate payment on any job.</p>
    <p class="hint" id="c_hist"></p>
@@ -751,7 +793,7 @@ legend{color:var(--brand-ink);text-transform:uppercase;font-size:11px;letter-spa
    <label>Layout<select id="bmode"><option value="detail">Detailed (each job and its reels)</option><option value="summary">Summary (totals only)</option></select></label>
   </div>
   <label>Bill for<select id="bkind"><option value="all">Services and reimbursable expenses</option><option value="services">Services only</option><option value="reimb">Reimbursement only (separate expense bill)</option></select></label>
-  <div class="chips" id="bpre"><button type="button" data-p="this">This month</button><button type="button" data-p="last">Last month</button><button type="button" data-p="year">This year</button><button type="button" data-p="all">All time</button></div>
+  <div class="chips" id="bpre"><button type="button" data-p="this">This month</button><button type="button" data-p="last">Last month</button><button type="button" data-p="next" title="Bill a monthly plan in advance">Next month</button><button type="button" data-p="year">This year</button><button type="button" data-p="all">All time</button></div>
   <div class="row"><label>From<input id="bfrom" type="date"></label><label>To<input id="bto" type="date"></label></div>
   <div id="bjobs" class="picks"></div>
   <div class="row3"><label>Bill number<input id="bno"></label><label>Bill date<input id="bdate" type="date"></label><label>Due date<input id="bdue" type="date"></label></div>
@@ -925,7 +967,10 @@ function feeAt(p,m){if(!p)return 0;const h=parseFees(p.fees);if(!h.length)return
 const planOf=c=>allPlans().find(p=>p.client.toLowerCase()===(c||'').trim().toLowerCase());
 const mkey=(c,m)=>c.toLowerCase()+'|'+m;
 const mLabel=m=>pd(m+'-01').toLocaleDateString(undefined,{month:'long',year:'numeric'});
-function monthsOf(p){const out=[],now=today().slice(0,7),end=p.to&&p.to<now?p.to:now,ps=(p.pause||'').split(',');let [y,m]=(p.from||now).split('-').map(Number);for(let i=0;i<240;i++){const k=y+'-'+pad(m);if(k>end)break;if(!ps.includes(k))out.push(k);if(++m>12){m=1;y++}}return out}
+function monthsOf(p){const out=[],now=today().slice(0,7),end=p.to&&p.to<now?p.to:now,ps=(p.pause||'').split(',');let [y,m]=(p.from||now).split('-').map(Number);for(let i=0;i<240;i++){const k=y+'-'+pad(m);if(k>end)break;if(!ps.includes(k))out.push(k);if(++m>12){m=1;y++}}
+ if(p.client)for(const k of billedAhead(p.client,end))if((!p.to||k<=p.to)&&k>=(p.from||'')&&!ps.includes(k))out.push(k);return out}
+/* months after m that are already on a bill (billed in advance) */
+const billedAhead=(c,m)=>[...new Set(invoices.filter(live).flatMap(i=>i.monthKeys||[]))].filter(k=>k.startsWith(mkey(c,''))).map(k=>k.split('|')[1]).filter(k=>k>m).sort();
 const dueMonths=()=>allPlans().flatMap(p=>monthsOf(p).filter(m=>!months[mkey(p.client,m)]?.paid).map(m=>({p,m})));
 function billText(s){const r=num(s.rate);if(isMonthly(s))return 'Monthly plan';if(bill(s)==='reel'&&r)return `Per ${itemWord(s.reels,1)} ${s.rate} × ${(s.reels||[]).length} = ${s.amount}`;if(num(s.extra)&&(bill(s)==='day'||bill(s)==='fixed'))return `${bill(s)==='day'?`Per day ${s.rate} × ${s.days||1}`:`Package ${s.rate}`} for ${num(s.incl)} ${itemWord(s.reels,num(s.incl))} + ${s.extra} per extra ${itemWord(s.reels,1)} = ${s.amount}`;if(bill(s)==='day'&&r)return `Per day ${s.rate} × ${s.days||1} = ${s.amount}`;return s.amount?'Amount '+s.amount:''}
 const addDays=(d,n)=>{const x=pd(d);if(!x)return '';x.setDate(x.getDate()+(+n||0));return iso(x)};
@@ -975,7 +1020,7 @@ function monthUI(el){
 const LOCALDIR='~/Library/Application Support/StoryCraft Creatives';
 let mode='drive',driveDir=null,pending=[],syncing=false,macOnly=false;
 const STORE='sc.store';
-const LMAP={'':'Data',backups:'Backups',invoices:'Documents/Bills',receipts:'Documents/Receipts',quotations:'Documents/Quotations',gst:'Documents/GST returns',statements:'Documents/Statements',reports:'Documents/Client reports','staff-payments':'Documents/Staff payments',expenses:'Attachments/Expense documents',originals:'Attachments/Full-size photos','old-backups':'Backups/Moved from Google Drive',settings:'Settings',preview:'Previews'};
+const LMAP={'':'Data',backups:'Backups',invoices:'Documents/Bills',receipts:'Documents/Receipts',quotations:'Documents/Quotations',gst:'Documents/GST returns',leads:'Documents/Leads',accounts:'Documents/Accounts for CA',statements:'Documents/Statements',reports:'Documents/Client reports','staff-payments':'Documents/Staff payments',expenses:'Attachments/Expense documents',originals:'Attachments/Full-size photos','old-backups':'Backups/Moved from Google Drive',settings:'Settings',preview:'Previews'};
 const lp=x=>LOCALDIR+'/'+(LMAP[x||'']??x);
 const at=x=>folder===LOCALDIR?lp(x):folder+(x?'/'+x:'');
 /* move files from the old flat layout into Data, Documents, Attachments, Backups */
@@ -1117,6 +1162,7 @@ function describe(prev,next){
   for(const r of n.reels||[]){const o=pr.get(r.id);
    if(r.delivered&&!o?.delivered)bits.push(`${r.name} delivered`);
    else if(r.stage==='editing'&&o?.stage!=='editing'&&!r.delivered)bits.push(`${r.name} editing started`);
+   else if(r.stage==='completed'&&o?.stage!=='completed'&&!r.delivered)bits.push(`${r.name} completed`);
    else if(!o)bits.push(`${r.name} added`)}
   if(p.pay!==n.pay)bits.push(`payment now ${payOf(n)}`);
   if((!p.shootPaid&&n.shootPaid)||(!p.editPaid&&n.editPaid))bits.push('staff paid');
@@ -1146,7 +1192,7 @@ function csv(){
  const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
  const out=[['Date','Client','Project','Work','Location','Shot by','Shoot fee','Shoot fee paid','Edited by','Edit fee','Edit fee paid','Expenses','Billing','Rate','Days','Amount','Payment status','Amount received','Last payment on','Reel','Reel stage','Delivered on','Notes'].map(q).join(',')];
  shoots.slice().sort((a,b)=>(a.date||'').localeCompare(b.date||'')).forEach(s=>{
-  (s.reels?.length?s.reels:[{name:'',delivered:''}]).forEach(r=>out.push([s.date,s.client,s.project,workLabel(s),s.location,shotOf(s),staffShot(s)?payDesc(s,'shoot'):'',staffShot(s)&&basis(s,'shoot')!=='salary'?(s.shootPaid?'Yes':'No'):'',editOf(s),staffEdit(s)?payDesc(s,'edit'):'',staffEdit(s)&&basis(s,'edit')!=='salary'?(s.editPaid?'Yes':'No'):'',expTotal(s)||'',bill(s),s.rate,s.days,s.amount,isMonthly(s)?'Monthly plan':payOf(s),s.got,s.paidOn,r.name,r.delivered?'Delivered':r.stage==='editing'?'Editing':r.name?'To edit':'',r.delivered,s.notes].map(q).join(',')));
+  (s.reels?.length?s.reels:[{name:'',delivered:''}]).forEach(r=>out.push([s.date,s.client,s.project,workLabel(s),s.location,shotOf(s),staffShot(s)?payDesc(s,'shoot'):'',staffShot(s)&&basis(s,'shoot')!=='salary'?(s.shootPaid?'Yes':'No'):'',editOf(s),staffEdit(s)?payDesc(s,'edit'):'',staffEdit(s)&&basis(s,'edit')!=='salary'?(s.editPaid?'Yes':'No'):'',expTotal(s)||'',bill(s),s.rate,s.days,s.amount,isMonthly(s)?'Monthly plan':payOf(s),s.got,s.paidOn,r.name,r.name?iStageName(r):'',r.delivered,s.notes].map(q).join(',')));
  });
  return out.join('\n');
 }
@@ -1341,11 +1387,11 @@ function remindNow(){const t=today();let seen='';try{seen=localStorage.getItem('
  try{localStorage.setItem('sc.reminded',t)}catch(e){}
  const l=[...js.map(s=>`${isEdit(s)?'Editing for':'Shoot for'} ${s.client}${s.project?' – '+s.project:''} ${s.date===t?'today':daysBetween(t,s.date)===1?'tomorrow':'on '+fmt(s.date)}${s.location?' at '+s.location:''}`),...iv.map(r=>`Raise the ${mLabel(r.m)} invoice for ${r.client}`)];
  const e=$('#notice');notes=[...l,...notes].slice(0,8);e.hidden=false;e.innerHTML=`<div class="nh"><b>Reminders</b><button id="ndis">Dismiss</button></div><ul>${notes.map(m=>`<li>${esc(m)}</li>`).join('')}</ul>`;$('#ndis').addEventListener('click',()=>{notes=[];e.hidden=true});toast(l[0]+(l.length>1?` (+${l.length-1} more)`:''))}
-function invRemind(){const out=[],t=today(),cm=t.slice(0,7),lastDay=m=>new Date(+m.slice(0,4),+m.slice(5,7),0).getDate();
- const ms=[addMonths(cm+'-01',-2),addMonths(cm+'-01',-1),cm+'-01',addMonths(cm+'-01',1)].map(d=>d.slice(0,7));
- for(const p of allPlans()){const day=num(profOf(p.client)?.invDay);if(!day)continue;const ps=(p.pause||'').split(',');
+function invRemind(){const out=[],t=today(),cm=t.slice(0,7);
+ const ms=[addMonths(cm+'-01',-2),addMonths(cm+'-01',-1),cm+'-01',addMonths(cm+'-01',1),addMonths(cm+'-01',2)].map(d=>d.slice(0,7));
+ for(const p of allPlans()){const pr=profOf(p.client);if(planWhen(pr)==='none')continue;const ps=(p.pause||'').split(',');
   for(const m of ms){if(m<(p.from||'')||(p.to&&m>p.to)||ps.includes(m))continue;const k=mkey(p.client,m);if(monthBilled(k)||months[k]?.paid)continue;
-   out.push({client:p.client,m,d:m+'-'+pad(Math.min(day,lastDay(m))),fee:feeAt(p,m)})}}
+   out.push({client:p.client,m,d:planBillDay(pr,m),adv:isAdv(pr),fee:feeAt(p,m)})}}
  return out}
 function dueItems(){
  const t=today(),N=+B().soonDays||7,lim=addDays(t,N),out=[],nm=s=>`${s.client}${s.project?' – '+s.project:''}`;
@@ -1359,7 +1405,7 @@ function dueItems(){
  for(const c of clients()){const it=owedItems(c);if(!it.length)continue;const terms=+profOf(c)?.terms||0,due=it.filter(x=>addDays(x.date,terms)<=lim);if(!due.length)continue;
   const amt=r2(due.reduce((a,x)=>a+x.amt,0)),l=daysBetween(addDays(due[0].date,terms),t);
   out.push({p:3,d:due[0].date,tone:l>0?'bad':'',t:c,s:`${cmoney(amt,c)} to collect${l>0?` · oldest ${l} day${l===1?'':'s'} overdue`:''}`,act:`<button type="button" data-rm="${esc(c)}">Remind</button><button type="button" data-dr="${esc(c)}">Record receipt</button>`})}
- for(const r of invRemind())if(r.d<=lim){const l=daysBetween(r.d,t);out.push({p:l>0?0:2,d:r.d,tone:l>0?'bad':l===0?'warn':'',t:r.client+' (monthly plan)',s:`Raise the invoice for ${mLabel(r.m)} · ${cmoney(r.fee,r.client)} · ${l>0?`${l} day${l===1?'':'s'} late`:l===0?'today':fmt(r.d)}`,act:`<button type="button" data-bm="${esc(r.client+'|'+r.m)}">Create bill</button>`})}
+ for(const r of invRemind())if(r.d<=lim){const l=daysBetween(r.d,t);out.push({p:l>0?0:2,d:r.d,tone:l>0?'bad':l===0?'warn':'',t:r.client+' (monthly plan)',s:`Raise the invoice for ${mLabel(r.m)}${r.adv?' (in advance)':''} · ${cmoney(r.fee,r.client)} · ${l>0?`${l} day${l===1?'':'s'} late`:l===0?'today':fmt(r.d)}`,act:`<button type="button" data-bm="${esc(r.client+'|'+r.m)}">Create bill</button>`})}
  for(const x of pbOpen()){if(x.due>lim)continue;const l=daysBetween(x.due,t);out.push({p:l>0?0:3,d:x.due,tone:l>0?'bad':x.due===t?'warn':'',t:x.vendor+' (bill to pay)',s:`₹${inr(x.amount)}${x.desc?' · '+x.desc:''} · ${l>0?`${l} day${l===1?'':'s'} overdue`:l===0?'due today':'due '+fmt(x.due)}`,act:`<button type="button" data-pbp="${esc(x.id)}">Pay</button>`})}
  for(const f of followItems(lim)){const l=daysBetween(f.d,t);out.push({p:l>0?0:2,d:f.d,tone:l>0?'bad':l===0?'warn':'',t:f.t+(f.lead?' (lead)':''),s:`Follow up${f.note?': '+f.note:''} · ${l>0?`${l} day${l===1?'':'s'} late`:l===0?'today':fmt(f.d)}`,act:f.lead?`<button type="button" data-dl="${esc(f.lead)}">Open lead</button>`:`<button type="button" data-tl="${esc(f.client)}">Log contact</button><button type="button" data-cpg="${esc(f.client)}">Client page</button>`})}
  for(const n of names()){const d=staffDue(n),a=r2(d.reduce((x,y)=>x+y.amt,0));if(a>0.009)out.push({p:4,d:'',t:n,s:`₹${inr(a)} to pay · ${d.length} item${d.length===1?'':'s'}`,act:`<button type="button" data-ds="${esc(n)}">Pay</button>`})}
@@ -1500,7 +1546,7 @@ function render(){
     <dl class="facts">${facts.map(([k,v,o])=>`<div><dt>${k}</dt><dd${o?` class="${o==='late'||o==='soon'?o:'owe'}"`:''}>${esc(v)}</dd></div>`).join('')}</dl>
     ${ph.length?`<div class="phist"><b>Amount received</b>${ph.map((x,i)=>`<span>${i+1}. ${esc(x.d?fmt(x.d):'Earlier')} · ₹${esc(inr(x.a))} · ${esc(x.t)}</span>`).join('')}</div>`:''}
     <div class="progrow"><div class="prog"><i style="width:${r.length?Math.round(d/r.length*100):0}%"></i></div><span class="pl">${d} of ${r.length} ${itemWord(r)} delivered${oneKind(r)?'':` (${itemSum(r)})`}</span></div>
-    ${r.length?`<ul class="reels">${r.map(x=>`<li><span class="rn">${esc(x.name)}${x.paid?'<span class="rp">paid</span>':num(x.paidAmt)?`<span class="rp part">part paid ${esc(x.paidAmt)}</span>`:''}</span>${!x.delivered&&x.due?`<span class="${x.due<today()?'owe':'hint'}">due ${esc(fmt(x.due))}</span>`:''}${x.delivered?`<span class="done">Delivered ${esc(fmt(x.delivered))}</span>`:x.stage==='editing'?`<span><span class="edit">Editing</span> <button data-a="deliver" data-r="${esc(x.id)}">Delivered today</button></span>`:`<span><span class="pend">To edit</span> <button data-a="editing" data-r="${esc(x.id)}">Start editing</button> <button data-a="deliver" data-r="${esc(x.id)}">Delivered today</button></span>`}${revHtml(x,s)}</li>`).join('')}</ul>`:''}
+    ${r.length?`<ul class="reels">${r.map(x=>`<li><span class="rn">${esc(x.name)}${x.paid?'<span class="rp">paid</span>':num(x.paidAmt)?`<span class="rp part">part paid ${esc(x.paidAmt)}</span>`:''}</span>${!x.delivered&&x.due?`<span class="${x.due<today()?'owe':'hint'}">due ${esc(fmt(x.due))}</span>`:''}${x.delivered?`<span class="done">Delivered ${esc(fmt(x.delivered))}</span>`:iStage(x)==='completed'?`<span><span class="edit cmp">Completed</span> <button data-a="deliver" data-r="${esc(x.id)}">Delivered today</button></span>`:x.stage==='editing'?`<span><span class="edit">Editing</span> <button data-a="completed" data-r="${esc(x.id)}">Completed</button> <button data-a="deliver" data-r="${esc(x.id)}">Delivered today</button></span>`:`<span><span class="pend">To edit</span> <button data-a="editing" data-r="${esc(x.id)}">Start editing</button> <button data-a="deliver" data-r="${esc(x.id)}">Delivered today</button></span>`}${revHtml(x,s)}</li>`).join('')}</ul>`:''}
     ${s.notes?`<p class="notes">${esc(s.notes)}</p>`:''}
     <div class="sa"><button data-a="edit">Edit</button><button data-a="dup">Duplicate</button>${jobDue(s)?'<button data-a="receipt">Record receipt</button>':''}${owe?`<button data-a="staffpay" data-n="${esc(owe)}">Pay ${esc(owe)}</button>`:''}<button data-a="del" class="danger">${armed===s.id?'Tap again to delete':'Delete'}</button></div>
    </div></article>`}).join('');
@@ -1527,7 +1573,7 @@ document.addEventListener('submit',e=>{
  const b=[...e.target.elements].find(x=>x.willValidate&&!x.validity.valid);if(!b)return;
  e.preventDefault();e.stopImmediatePropagation();
  const n=(b.closest('label')?.firstChild?.textContent||b.getAttribute('aria-label')||'').trim();
- b.scrollIntoView({block:'center'});b.focus();
+ {const p=b.closest('[data-sp]');if(p?.hidden)showSet(p.dataset.sp)}b.scrollIntoView({block:'center'});b.focus();
  toast(b.id==='fcsel'?'Choose a client before saving the job':(n?n+': ':'')+(b.validationMessage||'check this box'));
 },true);
 /* keeps .nodate on every empty date box, whether it is typed in, set by the app or newly drawn */
@@ -1536,6 +1582,12 @@ document.addEventListener('submit',e=>{
  const scan=n=>{if(n.nodeType!==1)return;if(isD(n))mark(n);n.querySelectorAll('input[type=date],input[type=month]').forEach(mark)};
  for(const t of ['input','change','focusout'])document.addEventListener(t,e=>{if(isD(e.target))mark(e.target)},true);
  new MutationObserver(l=>l.forEach(m=>m.addedNodes.forEach(scan))).observe(document.body,{childList:true,subtree:true});scan(document.body)}
+/* an item's stage. Delivered always goes with a delivered date, so the date alone decides it */
+const ISTAGES=[['','To edit'],['editing','Editing'],['completed','Completed'],['delivered','Delivered']];
+const iStage=r=>r?.delivered?'delivered':['editing','completed'].includes(r?.stage)?r.stage:'';
+const iStageName=r=>ISTAGES.find(x=>x[0]===iStage(r))[1];
+/* stage box and delivered date of one row, or of the bulk bar, follow each other */
+function stageSync(st,dt,from){if(from===dt){if(dt.value)st.value='delivered';else if(st.value==='delivered')st.value='completed'}else if(st.value==='delivered'){if(!dt.value)dt.value=today()}else dt.value=''}
 /* what a job delivers: reels, carousels, slides or photos. Items saved before 1.0.10 have no kind and are reels */
 const KINDS={reel:['Reel','reels','reel'],carousel:['Carousel','carousels','carousel'],slide:['Slide','slides','slide'],photo:['Photo','photos','photo'],other:['Other','other items','other item']};
 /* a type typed by hand is stored as it was typed */
@@ -1571,13 +1623,13 @@ function itemRuns(list,name,same){const out=[];
  for(const x of list){const n=name(x)||'',m=/^(.+?) (\d+)( · .*)?$/.exec(n),p=out[out.length-1],k=same(x);
   if(m&&m[1]!=='Reel'&&p?.m&&p.m[1]===m[1]&&p.m[3]===m[3]&&p.k===k&&+m[2]===p.to+1){p.to++;p.items.push(x)}else out.push({m,k,n,to:m?+m[2]:0,items:[x]})}
  return out.map(g=>({items:g.items,x:g.items[0],label:g.items.length>1?`${g.m[1]==='Other'?'Other':plur(g.m[1])} ${g.m[2]}–${g.to}${g.m[3]||''}`:g.n}))}
-function rowHtml(r){return `<div class="rr" data-id="${esc(r.id)}" data-lang="${esc(r.lang||'')}" data-kind="${esc(kindOf(r))}"><input type="checkbox" class="rsel" aria-label="Select ${esc(r.name)}"><select class="rkind" aria-label="Type">${kindOpts(kindOf(r))}</select><input class="rname" aria-label="Item name" value="${esc(r.name)}"><select class="rstage" aria-label="Stage"><option value="">To edit</option><option value="editing"${r.stage==='editing'?' selected':''}>Editing</option></select><input class="rdue" type="date" aria-label="Due on" title="Leave empty to use the job’s delivery due date" value="${esc(r.due||'')}"><input class="rdate" type="date" aria-label="Delivered on" value="${esc(r.delivered||'')}"><button type="button" class="rdel" aria-label="Remove item">×</button></div>`}
+function rowHtml(r){return `<div class="rr" data-id="${esc(r.id)}" data-lang="${esc(r.lang||'')}" data-kind="${esc(kindOf(r))}"><input type="checkbox" class="rsel" aria-label="Select ${esc(r.name)}"><select class="rkind" aria-label="Type">${kindOpts(kindOf(r))}</select><input class="rname" aria-label="Item name" value="${esc(r.name)}"><select class="rstage" aria-label="Stage">${ISTAGES.map(([k,n])=>`<option value="${k}"${k===iStage(r)?' selected':''}>${n}</option>`).join('')}</select><input class="rdue" type="date" aria-label="Due on" title="Leave empty to use the job’s delivery due date" value="${esc(r.due||'')}"><input class="rdate" type="date" aria-label="Delivered on" value="${esc(r.delivered||'')}"><button type="button" class="rdel" aria-label="Remove item">×</button></div>`}
 function expRow(x){return `<div class="er" data-id="${esc(x.id)}" data-docs="${esc(JSON.stringify(x.docs||[]))}"><select class="etype" aria-label="Expense type">${optList('expTypes',x.type)}</select><input class="edesc" aria-label="Details" placeholder="Details, e.g. Kochi to Munnar" value="${esc(x.desc||'')}"><input class="edate" type="date" aria-label="Date" value="${esc(x.date||'')}"><input class="eamt" inputmode="decimal" aria-label="Amount" placeholder="Amount" value="${esc(x.amount||'')}"><button type="button" class="edel" aria-label="Remove expense">×</button><div class="edocs"><span class="dl"></span><label class="attach">+ Attach bill / receipt<input type="file" class="efile" multiple accept="image/*,application/pdf" hidden></label></div></div>`}
 function setExps(l){$('#exps').innerHTML=l.map(expRow).join('');[...document.querySelectorAll('#exps .er')].forEach((e,i)=>{e.querySelector('.etype').value=l[i].type||'Travel';docChips(e)})}
 function readExps(){const old=new Map((formBase?.expenses||[]).map(x=>[x.id,x]));return [...document.querySelectorAll('#exps .er')].map(e=>({...(old.get(e.dataset.id)||{}),id:e.dataset.id,type:e.querySelector('.etype').value,desc:e.querySelector('.edesc').value.trim(),date:e.querySelector('.edate').value,amount:e.querySelector('.eamt').value.trim(),docs:JSON.parse(e.dataset.docs||'[]')})).filter(x=>num(x.amount)||x.desc||x.docs.length)}
 $('#expadd').addEventListener('click',()=>{const l=readExps();l.push({id:uid(),type:'Travel',date:$('#fdate').value,docs:[]});setExps(l);const r=[...document.querySelectorAll('#exps .er')].pop();r&&r.querySelector('.edesc').focus()});
 $('#exps').addEventListener('click',e=>{if(e.target.closest('.edel'))e.target.closest('.er').remove()});
-function readRows(){return [...document.querySelectorAll('#rows .rr')].map(e=>{const old=(formBase?.reels||[]).find(r=>r.id===e.dataset.id)||{};const kind=e.dataset.kind;return {...old,...(old.id&&!old.kind&&kind==='reel'?{}:{kind}),...(e.dataset.lang?{lang:e.dataset.lang}:{}),id:e.dataset.id,name:e.querySelector('.rname').value.trim()||kName(kind),stage:e.querySelector('.rstage').value,due:e.querySelector('.rdue').value,delivered:e.querySelector('.rdate').value}})}
+function readRows(){return [...document.querySelectorAll('#rows .rr')].map(e=>{const old=(formBase?.reels||[]).find(r=>r.id===e.dataset.id)||{};const kind=e.dataset.kind;return {...old,...(old.id&&!old.kind&&kind==='reel'?{}:{kind}),...(e.dataset.lang?{lang:e.dataset.lang}:{}),id:e.dataset.id,name:e.querySelector('.rname').value.trim()||kName(kind),stage:(v=>v==='delivered'?'completed':v)(e.querySelector('.rstage').value),due:e.querySelector('.rdue').value,delivered:e.querySelector('.rdate').value}})}
 function setRows(rs){$('#rows').innerHTML=rs.map(rowHtml).join('');rowsChanged()}
 let rowsAuto=false; /* true while a new job still has only its untouched starting reel */
 const rowEls=()=>[...document.querySelectorAll('#rows .rr')],selRows=()=>rowEls().filter(e=>e.querySelector('.rsel').checked);
@@ -1611,17 +1663,21 @@ $('#gadd').addEventListener('click',()=>{
 });
 function setKind(e,k){const i=e.querySelector('.rname'),o=kName(e.dataset.kind);if(i.value.startsWith(o+' ')&&/^\d+( · .*)?$/.test(i.value.slice(o.length+1)))i.value=kName(k)+i.value.slice(o.length);e.dataset.kind=k;e.querySelector('.rkind').value=k}
 $('#rows').addEventListener('input',()=>{rowsAuto=false});
-$('#rows').addEventListener('change',async e=>{rowsAuto=false;const r=e.target.closest('.rr');if(e.target.matches('.rsel'))return selChanged();if(e.target.matches('.rkind')){let k=e.target.value;if(k==='__new'){e.target.value=r.dataset.kind;k=await askKind();refreshKinds();if(!k)return}const sel=selRows();setKind(r,k);const keep=new Set(sel.map(x=>x.dataset.id));rowsChanged();rowEls().forEach(x=>x.querySelector('.rsel').checked=keep.has(x.dataset.id));selChanged()}});
+$('#rows').addEventListener('change',async e=>{rowsAuto=false;const r=e.target.closest('.rr');if(e.target.matches('.rsel'))return selChanged();if(e.target.matches('.rstage,.rdate'))return stageSync(r.querySelector('.rstage'),r.querySelector('.rdate'),e.target);if(e.target.matches('.rkind')){let k=e.target.value;if(k==='__new'){e.target.value=r.dataset.kind;k=await askKind();refreshKinds();if(!k)return}const sel=selRows();setKind(r,k);const keep=new Set(sel.map(x=>x.dataset.id));rowsChanged();rowEls().forEach(x=>x.querySelector('.rsel').checked=keep.has(x.dataset.id));selChanged()}});
 $('#bsel').addEventListener('change',()=>{const v=$('#bsel').value;if(!v)return;rowEls().forEach(e=>{e.querySelector('.rsel').checked=v==='all'||(v==='open'&&!e.querySelector('.rdate').value)||v==='k:'+e.dataset.kind||(v.startsWith('l:')&&v.slice(2)===e.dataset.lang)});$('#bsel').value='';selChanged()});
+$('#itdel').addEventListener('change',()=>{if($('#itdel').value)$('#bst').value='delivered'});
+$('#bst').addEventListener('change',()=>{if($('#bst').value!=='delivered')$('#itdel').value='';else if(!$('#itdel').value)$('#itdel').value=today()});
+/* the whole job marked delivered: its open items get the same date */
+$('#fdone').addEventListener('change',()=>{const v=$('#fdone').value;if(!v)return;let n=0;for(const e of rowEls()){const s=e.querySelector('.rstage'),d=e.querySelector('.rdate');if(!d.value){d.value=v;stageSync(s,d,d);n++}}if(n)toast(`${n} item${n===1?'':'s'} marked delivered on ${fmt(v)}`)});
 $('#bapply').addEventListener('click',()=>{
  const l=selRows(),k=$('#bk').value,st=$('#bst').value,du=$('#itdue').value,dl=$('#itdel').value;
  if(!k&&!st&&!du&&!dl){toast('Nothing to apply yet. Pick a due date, delivered date, type or stage first.');return}
- rowsAuto=false;for(const e of l){if(k)setKind(e,k);if(st)e.querySelector('.rstage').value=st==='todo'?'':st;if(du)e.querySelector('.rdue').value=du;if(dl)e.querySelector('.rdate').value=dl}
+ rowsAuto=false;for(const e of l){if(k)setKind(e,k);const s=e.querySelector('.rstage'),d=e.querySelector('.rdate');if(du)e.querySelector('.rdue').value=du;if(st){s.value=st==='todo'?'':st;stageSync(s,d,s)}if(dl){d.value=dl;stageSync(s,d,d)}}
  bulkReset();toast(`Applied to ${l.length} item${l.length===1?'':'s'}. Save the job to keep it.`);
  const ids=new Set(l.map(e=>e.dataset.id));rowsChanged();rowEls().forEach(e=>e.querySelector('.rsel').checked=ids.has(e.dataset.id));selChanged();
 });
 function bulkReset(){for(const id of ['#bk','#bst','#itdue','#itdel'])$(id).value=''}
-$('#bclr').addEventListener('click',()=>{rowsAuto=false;const l=selRows();for(const e of l){e.querySelector('.rdue').value='';e.querySelector('.rdate').value=''}toast(`Due and delivered dates cleared on ${l.length} item${l.length===1?'':'s'}`)});
+$('#bclr').addEventListener('click',()=>{rowsAuto=false;const l=selRows();for(const e of l){e.querySelector('.rdue').value='';const d=e.querySelector('.rdate');d.value='';stageSync(e.querySelector('.rstage'),d,d)}toast(`Due and delivered dates cleared on ${l.length} item${l.length===1?'':'s'}`)});
 $('#brm').addEventListener('click',()=>{rowsAuto=false;selRows().forEach(e=>e.remove());rowsChanged();calc();sync()});
 function sync(){
  const ed=$('#fwork').value==='edit';
@@ -1727,6 +1783,12 @@ $('#frm').addEventListener('submit',async e=>{
 });
 
 /* ---------- settings ---------- */
+/* groups and the sections inside them; each section is a fieldset[data-sp] in the one settings form */
+const SETS=[['Business',[['biz','Business details'],['brand','Logo and signature']]],['Money',[['bank','Bank and UPI'],['bills','Bill numbers and terms'],['quotes','Quotations'],['tax','GST and TDS'],['plans','Monthly plans']]],['Work',[['due','Deadlines'],['items','Items in a new job'],['revs','Revisions']]],['Lists',[['lexps','Expenses'],['lpay','Payment modes'],['lsrcs','Lead sources']]],['Data and security',[['drive','Google Drive'],['store','Storage on this Mac'],['exp','Export and import'],['ca','Accounts for CA'],['lock','App lock']]]];
+let setSec='biz';
+$('#snav').innerHTML=SETS.map(([g,l])=>`<div><b>${g}</b>${l.map(([k,n])=>`<button type="button" data-sk="${k}">${n}</button>`).join('')}</div>`).join('');
+function showSet(k){setSec=k;document.querySelectorAll('#sfrm [data-sp]').forEach(e=>e.hidden=e.dataset.sp!==k);document.querySelectorAll('#snav [data-sk]').forEach(b=>b.setAttribute('aria-current',b.dataset.sk===k?'page':'false'))}
+$('#snav').addEventListener('click',e=>{const b=e.target.closest('[data-sk]');if(b)showSet(b.dataset.sk)});showSet('biz');
 $('#set').addEventListener('click',()=>{
  if(!ready){toast('Connect to Google Drive first — see the box at the top.');return}
  {const b=B();for(const k of BF){const el=$('#s_'+k);if(!el)continue;if(el.type==='checkbox')el.checked=!!b[k];else el.value=b[k]??''}}drawDefs();showLogo();
@@ -1805,9 +1867,9 @@ function buildPdf(client,from,to,list,withPay,withRev){
  doc.setFont('helvetica','bold');doc.setFontSize(12);doc.setTextColor(21,22,26);
  let y=doc.lastAutoTable.finalY+26;doc.text('Deliveries',40,y);
  doc.autoTable({startY:y+8,head:[['Job date','Project','Item','Status','Delivered on']],
-  body:list.flatMap(s=>itemRuns(s.reels||[],r=>r.name,r=>(r.delivered||'')+'|'+(r.stage||'')).map(({x:r,label})=>[fmt(s.date),s.project||'-',label,r.delivered?'Delivered':r.stage==='editing'?'In editing':'To be edited',r.delivered?fmt(r.delivered):'-'].map(T))),
+  body:list.flatMap(s=>itemRuns(s.reels||[],r=>r.name,r=>(r.delivered||'')+'|'+(r.stage||'')).map(({x:r,label})=>[fmt(s.date),s.project||'-',label,({delivered:'Delivered',completed:'Completed',editing:'In editing'})[iStage(r)]||'To be edited',r.delivered?fmt(r.delivered):'-'].map(T))),
   headStyles:head,styles:st,margin:{left:40,right:40},
-  didParseCell:c=>{if(c.section==='body'&&c.column.index===3)c.cell.styles.textColor=c.cell.raw==='Delivered'?[29,122,70]:[224,50,43]}});
+  didParseCell:c=>{if(c.section==='body'&&c.column.index===3)c.cell.styles.textColor=c.cell.raw==='Delivered'?[29,122,70]:c.cell.raw==='Completed'?[38,110,122]:[224,50,43]}});
  const jn=list.filter(s=>s.notesInReport&&(s.notes||'').trim());
  if(jn.length){y=doc.lastAutoTable.finalY+26;if(y>doc.internal.pageSize.getHeight()-120){doc.addPage();y=50}
   doc.setFont('helvetica','bold');doc.setFontSize(12);doc.setTextColor(21,22,26);doc.text('Notes',40,y);
@@ -1862,7 +1924,14 @@ function defText(p){
  if(p.bill==='monthly')return `Monthly plan${p.fee?' '+p.fee+' a month':''}`;
  return BILL_NAMES[p.bill]+(p.rate?' '+p.rate:'')+((p.bill==='fixed'||p.bill==='day')&&num(p.extra)?`, ${num(p.incl)} reel${num(p.incl)===1?'':'s'} included, then ${p.extra} per extra reel`:'');
 }
-const PF=['cur','name','contact','phone','email','address','city','state','pin','country','billName','gstin','pan','tan','cin','udyam','terms','bill','rate','incl','extra','fee','from','to','pause','invDay','notes'];
+const PF=['cur','name','contact','phone','email','address','city','state','pin','country','billName','gstin','pan','tan','cin','udyam','terms','bill','rate','incl','extra','fee','from','to','pause','invWhen','invDay','notes'];
+/* when a monthly plan's bill is raised. Profiles saved before 1.0.13 have only a day: that is a day within the month */
+const PWHEN={start:['In advance, on the 1st of the month',0],prev:['In advance, on a day of the month before',1],end:['At month end, on the last day',0],day:['During the month, on a day',1],after:['After the month ends, on a day of the next month',1],none:['No reminder',0]};
+const planWhen=p=>{const w=p?.invWhen||(num(p?.invDay)?'day':B().planBill||'none');return PWHEN[w]?w:'none'};
+const planBillDay=(p,m)=>{const w=planWhen(p),last=x=>new Date(+x.slice(0,4),+x.slice(5,7),0).getDate();if(w==='none')return '';if(w==='start')return m+'-01';if(w==='end')return m+'-'+pad(last(m));
+ const x=w==='day'?m:addMonths(m+'-01',w==='prev'?-1:1).slice(0,7);return x+'-'+pad(Math.min(num(p?.invDay)||(w==='prev'?25:1),last(x)))};
+const isAdv=p=>['start','prev'].includes(planWhen(p));
+function invWhenSync(){const w=$('#c_invWhen').value;$('#c_invDayl').classList.toggle('hide',!PWHEN[w]?.[1])}
 let pBase=null,pArmed=false,clientQ='';
 function clientSum(n){
  const lc=n.toLowerCase(),js=shoots.filter(s=>(s.client||'').trim().toLowerCase()===lc),rs=js.flatMap(s=>s.reels||[]),dn=rs.filter(r=>r.delivered).length,mine=receipts.filter(r=>(r.client||'').toLowerCase()===lc);
@@ -1885,8 +1954,9 @@ function drawClients(){
 function openProfile(p,name){
  pBase=p?JSON.parse(JSON.stringify(p)):null;pArmed=false;
  $('#pt').textContent=p?'Edit client':'New client';
- $('#c_cur').innerHTML=curOpts(p?.cur);
+ $('#c_cur').innerHTML=curOpts(p?.cur);$('#c_invWhen').innerHTML=`<option value="">As in Settings (${esc(PWHEN[B().planBill]?.[0]||PWHEN.none[0])})</option>`+Object.entries(PWHEN).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('');
  for(const k of PF){const el=$('#c_'+k);if(el)el.value=p?.[k]??''}
+ if(p&&!p.invWhen&&num(p.invDay))$('#c_invWhen').value='day';
  if(!p&&name)$('#c_name').value=name;
  if(!p)$('#c_from').value=today().slice(0,7);
  $('#c_revs').checked=!p?.noRevs;$('#c_revl').classList.toggle('hide',!B().revOn);
@@ -1895,11 +1965,12 @@ function openProfile(p,name){
  psync();checkIds();
  $('#pdlg').showModal();
 }
+$('#c_invWhen').addEventListener('change',invWhenSync);
 function psync(){
  const b=$('#c_bill').value;
  $('#c_ratel').classList.toggle('hide',!b||b==='monthly');
  $('#c_ratet').textContent=b==='reel'?'Rate per reel':b==='day'?'Rate per day':'Amount per job';
- ['#c_feel','#c_froml','#c_tol','#c_pausel','#c_invl'].forEach(id=>$(id).classList.toggle('hide',b!=='monthly'));
+ ['#c_feel','#c_froml','#c_tol','#c_pausel','#c_invl'].forEach(id=>$(id).classList.toggle('hide',b!=='monthly'));invWhenSync();
  document.querySelectorAll('.c_tier').forEach(e=>e.classList.toggle('hide',b!=='fixed'&&b!=='day'));pchips();
 }
 function checkIds(){
@@ -1927,6 +1998,7 @@ $('#pfrm').addEventListener('submit',async e=>{
  const mine={...(pBase||{}),id:pBase?.id||uid()};/* keep fields this screen doesn't show */
  for(const k of PF){const el=$('#c_'+k);if(el)mine[k]=el.value.trim()}
  if(B().revOn)mine.noRevs=$('#c_revs').checked?'':'1';
+ if(!PWHEN[mine.invWhen]?.[1])mine.invDay='';
  if(mine.invDay)mine.invDay=String(Math.min(31,Math.max(1,Math.round(num(mine.invDay)))));
  if(!mine.name)mine.name='Unnamed client';
  const clash=profiles.find(p=>p.id!==mine.id&&(p.name||'').toLowerCase()===mine.name.toLowerCase());
@@ -2120,6 +2192,171 @@ async function importZip(u){const fl=await zipRead(u),dec=new TextDecoder(),main
  logoCache=null;
  const ok=await commit({imp:J});return ok?{jobs:(J.shoots||[]).length,files:nf}:null}
 
+/* ---------- Excel files: a small writer and reader, so nothing has to be installed ---------- */
+const xesc=s=>String(s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f￾￿]/g,'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
+const xcol=n=>{let s='';for(n++;n>0;n=Math.floor((n-1)/26))s=String.fromCharCode(65+(n-1)%26)+s;return s};
+const xserial=d=>{const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(d||'');return m?Math.round(Date.UTC(+m[1],m[2]-1,+m[3])/864e5)+25569:null};
+/* a cell is a number (an amount), text, {d:'2026-04-01'} a date, {n:5} a plain number, {b:…} bold, {t:…} a title */
+function xcell(v,ref){if(v===null||v===undefined||v==='')return '';let s=0;
+ if(typeof v==='object'){if('d' in v){const n=xserial(v.d);return n===null?(v.d?xcell(String(v.d),ref):''):`<c r="${ref}" s="3"><v>${n}</v></c>`}
+  if('n' in v)return `<c r="${ref}"><v>${Number(v.n)||0}</v></c>`;if('h' in v){s=1;v=v.h}else if('t' in v){s=6;v=v.t}else if('b' in v){v=v.b;s=typeof v==='number'?5:4}}
+ else if(typeof v==='number')s=2;
+ if(typeof v==='number')return Number.isFinite(v)?`<c r="${ref}" s="${s}"><v>${v}</v></c>`:'';
+ return `<c r="${ref}" s="${s}" t="inlineStr"><is><t xml:space="preserve">${xesc(v).slice(0,32000)}</t></is></c>`}
+/* sheets: [{name,w:[column widths],rows:[[…]],head:row number of the column headings (frozen, with filters)}] */
+function xlsxMake(sheets){const e=new TextEncoder(),H='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n',M='http://schemas.openxmlformats.org/',f=[],put=(name,x)=>f.push({name,data:e.encode(H+x)});
+ put('[Content_Types].xml',`<Types xmlns="${M}package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sheets.map((s,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`);
+ put('_rels/.rels',`<Relationships xmlns="${M}package/2006/relationships"><Relationship Id="rId1" Type="${M}officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`);
+ put('xl/workbook.xml',`<workbook xmlns="${M}spreadsheetml/2006/main" xmlns:r="${M}officeDocument/2006/relationships"><sheets>${sheets.map((s,i)=>`<sheet name="${xesc(s.name.replace(/[\[\]:*?\/\\]/g,' ').slice(0,31))}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets></workbook>`);
+ put('xl/_rels/workbook.xml.rels',`<Relationships xmlns="${M}package/2006/relationships">${sheets.map((s,i)=>`<Relationship Id="rId${i+1}" Type="${M}officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="rId${sheets.length+1}" Type="${M}officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`);
+ const xf=(n,fo,fi,al)=>`<xf numFmtId="${n}" fontId="${fo}" fillId="${fi}" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1"${al?' applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>':'/>'}`;
+ put('xl/styles.xml',`<styleSheet xmlns="${M}spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="dd\\-mmm\\-yyyy"/></numFmts><fonts count="4"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><b/><sz val="15"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF1F6E7A"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="7">${xf(0,0,0)}${xf(0,2,2,1)}${xf(4,0,0)}${xf(164,0,0)}${xf(0,1,0)}${xf(4,1,0)}${xf(0,3,0)}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`);
+ sheets.forEach((s,i)=>{const nc=Math.max(1,...s.rows.map(r=>r.length)),h=s.head;
+  put(`xl/worksheets/sheet${i+1}.xml`,`<worksheet xmlns="${M}spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"${i?'':' tabSelected="1"'}>${h?`<pane ySplit="${h}" topLeftCell="A${h+1}" activePane="bottomLeft" state="frozen"/>`:''}</sheetView></sheetViews><cols>${Array.from({length:nc},(_,c)=>`<col min="${c+1}" max="${c+1}" width="${s.w?.[c]||14}" customWidth="1"/>`).join('')}</cols><sheetData>${s.rows.map((r,y)=>`<row r="${y+1}">${r.map((v,x)=>xcell(v,xcol(x)+(y+1))).join('')}</row>`).join('')}</sheetData>${h&&s.rows.length>h?`<autoFilter ref="A${h}:${xcol(s.rows[h-1].length-1)}${s.last||s.rows.length}"/>`:''}</worksheet>`)});
+ return zipMake(f)}
+const xhead=l=>l.map(h=>({h}));
+/* the first sheet as rows of text; dates come out as Excel's day numbers and are read by xdate */
+async function xlsxRead(u){const fl=await zipRead(u),dec=new TextDecoder(),get=n=>{const f=fl.find(x=>x.name.toLowerCase()===n.toLowerCase());return f?new DOMParser().parseFromString(dec.decode(f.data),'application/xml'):null},all=(d,t)=>[...d.getElementsByTagNameNS('*',t)];
+ const wb=get('xl/workbook.xml'),rel=get('xl/_rels/workbook.xml.rels');if(!wb||!rel)throw new Error('this is not an Excel .xlsx file');
+ const sh=all(wb,'sheet')[0],id=[...sh.attributes].find(a=>a.localName==='id'&&a.name!=='id')?.value,tg=all(rel,'Relationship').find(r=>r.getAttribute('Id')===id)?.getAttribute('Target')||'worksheets/sheet1.xml';
+ const ws=get(tg.startsWith('/')?tg.slice(1):'xl/'+tg);if(!ws)throw new Error('the first sheet could not be read');
+ const txt=n=>all(n,'t').filter(t=>t.parentNode.localName!=='rPh').map(t=>t.textContent).join(''),ss=get('xl/sharedStrings.xml'),S=ss?all(ss,'si').map(txt):[];
+ return all(ws,'row').map(r=>{const out=[];let c=0;for(const e of all(r,'c')){const a=/^[A-Z]+/.exec(e.getAttribute('r')||'')?.[0];if(a)c=[...a].reduce((n,x)=>n*26+x.charCodeAt(0)-64,0)-1;const t=e.getAttribute('t'),v=all(e,'v')[0]?.textContent??'';
+   out[c++]=t==='s'?S[+v]??'':t==='inlineStr'?txt(e):t==='str'||t==='e'||t==='b'?v:v===''?'':String(Number(v))}return Array.from(out,x=>String(x??'').trim())})}
+function csvRead(t){t=t.replace(/^﻿/,'');const l1=t.split(/\r?\n/)[0]||'',sep=[',',';','\t'].sort((a,b)=>l1.split(b).length-l1.split(a).length)[0],rows=[];let r=[],c='',q=false;
+ for(let i=0;i<t.length;i++){const ch=t[i];if(q){if(ch==='"'){if(t[i+1]==='"'){c+='"';i++}else q=false}else c+=ch}else if(ch==='"'&&!c)q=true;else if(ch===sep){r.push(c.trim());c=''}else if(ch==='\n'){r.push(c.trim());rows.push(r);r=[];c=''}else if(ch!=='\r')c+=ch}
+ if(c||r.length){r.push(c.trim());rows.push(r)}return rows}
+/* any usual way of writing a date; 5/4/2026 is read the Indian way, 5 April */
+function xdate(v){v=String(v||'').trim();if(!v)return '';const ok=(y,m,d)=>{y=+y;if(y<100)y+=2000;const x=new Date(y,m-1,+d);return x.getFullYear()===y&&x.getMonth()===m-1&&x.getDate()===+d?iso(x):''};let m;
+ if(/^\d{5}(\.\d+)?$/.test(v)){const x=new Date((Math.floor(+v)-25569)*864e5);return ok(x.getUTCFullYear(),x.getUTCMonth()+1,x.getUTCDate())}
+ if(m=/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})/.exec(v))return ok(m[1],+m[2],m[3]);
+ if(m=/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{2,4})/.exec(v))return +m[2]>12?ok(m[3],+m[1],m[2]):ok(m[3],+m[2],m[1]);
+ const mo=x=>MONTHS.findIndex(n=>n.slice(0,3).toLowerCase()===x.slice(0,3).toLowerCase())+1;
+ if((m=/^(\d{1,2})(?:st|nd|rd|th)?[\s\-]+([A-Za-z]{3,9})[\s\-,]+(\d{2,4})/.exec(v))&&mo(m[2]))return ok(m[3],mo(m[2]),m[1]);
+ if((m=/^([A-Za-z]{3,9})\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})/.exec(v))&&mo(m[1]))return ok(m[3],mo(m[1]),m[2]);return ''}
+
+/* ---------- leads to and from Excel ---------- */
+const LXC=[['name','Name',26,'leadname|fullname|client|clientname|customer|customername|company|companyname|lead'],['contact','Contact person',20,'contact|contactname'],['phone','Phone',17,'mobile|phonenumber|phoneno|mobilenumber|mobileno|contactnumber|contactno|whatsapp|whatsappnumber|telephone'],['email','Email',26,'emailaddress|emailid|mail'],['city','City / country',16,'city|location|place|address|country'],['source','Source',14,'leadsource|platform|channel'],['stage','Stage',14,'status|leadstatus|leadstage'],['date','Enquiry date',14,'date|createdtime|createddate|createdon|leaddate|enquiredon'],['need','What they want',34,'requirement|requirements|service|services|need|enquiry|inquiry|interestedin|project|lookingfor'],['value','Expected value',15,'value|budget|amount|dealvalue|estimate|price'],['cur','Currency',10,''],['event','Shoot / event date',16,'eventdate|shootdate|weddingdate'],['follow','Follow up on',14,'followup|followupdate|nextfollowup|followupon'],['fnote','What to do',24,'nextstep|nextaction|todo|action'],['lost','Why it was lost',20,'lostreason|reason'],['notes','Notes',36,'note|remarks|remark|comments|comment|message|description']];
+const LXD=['date','event','follow'],hkey=s=>String(s||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+const LXSKIP=['stagehistory','lastcontact','clientinapp','appid'];
+const leadFile=async(name,sheets)=>{const p=await saveLocal('leads',name,b64e(xlsxMake(sheets)));desk.shell.showItemInFolder(p).catch(()=>{});return p};
+$('#lexp').addEventListener('click',async()=>{try{
+ if(!leads.length){toast('There are no leads to export yet. Use “Blank sheet” to get one to fill in.');return}
+ const l=leads.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||'')),sn=k=>STAGES.find(s=>s[0]===(k||'new'))?.[1]||k;
+ const rows=[xhead([...LXC.map(c=>c[1]),'Stage history','Last contact','Client in app','App ID']),...l.map(x=>{const t=touches.filter(t=>t.lead===x.id).sort(tSort)[0];return [...LXC.map(([k])=>LXD.includes(k)?{d:x[k]}:k==='stage'?sn(x.stage):k==='value'?(x.value?num(x.value):''):k==='cur'?x.cur||'INR':x[k]||''),stagesOf(x).map(s=>`${sn(s.s)} ${s.d?fmt(s.d):''}`.trim()).join(' → '),t?{d:t.date}:'',x.client||'',x.id]})];
+ const hist=touches.filter(t=>t.lead&&leadOf(t.lead)).sort(tSort).map(t=>[{d:t.date},leadOf(t.lead).name,t.type,t.note||'',{d:t.next},t.nnote||'',t.by||'']);
+ await leadFile(`Leads ${today()}.xlsx`,[{name:'Leads',w:[...LXC.map(c=>c[2]),44,14,20,16],rows,head:1},{name:'Contact history',w:[14,26,14,50,14,30,14],rows:[xhead(['Date','Lead','How','Notes','Next follow-up','What to do','By']),...hist],head:1}]);
+ toast(`Exported ${l.length} lead${l.length===1?'':'s'} to Documents › Leads on this Mac`)}catch(err){toast('Could not export: '+err.message)}});
+$('#lblank').addEventListener('click',async()=>{try{await leadFile('Leads to import (blank).xlsx',[{name:'Leads',w:LXC.map(c=>c[2]),rows:[xhead(LXC.map(c=>c[1]))],head:1},{name:'How to fill it in',w:[22,80],rows:[xhead(['Column','What to type']),['Name','Needed. One lead on each row.'],['Stage',STAGES.map(s=>s[1]).join(', ')+'. Empty means New enquiry.'],['Dates','Like 25/12/2026 (day first) or 25 Dec 2026.'],['Currency',Object.keys(CURS).join(', ')+'. Empty means INR.'],['Source','Any source; new ones are kept as typed.'],['Other columns','You can add your own. They are kept in the lead’s notes.']],head:1}]);toast('Blank sheet saved in Documents › Leads. Fill it in, save it, then use Import.')}catch(err){toast('Could not save: '+err.message)}});
+$('#limp').addEventListener('click',()=>$('#limpf').click());
+$('#limpf').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(f)try{await importLeads(f)}catch(err){toast('Could not import: '+err.message)}});
+function leadStageOf(v){const h=hkey(v);if(!h)return 'new';for(const[k,n]of STAGES)if(h===k||h===hkey(n))return k;
+ if(/lost|drop|notinterested|reject|dead/.test(h))return 'lost';if(/won|convert|booked|confirmed/.test(h))return 'won';if(/quot|proposal|negotiat/.test(h))return 'quoted';if(/contacted|called|followup|progress|talk/.test(h))return 'contacted';if(/new|fresh|open/.test(h))return 'new';return ''}
+async function importLeads(f){
+ if(/\.xls$/i.test(f.name))throw new Error('this is the old .xls format. Open it in Excel or Numbers, save it as .xlsx, then import that.');
+ const u=new Uint8Array(await f.arrayBuffer()),rows=u[0]===0x50&&u[1]===0x4b?await xlsxRead(u):csvRead(new TextDecoder().decode(u));
+ const map=r=>{const hs=r.map(hkey),m={};for(const[k,n]of LXC){const i=hs.indexOf(hkey(n));if(i>=0)m[k]=i}for(const[k,,,al]of LXC)if(m[k]===undefined)for(const a of al.split('|')){const i=a?hs.indexOf(a):-1;if(i>=0&&!Object.values(m).includes(i)){m[k]=i;break}}return m};
+ let hi=-1,m={};for(let i=0;i<Math.min(rows.length,15);i++){const x=map(rows[i]);if(x.name!==undefined&&Object.keys(x).length>Object.keys(m).length){m=x;hi=i}}
+ if(hi<0)throw new Error('no “Name” column was found. The first row should have column headings; “Blank sheet” gives you one.');
+ const H=rows[hi],idc=H.map(hkey).indexOf('appid'),used=new Set(Object.values(m)),xtra=H.map((h,i)=>[h,i]).filter(([h,i])=>h&&!used.has(i)&&!LXSKIP.includes(hkey(h)));
+ const ph=v=>{const d=String(v||'').replace(/\D/g,'');return d.length>=7?d.slice(-10):''},lc=v=>String(v||'').trim().toLowerCase(),known=leads.slice(),add=[],pat=[];let same=0,noName=0,twice=0,badD=0;
+ for(const r of rows.slice(hi+1)){if(!r.some(Boolean))continue;const o={};for(const[k]of LXC)o[k]=m[k]===undefined?'':r[m[k]]||'';
+  if(!o.name)o.name=o.contact||o.phone||o.email;if(!o.name){noName++;continue}
+  const ns=[o.notes];for(const k of LXD)if(o[k]){const d=xdate(o[k]);if(!d){badD++;ns.push(`${LXC.find(c=>c[0]===k)[1]}: ${o[k]}`)}o[k]=d}
+  const stT=o.stage;o.stage=leadStageOf(stT);if(!o.stage){o.stage='new';ns.push('Stage: '+stT)}
+  o.cur=o.cur.toUpperCase();if(o.cur==='INR'||!CURS[o.cur])o.cur='';const vt=o.value;o.value=num(vt)?String(num(vt)):'';if(vt&&!o.value&&vt!=='0')ns.push('Expected value: '+vt);
+  for(const[h,i]of xtra)if(r[i])ns.push(`${h}: ${r[i]}`);o.notes=ns.filter(Boolean).join('\n');if(o.stage!=='lost')o.lost='';
+  const id=idc>=0?r[idc]:'',hit=l=>(id&&l.id===id)||(!id||!leads.some(x=>x.id===id))&&(ph(o.phone)?ph(l.phone)===ph(o.phone):o.email?lc(l.email)===lc(o.email):lc(l.name)===lc(o.name)&&(!o.need||!l.need||lc(l.need)===lc(o.need)));
+  const ex=known.find(hit);
+  if(ex){if(add.includes(ex)){twice++;continue}const p={};for(const[k]of LXC)if(o[k]&&String(ex[k]||(k==='stage'?'new':''))!==String(o[k])&&!(k==='stage'&&!stT)&&!(k==='value'&&num(ex.value)===num(o.value)))p[k]=o[k];if(Object.keys(p).length)pat.push({ex,p});else same++;continue}
+  const d=o.date||today(),l={id:uid(),...o,date:d,stages:[{s:'new',d,by:me},...(o.stage!=='new'?[{s:o.stage,d:today(),by:me}]:[])],...(o.stage==='won'?{wonOn:today()}:{}),created:Date.now(),by:me};add.push(l);known.push(l)}
+ const n=(x,w)=>`${x} ${w}${x===1?'':'s'}`,info=[`${n(add.length,'new lead')}.`,pat.length+same?`${n(pat.length+same,'row')} already in the app (same phone, email or name)${pat.length?`, ${pat.length} with different details`:', with nothing changed'}.`:'',twice?`${n(twice,'repeated row')} in the file left out.`:'',noName?`${n(noName,'row')} without a name left out.`:'',badD?`${n(badD,'date')} could not be read; kept in the notes.`:'','Columns found: '+LXC.filter(c=>m[c[0]]!==undefined).map(c=>c[1]).join(', ')+'.',xtra.length?'Kept in notes: '+xtra.map(x=>x[0]).join(', ')+'.':''].filter(Boolean).join(' ');
+ if(!add.length&&!pat.length){toast('Nothing new to import. '+info);return}
+ const a=await askScope({title:'Import leads from '+f.name,text:info,opts:[...(add.length?[['add','Add the new leads only']]:[]),...(pat.length?[['both',add.length?'Add the new leads and update the ones already here':'Update the leads already here','Only filled-in boxes are copied; empty ones in the file don’t erase anything.']]:[]),['no','Don’t import']],kind:'text',label:''});
+ if(!a||a.mode==='no')return;
+ const ch=add.map(l=>({add:l}));if(a.mode==='both')for(const{ex,p}of pat)ch.push({patch:{id:ex.id,...p,...(p.stage?{...stageCh(ex,p.stage),...(p.stage==='won'?{wonOn:today()}:{})}:{}),updated:Date.now(),updatedBy:me}});
+ if(await commit({lead:ch})){drawLeads();toast(`${add.length} added${a.mode==='both'?`, ${pat.length} updated`:''}`)}
+}
+
+/* ---------- accounts for the CA: one workbook, with copies of the documents behind it ---------- */
+function caPreset(p){const t=today(),y=+t.slice(0,4),m=+t.slice(5,7),fy=m>=4?y:y-1,last=(a,b)=>iso(new Date(a,b,0));let f,o;
+ if(p==='fy'){f=fy+'-04-01';o=t}if(p==='lfy'){f=fy-1+'-04-01';o=fy+'-03-31'}if(p==='this'){f=t.slice(0,7)+'-01';o=last(y,m)}
+ if(p==='last'){f=iso(new Date(y,m-2,1));o=last(y,m-1)}if(p==='q'){const q=Math.floor((m-1)/3)*3;f=iso(new Date(y,q-3,1));o=last(y,q)}$('#cafrom').value=f;$('#cato').value=o;caInfo()}
+const caIn=(d,f,t)=>(d||'')>=f&&(d||'')<=t;
+function caInfo(){const f=$('#cafrom').value,t=$('#cato').value;if(!f||!t)return;const n=(x,w)=>`${x} ${w}${x===1?'':'s'}`;$('#cainfo').textContent=f>t?'The From date is after the To date.':[n(invoices.filter(i=>i.kind!=='cn'&&caIn(i.date,f,t)).length,'bill'),n(receipts.filter(r=>caIn(r.date,f,t)).length,'receipt'),n(costs.filter(c=>caIn(c.date,f,t)).length,'business expense'),n(staffPays.filter(v=>caIn(v.date,f,t)).length,'staff payment')].join(' · ')+' in this period.'}
+function openCa(){if(!ready){toast('Connect to Google Drive first — see the box at the top.');return}caPreset('fy');$('#cadlg').showModal()}
+$('#dca').addEventListener('click',openCa);$('#sca').addEventListener('click',openCa);
+$('#capre').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(b)caPreset(b.dataset.p)});
+for(const x of ['#cafrom','#cato'])$(x).addEventListener('change',caInfo);
+/* every figure in INR; bills and receipts in another currency also show the original amount and rate */
+function caBook(f,t){
+ const b=B(),inP=x=>caIn(x.date,f,t),byD=(a,c)=>(a.date||'').localeCompare(c.date||'')||String(a.no||'').localeCompare(String(c.no||'')),S=(l,k)=>r2(l.reduce((a,x)=>a+x[k],0)),sheets=[],docs=[];
+ const doc=(type,no,date,party,sub,file,label)=>{if(file)docs.push({type,no,date,party,sub,file,label:label||file})};
+ const sheet=(name,cols,rows,tot)=>{sheets.push({name,w:cols.map(c=>c[1]),head:1,last:rows.length+1,rows:[xhead(cols.map(c=>c[0])),...rows,...(rows.length&&tot?[[],cols.map((c,i)=>i===0?{b:'Total'}:c[2]?{b:r2(rows.reduce((a,r)=>a+(typeof r[i]==='number'?r[i]:0),0))}:'')]:[])]})};
+ const money=i=>{const K=i.cur,k=v=>toInr(v,K,i.fx),R=Number(i.round)||0;return {sub:k(i.sub),cgst:k(i.cgst),sgst:k(i.sgst),igst:k(i.igst),reimb:k(i.reimb),round:K&&K!=='INR'?r2(R*(num(i.fx)||fxLast(K))):R,total:k(i.total)}};
+ const fxC=i=>i.cur&&i.cur!=='INR'?[i.cur,num(i.total??i.amount),num(i.fx)||fxLast(i.cur)]:['INR','',''];
+ const desc=i=>(i.lines||[]).map(l=>l.desc).join('; ');
+ const bills=invoices.filter(i=>i.kind!=='cn'&&inP(i)).sort(byD),cns=invoices.filter(i=>i.kind==='cn'&&!i.cancelled&&inP(i)).sort(byD),good=bills.filter(i=>!i.cancelled).map(money),cm=cns.map(money);
+ const party=i=>[i.client,i.to?.billName||i.to?.name||i.client,i.to?.gstin||'',i.to?.pan||''],Z={sub:0,cgst:0,sgst:0,igst:0,reimb:0,round:0,total:0},mv=m=>[m.sub,m.cgst,m.sgst,m.igst,m.reimb,m.round,m.total];
+ const MC=[['Services (taxable value)',15,1],['CGST',12,1],['SGST',12,1],['IGST',12,1],['Reimbursements',15,1],['Round off',10,1],['Total',15,1],['Currency',9],['Total in that currency',14],['Rate to INR',11]];
+ sheet('Sales',[['Bill no',16],['Date',13],['Due date',13],['Client',24],['Billed to',28],['GSTIN',19],['PAN',13],['Place of supply',20],['Type',20],['SAC',9],['GST %',8],...MC,['Status',22],['Particulars',50]],bills.map(i=>{doc('Bill',i.no,i.date,i.client,'invoices',i.file);const c=i.cancelled,m=c?Z:money(i);return [i.no,{d:i.date},{d:i.due},...party(i),i.export?'Outside India':posOf(i.to,b),i.kind==='reimb'?'Reimbursement bill':i.export?'Export (no GST)':i.tax?'Tax invoice':'Invoice (no GST)',i.kind==='reimb'?'':b.sac||'998383',i.tax?{n:num(i.g)}:'',...mv(m),...fxC(i),c?`Cancelled ${fmt(c.date)}${c.reason?': '+c.reason:''}`:i.creditedFull?'Credited in full: '+i.creditedFull:num(i.credited)?'Part credited':'Issued',(c?`(was ${inr(money(i).total)}) `:'')+desc(i)]}),1);
+ sheet('Credit notes',[['Credit note no',16],['Date',13],['Against bill',16],['Client',24],['Billed to',28],['GSTIN',19],['PAN',13],...MC,['Reason',40]],cns.map(i=>{doc('Credit note',i.no,i.date,i.client,'invoices',i.file);return [i.no,{d:i.date},i.ref||'',...party(i),...mv(money(i)),...fxC(i),i.lines?.[0]?.detail||'']}),1);
+ /* money in: receipts, and amounts marked as paid without one */
+ const L=ledger(true),cash=r=>!['Client credit','Credit note'].includes(r.mode),rcs=receipts.filter(inP).sort(byD),man=L.inc.filter(x=>x.src==='man'&&inP(x));
+ const rIn=rcs.filter(cash).map(r=>({r,a:toInr(r.amount,r.cur,r.fx),tds:toInr(r.tds,r.cur,r.fx)}));
+ sheet('Money received',[['Receipt no',15],['Date',13],['Client',24],['PAN',13],['TAN',13],['Mode',16],['Reference',20],['Received',15,1],['TDS deducted',13,1],['Received + TDS',15,1],['Adjusted (no money)',16,1],['Currency',9],['Amount in that currency',14],['Rate to INR',11],['Against',44],['Note',36]],[...rcs.map(r=>{doc('Receipt',r.no,r.date,r.client,'receipts',r.file);const c=cash(r),a=toInr(r.amount,r.cur,r.fx),td=toInr(r.tds,r.cur,r.fx);return [r.no,{d:r.date},r.client,r.to?.pan||'',r.to?.tan||'',r.mode||'',r.ref||'',c?a:0,c?td:0,c?r2(a+td):0,c?0:a,...fxC(r),(r.allocs||[]).map(x=>x.label||'Advance').join('; '),r.note||'']}),...man.map(x=>['(no receipt)',{d:x.date},x.label.replace(/ \(marked paid\)$/,''),'','','','',x.amt,0,x.amt,0,'INR','','','Marked as paid in the app',''])],1);
+ /* money out */
+ const jobE=shoots.flatMap(s=>(s.expenses||[]).filter(e=>num(e.amount)).map(e=>({e,s,date:e.date||s.date,amt:cInr(e.amount,s.client)}))).filter(inP),cs=costs.filter(inP),D=(type,no,date,p,l)=>(l||[]).map(d=>{doc(type,no,date,p,'expenses',d.file,d.name);return d.name||d.file}).join('; ');
+ sheet('Expenses',[['Date',13],['Kind',20],['Category',24],['Particulars',44],['Client / job',30],['Paid by',14],['Amount',15,1],['Reimbursable',13],['Documents',40],['Entered by',14]],[...cs.map(c=>({date:c.date,row:[{d:c.date},'Business expense',c.cat||'',c.desc||'','',c.mode||'',num(c.amount),'No',D('Business expense','',c.date,[c.cat,c.desc].filter(Boolean).join(' – '),c.docs),c.by||'']})),...jobE.map(({e,s,date,amt})=>({date,row:[{d:date},'Job expense',e.type||'',e.desc||'',s.client+(s.project?' – '+s.project:''),'',amt,'Yes',D('Job expense','',date,s.client+' – '+(e.type||''),e.docs),'']}))].sort(byD).map(x=>x.row),1);
+ const sp=staffPays.filter(inP).sort(byD),fee=L.out.filter(x=>x.src==='fee'&&inP(x));
+ sheet('Staff payments',[['Voucher no',15],['Date',13],['Paid to',24],['Amount paid',15,1],['Bonus / deduction inside it',16],['Mode',14],['Reference',20],['For',60],['Note',34]],[...sp.map(v=>{doc('Staff payment',v.no,v.date,v.name,'staff-payments',v.file);return [v.no,{d:v.date},v.name,num(v.amount),spAdjSum(adjOf(v))||'',v.mode||'',v.ref||'',[...(v.items||[]).map(i=>`${i.label||'Advance'} ${inr(i.amt)}`),...adjOf(v).map(x=>`${x.note||'Adjustment'} ${x.amt}`)].join('; '),v.note||'']}),...fee.map(x=>['(no voucher)',{d:x.date},x.label.split(' · ').slice(x.label.startsWith('Salary')?1:0)[0],x.amt,'','','',x.label,'Marked as paid in the app'])],1);
+ /* what is owed at the end of the period */
+ const end=t>today()?today():t,owe=clients().map(c=>{const r=statementRows(c).filter(r=>(r.d||'')<=end),gst=invoices.filter(i=>live(i)&&i.tax&&(i.date||'')<=end&&(i.client||'').toLowerCase()===c.toLowerCase()).reduce((a,i)=>a+num(i.cgst)+num(i.sgst)+num(i.igst)+(Number(i.round)||0),0),dr=r2(r.reduce((a,x)=>a+x.dr,0)+gst),cr=r2(r.reduce((a,x)=>a+x.cr,0));return {c,dr,cr,bal:r2(dr-cr),K:curOf(c)}}).filter(x=>Math.abs(x.bal)>0.009);
+ const fxB=x=>x.K==='INR'?x.bal:r2(x.bal*fxLast(x.K));
+ sheet('Owed by clients',[['Client',28],['Billed to',28],['GSTIN',19],['Currency',9],['Charged to date',16],['Received to date',16],['Balance',16],['Balance in INR',16,1],['',26]],owe.map(x=>{const p=profOf(x.c);return [x.c,p?.billName||x.c,p?.gstin||'',x.K,x.dr,x.cr,x.bal,fxB(x),x.bal<0?'Advance held from client':'Receivable']}),1);
+ const pb=payables.filter(x=>(x.date||x.due||'')<=end&&(!x.paid||(x.paid.date||'')>end));
+ sheet('Bills to pay',[['Supplier',28],['Category',24],['Their bill no',16],['Bill date',13],['Due date',13],['Amount',15,1],['Particulars',40],['Documents',36]],pb.map(x=>[x.vendor||'',x.cat||'',x.no||'',{d:x.date},{d:x.due},num(x.amount),x.desc||'',D('Bill to pay',x.no||'',x.date,x.vendor,x.docs)]),1);
+ /* work that has no bill yet, so receipts without a bill can be explained */
+ const ub=[...shoots.filter(s=>inP(s)&&!isMonthly(s)&&jobTotal(s)>0&&!billedIn(s.id)).map(s=>[{d:s.date},s.client,s.project||workLabel(s),cInr(jobTotal(s),s.client),payOf(s)]),...allPlans().flatMap(p=>monthsOf(p).filter(m=>caIn(m+'-01',f,t)&&!monthBilled(mkey(p.client,m))).map(m=>[{d:m+'-01'},p.client,'Monthly plan – '+mLabel(m),cInr(feeAt(p,m),p.client),months[mkey(p.client,m)]?.paid?'Paid':'']))];
+ sheet('Work without a bill',[['Date',13],['Client',28],['Work',44],['Amount',15,1],['Payment',16]],ub,1);
+ /* day book: every rupee in and out in date order */
+ const bk=[...rIn.map(({r,a})=>({d:r.date,v:'Receipt',no:r.no,p:r.client,c:'Received from client',m:r.mode||'',in:a,out:0})),...man.map(x=>({d:x.date,v:'Marked paid',no:'',p:x.label,c:'Received from client',m:'',in:x.amt,out:0})),...cs.map(c=>({d:c.date,v:'Business expense',no:'',p:c.desc||c.cat,c:c.cat||'Other',m:c.mode||'',in:0,out:num(c.amount)})),...jobE.map(x=>({d:x.date,v:'Job expense',no:'',p:x.s.client+(x.e.desc?' – '+x.e.desc:''),c:x.e.type||'Other',m:'',in:0,out:x.amt})),...sp.map(v=>({d:v.date,v:'Staff payment',no:v.no,p:v.name,c:'Staff pay',m:v.mode||'',in:0,out:num(v.amount)})),...fee.map(x=>({d:x.date,v:'Marked paid',no:'',p:x.label,c:'Staff pay',m:'',in:0,out:x.amt}))].sort((a,c)=>(a.d||'').localeCompare(c.d||'')||c.in-a.in);
+ let run=0;sheet('Day book',[['Date',13],['Voucher',18],['Number',15],['Party / particulars',44],['Account head',26],['Mode',14],['Money in',15,1],['Money out',15,1],['Net so far',15]],bk.map(x=>{run=r2(run+x.in-x.out);return [{d:x.d},x.v,x.no,x.p,x.c,x.m,x.in,x.out,run]}),1);
+ /* summary first */
+ const net=k=>r2(S(good,k)-S(cm,k)),got=r2(rIn.reduce((a,x)=>a+x.a,0)+S(man,'amt')),tds=S(rIn,'tds'),cat={};for(const c of cs)cat[c.cat||'Other']=r2((cat[c.cat||'Other']||0)+num(c.amount));
+ const je=S(jobE,'amt'),st=r2(sp.reduce((a,v)=>a+num(v.amount),0)+S(fee,'amt')),bx=r2(Object.values(cat).reduce((a,x)=>a+x,0)),out=r2(je+st+bx),rec=r2(owe.filter(x=>x.bal>0).reduce((a,x)=>a+fxB(x),0)),adv=r2(-owe.filter(x=>x.bal<0).reduce((a,x)=>a+fxB(x),0)),pay=r2(pb.reduce((a,x)=>a+num(x.amount),0));
+ const sum=[['Sales billed'],['Services (taxable value)',S(good,'sub')],['Reimbursements billed',S(good,'reimb')],['CGST',S(good,'cgst')],['SGST',S(good,'sgst')],['IGST',S(good,'igst')],['Round off',S(good,'round')],['Total billed',S(good,'total'),1],['Less credit notes',S(cm,'total')],['Net billed',net('total'),1],
+  ['Money received'],['Received from clients',got],['TDS deducted by clients',tds],['Received and TDS',r2(got+tds),1],
+  ['Money paid out'],...Object.entries(cat).sort((a,c)=>c[1]-a[1]).map(([k,v])=>[k,v]),['Job expenses (reimbursable)',je],['Staff payments',st],['Total paid out',out,1],['Money received less paid out',r2(got-out),1],
+  [`Balances on ${fmt(end)}`],['Owed by clients',rec],['Advances held from clients',adv],['Bills to pay',pay]];
+ const who=[['Business',b.legal||biz],['GSTIN',b.gstin||(b.gstReg?'':'Not registered for GST')],['PAN',b.pan||''],['Period',`${fmt(f)} to ${fmt(t)}`],['Prepared on',fmt(today())]].filter(x=>x[1]);
+ const notesX=['All amounts are in Indian rupees. Bills and receipts in another currency are converted at the rate saved on each one.','Sales are by bill date. Money received and paid out are by the date of payment.','Cancelled bills are listed with zero amounts so that the numbering is complete.','“Owed by clients” covers all work recorded up to that date, billed or not, and the GST on bills; “Work without a bill” lists the part not billed yet.','GST paid on purchases is not recorded separately in the app; please take it from the suppliers’ bills.'];
+ sheets.unshift({name:'Summary',w:[40,20],rows:[[{t:'Statement of accounts'}],[],...who.map(([a,v])=>[{b:a},v]),[],...sum.flatMap(([a,v,x])=>v===undefined?[[],[{h:a},{h:'Amount (INR)'}]]:[x?[{b:a},{b:v}]:[a,v]]),[],[{b:'Notes'}],...notesX.map(x=>[x])]});
+ return {sheets,docs,sum,who,notesX}}
+function caPdf(k,logo){const {jsPDF}=window.jspdf,doc=new jsPDF({unit:'pt',format:'a4'}),W=doc.internal.pageSize.getWidth(),tc=hexRgb(B().color);
+ if(logo){const hh=60,w=logo.w/logo.h*hh;doc.addImage(logo.url,'PNG',34,22,w,hh)}
+ doc.setFont('helvetica','bold');doc.setFontSize(18);doc.setTextColor(...tc);doc.text('STATEMENT OF ACCOUNTS',W-40,48,{align:'right'});doc.setFontSize(10);doc.setTextColor(60);doc.text(T(k.who.find(x=>x[0]==='Period')[1]),W-40,66,{align:'right'});
+ doc.autoTable({startY:98,body:k.who.filter(x=>x[0]!=='Period').map(r=>r.map(T)),theme:'plain',margin:{left:40,right:40},styles:{fontSize:9.5,cellPadding:2},columnStyles:{0:{cellWidth:90,fontStyle:'bold'}}});
+ const neg=v=>(v<0?'-':'')+inr(Math.abs(v));
+ doc.autoTable({startY:doc.lastAutoTable.finalY+12,body:k.sum.map(([a,v,x])=>v===undefined?[{content:T(a),colSpan:2,styles:{fillColor:tc,textColor:255,fontStyle:'bold'}}]:[{content:T(a),styles:{fontStyle:x?'bold':'normal'}},{content:neg(v),styles:{halign:'right',fontStyle:x?'bold':'normal'}}]),theme:'grid',rowPageBreak:'avoid',margin:{left:40,right:40,bottom:44},styles:{fontSize:9.5,cellPadding:4.5,lineColor:225,textColor:40},columnStyles:{1:{cellWidth:130}}});
+ doc.autoTable({startY:doc.lastAutoTable.finalY+14,body:k.notesX.map(x=>[T(x.replace(/[“”]/g,'"').replace(/’/g,"'"))]),theme:'plain',margin:{left:40,right:40,bottom:44},styles:{fontSize:8.5,cellPadding:2,textColor:110}});
+ for(let i=1,n=doc.getNumberOfPages();i<=n;i++){doc.setPage(i);doc.setFontSize(8);doc.setTextColor(150);doc.text(`All amounts in INR · Page ${i} of ${n}`,W/2,doc.internal.pageSize.getHeight()-22,{align:'center'})}return doc}
+$('#cafrm').addEventListener('submit',async e=>{e.preventDefault();const f=$('#cafrom').value,t=$('#cato').value;if(!f||!t||f>t){toast('Check the From and To dates');return}
+ const go=$('#cago'),busyT=x=>{go.textContent=x};go.disabled=true;busyT('Preparing…');
+ try{const k=caBook(f,t),base=`Accounts ${f} to ${t}`;let path,miss=0,n=0;
+  if($('#cadocs').checked){await libs();const files=[],names=new Set(),FD={invoices:'Bills',receipts:'Receipts','staff-payments':'Staff payments',expenses:'Expense documents'},clean=s=>String(s||'').replace(/[–—]/g,'-').replace(/[\/\\:*?"<>|\u0000-\u001f]+/g,' ').replace(/\s+/g,' ').trim(),done={};
+   for(const d of k.docs){busyT(`Copying documents… ${++n} of ${k.docs.length}`);const key=d.sub+'/'+d.file;if(done[key]){d.out=done[key];continue}
+    let data=null;for(const p of new Set([at(d.sub)+'/'+d.file,lp(d.sub)+'/'+d.file]))try{if(await fs.exists(p)){data=b64d(await fs.readFile(p,'base64'));break}}catch(x){}
+    if(!data){miss++;continue}
+    const ext=(/\.[a-z0-9]{1,5}$/i.exec(d.file)||[''])[0];let nm=d.sub==='expenses'?clean(`${d.date||''} ${d.party||''} ${d.label.replace(/\.[^.]+$/,'')}`).slice(0,100)+ext:clean(d.file),i=2,o=nm;while(names.has((FD[d.sub]+'/'+o).toLowerCase()))o=nm.slice(0,nm.length-ext.length)+` (${i++})`+ext;
+    d.out=done[key]=FD[d.sub]+'/'+o;names.add(d.out.toLowerCase());files.push({name:base+'/'+d.out,data})}
+   k.sheets.push({name:'Documents',w:[18,16,13,40,70],head:1,rows:[xhead(['Type','Number','Date','Party','File in this package']),...k.docs.map(d=>[d.type,d.no||'',{d:d.date},d.party||'',d.out||'Not found on this Mac or in Google Drive'])]});
+   files.unshift({name:`${base}/${base}.xlsx`,data:xlsxMake(k.sheets)},{name:`${base}/Summary ${f} to ${t}.pdf`,data:new Uint8Array(caPdf(k,await logoData()).output('arraybuffer'))});
+   path=await saveLocal('accounts',base+'.zip',b64e(zipMake(files)))}
+  else path=await saveLocal('accounts',base+'.xlsx',b64e(xlsxMake(k.sheets)));
+  $('#cadlg').close();desk.shell.showItemInFolder(path).catch(()=>{});toast(`Saved in Documents › Accounts for CA${miss?`. ${miss} document${miss===1?' was':'s were'} not found; see the Documents sheet`:''}`)}
+ catch(err){toast('Could not make the accounts file: '+err.message)}go.disabled=false;busyT('Create accounts file')});
+
 let pvSave=null,pvPath='',pvN=0;
 async function showPreview(doc,title,onSave,hint){
  pvSave=onSave||null;$('#pvt').textContent=title;$('#pvh').textContent=hint||'';$('#pvsave').classList.toggle('hide',!onSave);
@@ -2229,7 +2466,7 @@ $('#edel').addEventListener('click',async()=>{const n=eCur;if(!n)return;
 });
 
 /* ---------- business details & bills ---------- */
-const BDEF={itemTypes:'Reel\nCarousel\nSlide\nPhoto',newItems:'1|reel|',leadSources:'Instagram\nReferral\nWebsite\nWhatsApp\nGoogle\nYouTube\nWalk-in\nOther',swift:'',lut:'',legal:'',address:'',phone:'',email:'',pan:'',gstin:'',state:'',bankName:'',accNo:'',bank:'',ifsc:'',upi:'',prefix:'SC-',start:'1',
+const BDEF={planBill:'none',itemTypes:'Reel\nCarousel\nSlide\nPhoto',newItems:'1|reel|',leadSources:'Instagram\nReferral\nWebsite\nWhatsApp\nGoogle\nYouTube\nWalk-in\nOther',swift:'',lut:'',legal:'',address:'',phone:'',email:'',pan:'',gstin:'',state:'',bankName:'',accNo:'',bank:'',ifsc:'',upi:'',prefix:'SC-',start:'1',
  terms:'50% advance required for booking confirmation.\nRemaining payment due upon delivery.\nAccepted modes: UPI / Bank Transfer / Cash.',gstReg:'',gstRate:'18',sac:'998383',color:'#4DB6C4',dueDays:'7',soonDays:'7',planIncome:'plan',fyNum:'',tdsRate:'10',upiQr:'1',quotePrefix:'QT-',quoteValid:'15',quoteAdv:'50',revOn:'1',revFree:'2',revInBills:'',revInReport:'1',lockMins:'10',fullPhotos:'',expTypes:'Travel\nStay\nFood\nEquipment rental\nOther',costCats:'Rent\nEquipment\nSoftware and subscriptions\nTravel\nMarketing\nInternet and phone\nRepairs\nFuel\nOther',payModes:'UPI\nBank transfer\nCash\nCheque\nCard\nOther'};
 const BF=Object.keys(BDEF);
 const B=()=>({...BDEF,...business});
@@ -2301,6 +2538,7 @@ function openBill(client){
 }
 function bpreset(p){
  const n=new Date();let a,b;
+ if(p==='next'){a=new Date(n.getFullYear(),n.getMonth()+1,1);b=new Date(n.getFullYear(),n.getMonth()+2,0)}
  if(p==='this'){a=new Date(n.getFullYear(),n.getMonth(),1);b=new Date(n.getFullYear(),n.getMonth()+1,0)}
  if(p==='last'){a=new Date(n.getFullYear(),n.getMonth()-1,1);b=new Date(n.getFullYear(),n.getMonth(),0)}
  if(p==='year'){a=new Date(n.getFullYear(),0,1);b=new Date(n.getFullYear(),11,31)}
@@ -2311,11 +2549,13 @@ function bpicks(){
  const c=$('#bclient').value,f=$('#bfrom').value,t=$('#bto').value,pl=planOf(c),prof=profOf(c);
  const kind=$('#bkind').value,inK=s=>kind==='reimb'?expTotal(s)>0:kind==='services'?!isMonthly(s):(!isMonthly(s)||expTotal(s)>0);
  const jobs=shoots.filter(s=>(s.client||'').trim().toLowerCase()===c.toLowerCase()&&s.date>=f&&s.date<=t&&inK(s)).sort((a,b)=>a.date.localeCompare(b.date));
- const ms=pl&&kind!=='reimb'?monthsOf(pl).filter(m=>m>=f.slice(0,7)&&m<=t.slice(0,7)):[];
+ const cm=today().slice(0,7),ahead=[];if(pl)for(let m=nextMonth(cm),i=0;i<12;i++,m=nextMonth(m))if(m>=(pl.from||'')&&(!pl.to||m<=pl.to)&&!(pl.pause||'').split(',').includes(m))ahead.push(m);
+ const ms=pl&&kind!=='reimb'?[...new Set([...monthsOf(pl),...ahead])].sort().filter(m=>m>=f.slice(0,7)&&m<=t.slice(0,7)):[];
+ const tick=m=>m<=cm||f.slice(0,7)>cm; /* months ahead are ticked only when you chose a period ahead */
  const terms=parseInt(prof?.terms,10);
  const d=pd($('#bdate').value||today());if(!isNaN(terms)){d.setDate(d.getDate()+terms);$('#bdue').value=iso(d)}else $('#bdue').value='';
  $('#bjobs').innerHTML=(jobs.length||ms.length)?[
-  ...ms.map(m=>{const k=mkey(pl.client,m),bi=monthBilled(k);return `<label class="pick"><input type="checkbox" data-m="${esc(m)}"${bi?'':' checked'}><span><b>Monthly plan – ${esc(mLabel(m))}</b> · ${esc(inr(feeAt(pl,m)))}${bi?` · <i>already on ${esc(bi.no)}</i>`:''}</span></label>`}),
+  ...ms.map(m=>{const k=mkey(pl.client,m),bi=monthBilled(k);return `<label class="pick"><input type="checkbox" data-m="${esc(m)}"${bi||!tick(m)?'':' checked'}><span><b>Monthly plan – ${esc(mLabel(m))}</b>${m>cm?' (in advance)':''} · ${esc(inr(feeAt(pl,m)))}${bi?` · <i>already on ${esc(bi.no)}</i>`:''}</span></label>`}),
   ...jobs.map(s=>{const bi=billedIn(s.id,kind);return `<label class="pick"><input type="checkbox" data-j="${esc(s.id)}"${bi?'':' checked'}><span><b>${esc(fmt(s.date))}</b> · ${esc(s.project||workLabel(s))} · ${esc(kind==='reimb'?'Expenses '+inr(expTotal(s))+' ('+(s.expenses||[]).map(e=>e.type).join(', ')+')':billText(s)||'no amount')}${bi?` · <i>already on ${esc(bi.no)}</i>`:''}</span></label>`})
  ].join(''):'<p class="hint">No billable jobs for this client in this period. Jobs on a monthly plan are billed through the plan months.</p>';
  bcalc();
@@ -2331,7 +2571,7 @@ function bbuild(){
  let lines=[];
  if(kind==='reimb'){}
  else if(mode==='detail'){
-  for(const m of ms){const rs=monthReels(m);lines.push({desc:'Monthly plan – '+mLabel(m),detail:rs.length?`${rs.length} ${itemWord(rs)} delivered: `+rs.map(r=>r.name+' ('+fmt(r.delivered)+')').join(', '):'',qty:1,unit:'month',rate:feeAt(pl,m),amount:feeAt(pl,m)})}
+  for(const m of ms){const rs=monthReels(m);lines.push({desc:'Monthly plan – '+mLabel(m),detail:rs.length?`${rs.length} ${itemWord(rs)} delivered: `+rs.map(r=>r.name+' ('+fmt(r.delivered)+')').join(', '):m>today().slice(0,7)||(m===today().slice(0,7)&&isAdv(prof))?'Billed in advance':'',qty:1,unit:'month',rate:feeAt(pl,m),amount:feeAt(pl,m)})}
   for(const s of jobs){
    if(isMonthly(s))continue;
    const bl=bill(s),q=bl==='reel'?(s.reels||[]).length:bl==='day'?(num(s.days)||1):1,amt=num(s.amount);
@@ -2829,7 +3069,7 @@ function rcitems(){
  const out=[];rcLine=false;
  if(pl){
   const ms=monthsOf(pl),nx=nextMonth(today().slice(0,7));
-  if((!pl.to||pl.to>=nx)&&!(pl.pause||'').split(',').includes(nx))ms.push(nx);
+  if((!pl.to||pl.to>=nx)&&!(pl.pause||'').split(',').includes(nx)&&!ms.includes(nx))ms.push(nx);
   const rows=ms.map(m=>{const k=mkey(pl.client,m),v=M(k),due=r2(feeAt(pl,m)-(v?.paid?feeAt(pl,m):num(v?.got)));return {m,k,due,got:v?.paid?0:num(v?.got)}}).filter(x=>x.due>0.009);
   if(rows.length)out.push(`<div class="jg"><div class="jh"><b>Monthly plan</b> · ${esc(inr(pl.fee))} a month</div>${rows.map(x=>pickRow(`data-k="m" data-id="${esc(x.k)}" data-due="${x.due}"`,`${esc(mLabel(x.m))}${x.m>today().slice(0,7)?' (advance)':''} · due ${esc(inr(x.due))}${x.got?` (part paid ${esc(inr(x.got))})`:''}`,true)).join('')}</div>`);
  }
@@ -3151,10 +3391,10 @@ $('#team').addEventListener('click',e=>{const b=e.target.closest('button[data-pa
 /* ---------- dashboard: money in and out by month ---------- */
 const COSTCATS=['Rent','Equipment','Software and subscriptions','Travel','Marketing','Internet and phone','Repairs','Fuel','Other'];
 const mOf=d=>(d||'').slice(0,7);
-function ledger(){
- const inc=[],out=[],add=(a,m,cat,label,amt,date)=>{amt=r2(num(amt));if(m&&Math.abs(amt)>0.009)a.push({m,cat,label,amt,date:date||m+'-01'})};
+function ledger(cash){ /* cash: everything by the date it was paid, whatever the Settings say about plan months */
+ const inc=[],out=[],add=(a,m,cat,label,amt,date,src)=>{amt=r2(num(amt));if(m&&Math.abs(amt)>0.009)a.push({m,cat,label,amt,date:date||m+'-01',src})};
  const rcJob={},rcMon={};
- const byPlan=B().planIncome!=='received';
+ const byPlan=!cash&&B().planIncome!=='received';
  for(const r of receipts)for(const a of r.allocs||[]){
   if(a.k==='m')rcMon[a.id]=(rcMon[a.id]||0)+num(a.amt);else if(a.j)rcJob[a.j]=(rcJob[a.j]||0)+num(a.amt);
   if(r.mode==='Client credit'||r.mode==='Credit note')continue;
@@ -3163,18 +3403,18 @@ function ledger(){
  }
  for(const s of shoots){
   const extra=num(s.got)-(rcJob[s.id]||0);
-  if(extra>0.009){const d=s.paidOn||s.date;add(inc,mOf(d),'Services',`${s.client}${s.project?' – '+s.project:''} (marked paid)`,cInr(extra,s.client),d)}
+  if(extra>0.009){const d=s.paidOn||s.date;add(inc,mOf(d),'Services',`${s.client}${s.project?' – '+s.project:''} (marked paid)`,cInr(extra,s.client),d,'man')}
   for(const e of s.expenses||[])add(out,mOf(e.date||s.date),'Job expenses',`${e.type}${e.desc?' – '+e.desc:''} · ${s.client}`,cInr(e.amount,s.client),e.date||s.date);
   for(const k of ['shoot','edit']){
    const who=k==='shoot'?shotOf(s):editOf(s),isStaff=k==='shoot'?staffShot(s)&&!isEdit(s):staffEdit(s);
-   if(isStaff&&s[k+'Paid']&&!s[k+'Voucher']&&!num(s[k+'PaidAmt'])&&basis(s,k)!=='salary'){const d=s[k+'PaidOn']||s.date;add(out,mOf(d),'Staff pay',`${who} · ${k==='shoot'?'shoot':'editing'} fee · ${s.client}`,s[k+'Fee'],d)}
+   if(isStaff&&s[k+'Paid']&&!s[k+'Voucher']&&!num(s[k+'PaidAmt'])&&basis(s,k)!=='salary'){const d=s[k+'PaidOn']||s.date;add(out,mOf(d),'Staff pay',`${who} · ${k==='shoot'?'shoot':'editing'} fee · ${s.client}`,s[k+'Fee'],d,'fee')}
   }
  }
  for(const[k,v]of Object.entries(months)){
   if(!v)continue;
-  if(k.startsWith('staff:')){if(v.paid&&!v.voucher){const[n,m]=k.slice(6).split('|');add(out,mOf(v.paidOn||m),'Staff pay',`Salary ${mLabel(m)} · ${salOf(n)?.name||n}`,v.got||salAt(n,m),v.paidOn)}continue}
+  if(k.startsWith('staff:')){if(v.paid&&!v.voucher){const[n,m]=k.slice(6).split('|');add(out,mOf(v.paidOn||m),'Staff pay',`Salary ${mLabel(m)} · ${salOf(n)?.name||n}`,v.got||salAt(n,m),v.paidOn,'fee')}continue}
   const extra=num(v.got||(v.paid?0:0))-(rcMon[k]||0);
-  if(extra>0.009){const[c,m]=k.split('|'),pl=planOf(c);add(inc,byPlan?m:mOf(v.paidOn||m+'-01'),'Services',`Monthly plan ${mLabel(m)} · ${pl?.client||c}`,cInr(extra,pl?.client||c),v.paidOn)}
+  if(extra>0.009){const[c,m]=k.split('|'),pl=planOf(c);add(inc,byPlan?m:mOf(v.paidOn||m+'-01'),'Services',`Monthly plan ${mLabel(m)} · ${pl?.client||c}`,cInr(extra,pl?.client||c),v.paidOn,'man')}
  }
  for(const v of staffPays)add(out,mOf(v.date),'Staff pay',`${v.no} · ${v.name}`,v.amount,v.date);
  for(const c of costs)add(out,mOf(c.date),'Business expenses',`${c.cat}${c.desc?' – '+c.desc:''}${(c.docs||[]).length?' · 📎'+c.docs.length:''}`,c.amount,c.date);
@@ -3279,6 +3519,7 @@ $('#list').addEventListener('click',async e=>{
  if(a==='dup')return dupJob(s);
  const up=m=>commit({id:s.id,base:s,mine:m});
  if(a==='deliver'){const rs=s.reels.map(r=>r.id===b.dataset.r?{...r,delivered:today()}:r);if(await up({...s,reels:rs,doneOn:s.doneOn||(rs.every(r=>r.delivered)?today():'')}))toast(rs.every(r=>r.delivered)?'Everything delivered':'Marked delivered')}
+ if(a==='completed'&&await up({...s,reels:s.reels.map(r=>r.id===b.dataset.r?{...r,stage:'completed'}:r)}))toast('Marked completed, ready to deliver');
  if(a==='editing'&&await up({...s,reels:s.reels.map(r=>r.id===b.dataset.r?{...r,stage:'editing'}:r)}))toast('Editing started');
  if(a==='staffpay')return openStaffPay(b.dataset.n);
  if(a==='revs')return openRevs(s,b.dataset.r);
