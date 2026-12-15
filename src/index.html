@@ -2064,8 +2064,12 @@ $('#pwdlg').addEventListener('close',()=>{if(pwRes){const f=pwRes;pwRes=null;f(f
 const imgSize=u=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok({url:u,w:i.width,h:i.height});i.onerror=()=>no(new Error('not an image'));i.src=u});
 /* returns the signature image, null to go on without it, or false to stop */
 async function askSig(what){if(!await hasSig())return null;const r=await askPw({title:'Sign '+what,text:'Type your signature password to sign it. The signature is added only with the right password.',skip:'Without signature',check:async pw=>imgSize(await sigOpen(pw))});return r}
-async function showSig(){const on=await hasSig();$('#ssig').textContent=on?'Signature added · locked with a password':'No signature yet';$('#ssigb').textContent=on?'Change signature':'Add signature';$('#ssigx').classList.toggle('hide',!on)}
-$('#ssigb').addEventListener('click',async()=>{if(await hasSig()){const ok=await askPw({title:'Change the signature',text:'Type the current signature password first.',check:sigOpen});if(!ok)return}$('#ssigf').click()});
+async function showSig(){const on=await hasSig();sigOn=on;sigUnlocked=false;$('#ssig').textContent=on?'Signature added · locked with a password':'No signature yet';$('#ssigb').textContent=on?'Change signature':'Add signature';$('#ssigx').classList.toggle('hide',!on)}
+/* the file picker must open straight from the click (the Mac app ignores it after a wait), so the state is known beforehand */
+let sigOn=false,sigUnlocked=false;
+$('#ssigb').addEventListener('click',async()=>{if(!sigOn||sigUnlocked){sigUnlocked=false;$('#ssigf').click();return}
+ const ok=await askPw({title:'Change the signature',text:'Type the current signature password first.',check:sigOpen});if(!ok)return;
+ sigUnlocked=true;$('#ssigb').textContent='Choose the new signature image';toast('Now click “Choose the new signature image”')});
 $('#ssigf').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
  try{const url=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(f)});const im=await imgSize(url);
   const k=Math.min(1,900/Math.max(im.w,im.h)),c=document.createElement('canvas');c.width=Math.round(im.w*k);c.height=Math.round(im.h*k);c.getContext('2d').drawImage(await new Promise(ok=>{const i=new Image();i.onload=()=>ok(i);i.src=url}),0,0,c.width,c.height);
