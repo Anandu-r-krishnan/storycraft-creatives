@@ -1,0 +1,6 @@
+- The bill reminder now shows everywhere a client shows: job cards, Outstanding, Clients, the client page and profile, Collect payments, Bills, Received, Quotations, Profit, search and client reports, and in the windows for a job, a receipt, a quotation, a statement or a contact. There is one entry for each client, with a "Create bill" button. Click the entry to see what is to be billed.
+- Creating a bill from a window keeps that window open, with what you typed in it.
+- Monthly clients: every month without a bill has a "Create bill" button, which makes a bill for that month only. A month that has a bill shows the bill number.
+- The Reminders box at the top has a "Create bill" button for each client. The line goes away once the bill is created.
+- "Copy reminder" shows only when there is a billed amount to pay.
+- Clients set to "No reminder" still get no reminders.

@@ -8,7 +8,7 @@ function preset(p){
  $('#rfrom').value=iso(a);$('#rto').value=iso(b);rinfo();
 }
 const inRange=()=>{const c=$('#rclient').value.toLowerCase(),f=$('#rfrom').value,t=$('#rto').value;return shoots.filter(s=>(s.client||'').trim().toLowerCase()===c&&s.date>=f&&s.date<=t).sort((a,b)=>a.date.localeCompare(b.date))};
-function rinfo(){const l=inRange(),n=l.flatMap(s=>s.reels||[]).length;$('#rinfo').textContent=`${l.length} job${l.length===1?'':'s'} and ${n} ${itemWord(l.flatMap(s=>s.reels||[]))} in this period.`;$('#rgo').disabled=!l.length}
+function rinfo(){raiseSlot('#rrb',$('#rclient').value);const l=inRange(),n=l.flatMap(s=>s.reels||[]).length;$('#rinfo').textContent=`${l.length} job${l.length===1?'':'s'} and ${n} ${itemWord(l.flatMap(s=>s.reels||[]))} in this period.`;$('#rgo').disabled=!l.length}
 $('#rep').addEventListener('click',()=>{
  if(!ready){toast('Connect to Google Drive first — see the box at the top.');return}
  const cs=clients();if(!cs.length){toast('Add a job first.');return}

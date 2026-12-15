@@ -103,7 +103,7 @@ $('#bfrm').addEventListener('submit',async e=>{
   const sg=await askSig('bill '+no);if(sg===false){$('#bgo').disabled=false;$('#bgo').textContent='Create bill (PDF)';return}pdfSig=sg;if(sg)inv.signed=true;
   let doc;try{doc=invoicePdf(inv,await logoData(),await billImages(inv,$('#bdocs').checked&&!$('#bdocsl').classList.contains('hide')))}finally{pdfSig=null}
   const path=await saveFile('invoices',inv.file,doc.output('datauristring').split(',')[1]);
-  const dq=draftQ;if(await commit({inv:{add:inv}})){$('#bdlg').close();if(inv.redo){drawBills();const ok=await makePdf('inv',inv.id);if(dq){dq.made++;return draftNext(dq)}if(ok)return;toast('Bill '+inv.no+' is saved. Use Make PDF in the bills list.');return}if(dq){dq.made++;return draftNext(dq)}toast('Bill '+no+(mode==='local'?' saved on this Mac (syncs to Google Drive later)':' saved in Google Drive › invoices'));desk.shell.openPath(path).catch(()=>{})}
+  const dq=draftQ;if(await commit({inv:{add:inv}})){$('#bdlg').close();if($('#rcdlg').open)rcAgain();if(inv.redo){drawBills();const ok=await makePdf('inv',inv.id);if(dq){dq.made++;return draftNext(dq)}if(ok)return;toast('Bill '+inv.no+' is saved. Use Make PDF in the bills list.');return}if(dq){dq.made++;return draftNext(dq)}toast('Bill '+no+(mode==='local'?' saved on this Mac (syncs to Google Drive later)':' saved in Google Drive › invoices'));desk.shell.openPath(path).catch(()=>{})}
  }catch(err){toast('Could not create the bill: '+err.message)}
  $('#bgo').disabled=false;$('#bgo').textContent='Create bill (PDF)';
 });

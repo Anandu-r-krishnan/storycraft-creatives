@@ -39,7 +39,7 @@ function openLead(l,pre){
  $('#l_source').innerHTML='<option value="">Choose…</option>'+optList('leadSources',l?.source);$('#l_stage').innerHTML=STAGES.map(([k,n])=>`<option value="${k}">${n}</option>`).join('');$('#l_cur').innerHTML=curOpts(l?.cur);
  const v={name:'',contact:'',phone:'',email:'',city:'',source:'',stage:'new',date:today(),need:'',value:'',cur:'',event:'',lost:'',follow:addDays(today(),1),fnote:'',notes:'',...(pre||{}),...(l||{})};
  for(const k of LK)$('#l_'+k).value=v[k]??'';
- lsync();$('#ldel').hidden=!l;$('#lwon').hidden=!l||l.stage==='won';$('#lquo').hidden=!l;
+ raiseSlot('#l_rb',l?.client);lsync();$('#ldel').hidden=!l;$('#lwon').hidden=!l||l.stage==='won';$('#lquo').hidden=!l;
  $('#lhist').innerHTML=l?stageHtml(l)+histHtml(touches.filter(t=>t.lead===l.id).sort(tSort),`<button type="button" class="sm" data-tlead="${esc(l.id)}">+ Log contact</button>`):'';
  $('#leaddlg').showModal();
 }
@@ -77,7 +77,7 @@ document.addEventListener('dragend',()=>{ldrag=null;document.querySelectorAll('.
 $('#dleads').addEventListener('click',e=>{if(e.target.closest('#dleadsb'))$('#crm').click()});
 /* contact log, for a lead or a client */
 let tFor=null;
-function openTouch(f){tFor=f;$('#tt').textContent='Log contact · '+(f.lead?leadOf(f.lead)?.name:f.client);$('#t_date').value=today();$('#t_type').value='Call';$('#t_note').value='';$('#t_next').value='';$('#t_nnote').value='';$('#tdlg').showModal()}
+function openTouch(f){tFor=f;$('#tt').textContent='Log contact · '+(f.lead?leadOf(f.lead)?.name:f.client);$('#t_date').value=today();$('#t_type').value='Call';$('#t_note').value='';$('#t_next').value='';$('#t_nnote').value='';raiseSlot('#trb',f.lead?leadOf(f.lead)?.client:f.client);$('#tdlg').showModal()}
 $('#tfrm').addEventListener('submit',async e=>{e.preventDefault();if(!tFor)return;const l=tFor.lead&&leadOf(tFor.lead);
  const t={id:uid(),date:$('#t_date').value||today(),type:$('#t_type').value,note:$('#t_note').value.trim(),next:$('#t_next').value,nnote:$('#t_nnote').value.trim(),by:me,created:Date.now(),...(l?{lead:l.id,...(l.client?{client:l.client}:{})}:{client:tFor.client})};
  const ch={touch:{add:t}};if(l&&!l.client)ch.lead={patch:{id:l.id,follow:t.next,fnote:t.next?t.nnote:'',...(l.stage==='new'?stageCh(l,'contacted'):{})}};

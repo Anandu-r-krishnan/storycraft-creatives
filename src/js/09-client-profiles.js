@@ -32,9 +32,9 @@ function drawClients(){
  const cnt=n=>shoots.filter(s=>(s.client||'').trim().toLowerCase()===(n||'').trim().toLowerCase()).length;
  const rows=[...profiles.slice().sort((a,b)=>(a.name||'').localeCompare(b.name||'')).map(p=>({p,n:p.name||'Unnamed client'})),...loose.sort().map(n=>({n}))]
   .filter(r=>!q||[r.n,r.p?.contact,r.p?.phone,r.p?.gstin,r.p?.pan,r.p?.city].join(' ').toLowerCase().includes(q));
- $('#clist').innerHTML=rows.length?rows.map(({p,n})=>{const x=clientSum(n);return `<li class="cli"><details><summary><div><b>${esc(n)}</b><span class="hint">${p?esc([p.contact,p.phone,p.gstin&&'GSTIN '+p.gstin,defText(p)&&'Default: '+defText(p)].filter(Boolean).join(' · ')||'Profile saved'):'No profile yet'} · ${x.jobs} job${x.jobs===1?'':'s'}</span></div><span class="cdue ${x.due>0.009?'owe':'hint'}">${curOf(n)!=='INR'?`<span class="pay">${curOf(n)}</span> `:''}${x.due>0.009?'Due '+esc(cmoney(x.due,n)):'Nothing due'}</span></summary>
-  <dl class="cgrid">${[['Jobs done',x.jobs],['Items delivered',`${x.done} of ${x.reels}`],['Items pending',x.pend],['Work value',cmoney(x.work,n)],['Billed',cmoney(x.billed,n)],['Received',cmoney(x.rcvd,n)],['Due',cmoney(x.due,n)],['Client credit',cmoney(x.cr,n)],x.pl&&['Monthly plan',`${cmoney(x.pl.fee,n)} · from ${mLabel(x.pl.from)}${x.pl.to?' to '+mLabel(x.pl.to):''}`],x.last&&['Last job',fmt(x.last)]].filter(Boolean).map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
-  <div class="acts">${p?`<button type="button" data-pid="${esc(p.id)}">Edit profile</button>`:`<button type="button" data-new="${esc(n)}">Add profile</button>`}<button type="button" data-cj="${esc(n)}">Show jobs</button><button type="button" data-crc="${esc(n)}">Record receipt</button><button type="button" class="primary" data-cpg="${esc(n)}">Client page</button><button type="button" data-cb="${esc(n)}">New bill</button><button type="button" data-st="${esc(n)}">Statement</button>${x.due>0.009?`<button type="button" data-rm="${esc(n)}">Copy reminder</button>`:''}</div></details></li>`}).join(''):'<li><span class="hint">No clients yet. Add one with “+ New client”.</span></li>';
+ $('#clist').innerHTML=rows.length?rows.map(({p,n})=>{const x=clientSum(n);return `<li class="cli"><details><summary><div><b>${esc(n)}</b><span class="hint">${p?esc([p.contact,p.phone,p.gstin&&'GSTIN '+p.gstin,defText(p)&&'Default: '+defText(p)].filter(Boolean).join(' · ')||'Profile saved'):'No profile yet'} · ${x.jobs} job${x.jobs===1?'':'s'}</span></div><span class="cdue ${x.due>0.009?'owe':'hint'}">${raiseChip(n)} ${curOf(n)!=='INR'?`<span class="pay">${curOf(n)}</span> `:''}${x.due>0.009?'Due '+esc(cmoney(x.due,n)):'Nothing due'}</span></summary>
+  ${raiseBar(n)}<dl class="cgrid">${[['Jobs done',x.jobs],['Items delivered',`${x.done} of ${x.reels}`],['Items pending',x.pend],['Work value',cmoney(x.work,n)],['Billed',cmoney(x.billed,n)],['Received',cmoney(x.rcvd,n)],['Due',cmoney(x.due,n)],['Client credit',cmoney(x.cr,n)],x.pl&&['Monthly plan',`${cmoney(x.pl.fee,n)} · from ${mLabel(x.pl.from)}${x.pl.to?' to '+mLabel(x.pl.to):''}`],x.last&&['Last job',fmt(x.last)]].filter(Boolean).map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
+  <div class="acts">${p?`<button type="button" data-pid="${esc(p.id)}">Edit profile</button>`:`<button type="button" data-new="${esc(n)}">Add profile</button>`}<button type="button" data-cj="${esc(n)}">Show jobs</button><button type="button" data-crc="${esc(n)}">Record receipt</button><button type="button" class="primary" data-cpg="${esc(n)}">Client page</button><button type="button" data-cb="${esc(n)}">New bill</button><button type="button" data-st="${esc(n)}">Statement</button>${x.due>0.009&&owedItems(n).some(i=>!i.ub)?`<button type="button" data-rm="${esc(n)}">Copy reminder</button>`:''}</div></details></li>`}).join(''):'<li><span class="hint">No clients yet. Add one with “+ New client”.</span></li>';
 }
 function openProfile(p,name){
  pBase=p?JSON.parse(JSON.stringify(p)):null;pArmed=false;
@@ -49,7 +49,7 @@ function openProfile(p,name){
  $('#c_revs').checked=!p?.noRevs;$('#c_revl').classList.toggle('hide',!B().revOn);
  $('#pdel').hidden=!p;$('#pdel').textContent='Delete client';
  {const h=cHist(p),fh=parseFees(p?.fees);$('#c_hist').textContent=[h.length>1&&'Rate history: '+h.map(x=>`${x.from?'from '+fmt(x.from):'at first'} ${defText(x)}`).join(' · '),fh.length>1&&'Fee history: '+fh.map(([m,f])=>`from ${mLabel(m)} ${inr(f)}`).join(' · ')].filter(Boolean).join(' — ')}
- psync();checkIds();
+ psync();checkIds();raiseSlot('#c_rb',p?.name||name);
  $('#pdlg').showModal();
 }
 $('#c_invWhen').addEventListener('change',invWhenSync);$('#c_jobWhen').addEventListener('change',jobWhenSync);
@@ -138,7 +138,7 @@ function useDefault(apply=true){
 }
 $('#fuse').addEventListener('change',()=>useDefault(true));$('#fwhich').addEventListener('change',()=>useDefault(true));
 $('#fclient').addEventListener('change',()=>{$('#fuse').checked=true;$('#fwhich').value='1';useDefault();fcurSync()});
-function fcurSync(){const k=curOf($('#fclient').value.trim());const t=$('#famtl').firstChild;if(t&&t.nodeType===3)t.nodeValue=k==='INR'?'Amount (client pays)':`Amount (client pays, ${k})`;$('#fcurh').textContent=k==='INR'?'':`Amounts for this client are in ${k} (${CURS[k][3]}). Staff fees stay in rupees.`}
+function fcurSync(){const k=curOf($('#fclient').value.trim());raiseSlot('#frb',$('#fclient').value);const t=$('#famtl').firstChild;if(t&&t.nodeType===3)t.nodeValue=k==='INR'?'Amount (client pays)':`Amount (client pays, ${k})`;$('#fcurh').textContent=k==='INR'?'':`Amounts for this client are in ${k} (${CURS[k][3]}). Staff fees stay in rupees.`}
 $('#fclient').addEventListener('input',fcurSync);$('#fcsel').addEventListener('change',()=>setTimeout(fcurSync,0));
 function fcFill(){
  const cur=$('#fclient').value.trim(),pn=profiles.map(p=>p.name).filter(Boolean).sort((a,b)=>a.localeCompare(b)),has=new Set(pn.map(n=>n.toLowerCase()));

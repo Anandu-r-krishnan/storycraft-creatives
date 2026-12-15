@@ -23,7 +23,7 @@ function statementPdf(c,from,to,logo){
  return {doc,bal};
 }
 async function openStatement(c){
- const a=await askScope({title:'Statement for '+c,text:'Every charge and payment with a running balance. Statements are kept on this Mac; you can recreate one any time.',opts:[['fy','This financial year'],['all','All time'],['from','From a date']],def:today()});if(!a)return;
+ const a=await askScope({client:c,title:'Statement for '+c,text:'Every charge and payment with a running balance. Statements are kept on this Mac; you can recreate one any time.',opts:[['fy','This financial year'],['all','All time'],['from','From a date']],def:today()});if(!a)return;
  const y=fyOf(today()),from=a.mode==='all'?'2000-01-01':a.mode==='fy'?'20'+y.slice(0,2)+'-04-01':(a.from||today()),to=today();
  await libs();const {doc}=statementPdf(c,from,to,await logoData());
  showPreview(doc,'Statement · '+c,async()=>{try{const path=await saveLocal('statements',('Statement '+c+' '+to).replace(/[^\w\- ]+/g,'').replace(/\s+/g,'-')+'.pdf',doc.output('datauristring').split(',')[1]);toast('Statement saved on this Mac');desk.shell.openPath(path).catch(()=>{})}catch(err){toast('Could not save: '+err.message)}},'Not saved yet.');

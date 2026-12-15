@@ -47,10 +47,7 @@ function describe(prev,next){
 }
 function notice(msgs){
  if(!msgs.length)return;
- notes=[...msgs,...notes].slice(0,8);
- const e=$('#notice');e.hidden=false;
- e.innerHTML=`<div class="nh"><b>Updated from another Mac</b><button id="ndis">Dismiss</button></div><ul>${notes.map(m=>`<li>${esc(m)}</li>`).join('')}</ul>`;
- $('#ndis').addEventListener('click',()=>{notes=[];e.hidden=true});
+ notes=[...msgs,...notes].slice(0,8);drawNotes('Updated from another Mac');
  toast(msgs[0]+(msgs.length>1?` (+${msgs.length-1} more)`:''));
 }
 async function load(notify){

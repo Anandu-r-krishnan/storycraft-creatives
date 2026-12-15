@@ -454,3 +454,14 @@ body:has(#vteam[data-t=pay]:not([hidden])) #tpay{display:none}
 #vteam[data-t=pay]>#team,#vteam[data-t=pay]>#ecal{display:none}
 :is(#cbtab) td.in{color:var(--ok)}#cbtab td.out{color:var(--bad)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=auto]{color-scheme:light dark}:root[data-theme=dark]{color-scheme:dark}
+/* the bill reminder of a client: a small button in lists (.rbc), a bar on the client's page and in windows (.rbar) */
+:root button.rbc{min-height:0;padding:3px 9px;font-size:12px;line-height:1.35;border:1px solid color-mix(in srgb,var(--warn) 45%,transparent);background:var(--warn-bg);color:var(--warn);cursor:pointer}:root button.rbc:hover{background:color-mix(in srgb,var(--warn) 24%,var(--warn-bg));border-color:var(--warn)}
+details.rbar.rbar{border:1px solid color-mix(in srgb,var(--warn) 40%,var(--line));border-left:3px solid var(--warn);border-radius:12px;padding:10px 14px;margin:12px 0 14px;background:var(--surf);text-align:left}
+.rbar.rbar>summary{display:flex;align-items:center;gap:8px 12px;cursor:pointer;list-style:none;font-size:14px}.rbar>summary::-webkit-details-marker{display:none}
+.rbar.rbar>summary::before{content:"›";display:inline-block;width:10px;color:var(--mute);transition:transform .15s}.rbar.rbar[open]>summary::before{transform:rotate(90deg)}
+.rbar .rbt{flex:1;display:grid;gap:2px;min-width:0}.rbar .rbt .hint{margin:0}.rbar .rma{font-size:15px}
+.rbar.rbar>.led{margin:10px 0 0;padding:0 12px;max-height:260px;background:var(--soft);border-radius:10px}.rbar .led li{align-items:center}
+.clist li.rbl{display:block;border-bottom:0;padding:6px 0}.clist li.rbl .rbar,[data-rc] .rbar.rbar{margin:0}[data-rc]:empty{display:none}.cdue .rbc{margin-right:6px}
+@media(max-width:600px){.rbar.rbar>summary{flex-wrap:wrap}.rbar .rbt{flex-basis:80%}.rbar .primary{margin-left:auto}.clist .cli summary{flex-wrap:wrap}.clist .cli summary>div{flex-basis:80%}.clist .cli .cdue{white-space:normal;margin-left:24px}}
+/* monthly clients: in a narrow window the buttons go below each other, so none is out of view */
+@media(max-width:1100px){#plans td.ta{white-space:normal}#plans .ta button,#plans .ta button+button{margin:3px 0 3px 6px}}

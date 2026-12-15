@@ -9,6 +9,7 @@
    <label>Client<select id="fcsel" required></select><input id="fclient" list="clients" placeholder="New client name" class="hide"></label>
    <label>Project (optional)<input id="fproj" placeholder="e.g. Wedding teaser"></label>
   </div>
+  <div id="frb" data-rc=""></div>
   <div class="row3">
    <label>Billing<select id="fbill"><option value="fixed">Fixed amount</option><option value="reel">Per reel / item</option><option value="day">Per day</option><option value="monthly">Monthly plan</option></select></label>
    <label class="br"><span id="fratel">Rate per reel</span><input id="frate" inputmode="decimal" placeholder="e.g. 300"></label>
@@ -199,6 +200,7 @@
  <form id="rfrm">
   <h3>Client report</h3>
   <label>Client<select id="rclient" required></select></label>
+  <div id="rrb" data-rc=""></div>
   <div class="chips" id="presets">
    <button type="button" data-p="this">This month</button><button type="button" data-p="last">Last month</button><button type="button" data-p="year">This year</button><button type="button" data-p="all">All time</button>
   </div>
@@ -239,6 +241,7 @@
 <dialog id="leaddlg" class="wide">
  <form id="leadfrm">
   <h3 id="leadt">New lead</h3>
+  <div id="l_rb" data-rc=""></div>
   <fieldset><legend>Who</legend>
    <div class="row"><label>Name<input id="l_name" required placeholder="Person or company"></label><label>Contact person (optional)<input id="l_contact"></label></div>
    <div class="row3"><label>Phone<input id="l_phone" type="tel"></label><label>Email<input id="l_email" type="email"></label><label>City / country<input id="l_city"></label></div>
@@ -267,6 +270,7 @@
 <dialog id="tdlg">
  <form id="tfrm">
   <h3 id="tt">Log contact</h3>
+  <div id="trb" data-rc=""></div>
   <div class="row"><label>Date<input id="t_date" type="date"></label><label>How<select id="t_type"><option>Call</option><option>WhatsApp</option><option>Email</option><option>Meeting</option><option>Instagram</option><option>Other</option></select></label></div>
   <label>What was said<textarea id="t_note" rows="3" placeholder="e.g. Sent rates; they will confirm after talking to the family"></textarea></label>
   <div class="row"><label>Next follow-up (optional)<input id="t_next" type="date"></label><label>Next step<input id="t_nnote" placeholder="e.g. Call to confirm"></label></div>
@@ -286,6 +290,7 @@
  <form id="pfrm">
   <h3 id="pt">New client</h3>
   <p class="hint">Nothing here is required. Fill in what you have.</p>
+  <div id="c_rb" data-rc=""></div>
   <fieldset><legend>Basic details</legend>
    <div class="row"><label>Client name<input id="c_name"></label><label>Contact person<input id="c_contact"></label></div>
    <div class="row"><label>Phone<input id="c_phone" type="tel"></label><label>Email<input id="c_email" type="email"></label></div>
@@ -469,6 +474,7 @@
  <form id="rcfrm">
   <h3>Record receipt</h3>
   <div class="row"><label>Client<select id="rcclient"></select></label><label>Receipt date<input id="rcdate" type="date"></label></div>
+  <div id="rcrb" data-rc=""></div>
   <div class="row3"><label>Amount received (lower it for a part payment)<input id="rcamt" inputmode="decimal" placeholder="e.g. 5000"></label><label>TDS (on value before GST) <button type="button" class="sm ghost" id="rctdsb" style="min-height:24px;padding:0 6px">Apply %</button><input id="rctds" inputmode="decimal" placeholder="0"></label><label>Mode<select id="rcmode"><option>UPI</option><option>Bank transfer</option><option>Cash</option><option>Cheque</option><option>Card</option><option>Other</option></select></label><label>Reference (UTR, cheque no.)<input id="rcref"></label></div>
   <div class="row hide" id="rcfxrow"><label><span id="rcfxl">Exchange rate on the receipt date (1 USD in INR)</span><input id="rcfx" inputmode="decimal" placeholder="e.g. 92.40"></label><p class="hint" id="rcfxh" style="align-self:end"></p></div>
   <p class="hint" id="rchint">Tick what this receipt is for, or type an amount against each job, bill month or expense. Typing only the amount received fills the oldest items first. Anything extra is kept as client credit or as an advance on a job.</p><p class="hide"> The amount fills in from your selection; lower it for an advance or part payment, and record the rest later in as many payments as needed. Leave everything unticked to record a general advance on a job.</p>
@@ -539,6 +545,7 @@
 <dialog id="qdlg" class="wide"><div class="pad"><div class="hd"><h3>Quotations</h3><button type="button" class="primary" id="qnew">+ New quotation</button></div><ul class="emps clist" id="qlist"></ul><div class="fa"><button type="button" class="close">Close</button></div></div></dialog>
 <dialog id="qfdlg" class="wide"><form id="qfrm"><h3 id="qft">New quotation</h3>
  <div class="row"><label>Client<input id="qclient" list="clients" required placeholder="Client name"></label><label>Project<input id="qproj" placeholder="e.g. Wedding film"></label></div>
+ <div id="qrb" data-rc=""></div>
  <div class="row3"><label>Quote number<input id="qno"></label><label>Date<input id="qdate" type="date"></label><label>Valid till<input id="qvalid" type="date"></label></div>
  <fieldset><legend>Items</legend><div class="rl" id="qitems"></div><div><button type="button" id="qadd">+ Add item</button></div></fieldset>
  <div class="row3"><label>Advance to confirm (%)<input id="qadv" type="number" min="0" max="100"></label><label>Status<select id="qstatus"><option>Draft</option><option>Sent</option><option>Accepted</option><option>Declined</option></select></label><label class="chk" style="align-self:end"><input type="checkbox" id="qgst"> Add GST</label></div>
@@ -564,7 +571,7 @@
  </fieldset></form>
  <div class="fa"><button type="button" class="close">Close</button></div>
 </div></dialog>
-<dialog id="scdlg"><form id="scfrm"><h3 id="sct"></h3><p class="hint" id="scx"></p><div id="sco" style="display:grid;gap:8px"></div><p class="hint owe hide" id="scw"></p><label id="scdl"><span id="scdt">From</span><input id="scd"></label><div class="fa"><button type="button" class="close">Cancel</button><button type="submit" class="primary">Apply</button></div></form></dialog>
+<dialog id="scdlg"><form id="scfrm"><h3 id="sct"></h3><p class="hint" id="scx"></p><div id="scrb" data-rc=""></div><div id="sco" style="display:grid;gap:8px"></div><p class="hint owe hide" id="scw"></p><label id="scdl"><span id="scdt">From</span><input id="scd"></label><div class="fa"><button type="button" class="close">Cancel</button><button type="submit" class="primary">Apply</button></div></form></dialog>
 <div id="lock" hidden><form id="lfrm" class="pad"><img id="lmark" alt="" style="width:64px;height:64px;border-radius:14px;margin:0 auto"><h3>StoryCraft Creatives</h3><p class="hint">Enter your PIN to continue.</p><input id="lin" type="password" inputmode="numeric" autocomplete="off" maxlength="8" aria-label="PIN"><button type="submit" class="primary">Unlock</button><button type="button" class="ghost sm" id="lforgot">Forgot PIN</button><p class="hint owe" id="lerr"></p></form></div>
 <dialog id="rvdlg"><form id="rvfrm"><h3 id="rvt">Revisions</h3><ul class="rvl" id="rvlist"></ul>
  <fieldset><legend>Add a revision</legend><div class="row"><label>Requested on<input id="rvreq" type="date"></label><label>Done by<select id="rvby"></select></label></div><label>Client’s feedback (optional)<textarea id="rvnote" rows="2" placeholder="e.g. change music, shorten intro"></textarea></label><label>Delivered on (leave empty while it’s pending)<input id="rvdone" type="date"></label></fieldset>

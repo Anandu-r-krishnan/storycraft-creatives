@@ -26,6 +26,9 @@ final class Delegate: NSObject, WKNavigationDelegate {
 
 let conf = WKWebViewConfiguration()
 conf.websiteDataStore = .nonPersistent()
+// The window is never shown, and WebKit slows the timers of a hidden page to one tick a second after a while. Tests need them at full speed
+for k in ["hiddenPageDOMTimerThrottlingEnabled", "hiddenPageDOMTimerThrottlingAutoIncreases"]
+where conf.preferences.responds(to: Selector(("_set" + k.prefix(1).uppercased() + k.dropFirst() + ":"))) { conf.preferences.setValue(false, forKey: k) }
 let win = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1280, height: 860), styleMask: [.titled], backing: .buffered, defer: false)
 let web = WKWebView(frame: win.contentView!.bounds, configuration: conf)
 win.contentView!.addSubview(web)

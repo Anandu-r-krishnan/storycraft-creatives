@@ -48,12 +48,17 @@ function rcitems(){
   if(items.length)out.push(`<div class="jg"><div class="jh"><b>${esc(fmt(s.date))}</b> · ${esc(s.project||workLabel(s))} · balance ${esc(inr(bal))}${billedIn(s.id)?' · on '+esc(billedIn(s.id).no):''} <button type="button" class="jall" data-j="${esc(s.id)}">Pay whole job</button></div>${items.join('')}</div>`);
  }
  {const g=gstOpen(c,rcEdit?.r.id);if(g.length)out.push(`<div class="jg"><div class="jh"><b>GST on bills</b></div>${g.map(({i,due,got})=>{const one=[...(i.jobIds||[]),...(i.monthKeys||[])];return pickRow(`data-k="gst" data-id="${esc(i.id)}"${one.length===1?` data-for="${esc(one[0])}"`:''} data-due="${due}"`,`GST on ${esc(i.no)} · ${esc(inr(due))}${got?` (part paid ${esc(inr(got))})`:''} · bill of ${esc(fmt(i.date))}`,true)}).join('')}</div>`)}
+ raiseSlot('#rcrb',rcEdit?'':$('#rcclient').value);
  $('#rcitems').innerHTML=out.join('')||'<p class="hint">Nothing unpaid for this client. The amount will be kept as client credit, or as an advance on the job you choose below.</p>';
  $('#rcadv').innerHTML='<option value="">Client credit (use on a later job, bill or month)</option>'+jobs.map(s=>`<option value="${esc(s.id)}">Advance on ${esc(fmt(s.date))} · ${esc(s.project||workLabel(s))}</option>`).join('');
  const cr=clientCredit(c)+(rcEdit?-(rcEdit.r.allocs||[]).filter(a=>a.k==='cr').reduce((a,x)=>a+Number(x.amt||0),0):0);
  $('#rccrrow').classList.toggle('hide',!(cr>0.009));$('#rccrtxt').textContent=`Pay from client credit (${cmoney(cr,$('#rcclient').value)} available, no new money received)`;$('#rccrrow').dataset.cr=cr;
  rcplan();rcfxSync();
 }
+/* the list again, after a bill was made from this window: what was ticked or typed is kept */
+function rcAgain(){const key=i=>[i.dataset.k,i.dataset.j,i.dataset.id].join('|'),box=p=>p.querySelector('input[type=checkbox]'),was=new Map(rcPicks().filter(p=>box(p).checked).map(p=>[key(box(p)),num(p.querySelector('.pamt').value)])),typed=rcTouched,a=$('#rcamt').value,t=$('#rctds').value,line=rcLine;
+ rcitems();$('#rctds').value=t;if(typed){rcTouched=true;$('#rcamt').value=a}
+ if(typed&&!line)rcSpread(r2(num(a)+num(t)),false);else{for(const p of rcPicks())if(was.has(key(box(p))))rcFill(p,true,was.get(key(box(p))));rcLine=was.size>0}rcplan()}
 const rcPicks=()=>[...document.querySelectorAll('#rcitems .pick')];
 const rcLater=pk=>pk.querySelector('input[type=checkbox]').dataset.owed==='0';
 function rcFill(pk,on,amt){const i=pk.querySelector('input[type=checkbox]'),a=pk.querySelector('.pamt');i.checked=on;a.value=on?String(r2(amt??+i.dataset.due)):''}
@@ -195,7 +200,7 @@ function drawReceipts(){
  const fy=fyOf(today()),tds=r2(receipts.filter(r=>r.tds&&fyOf(r.date)===fy).reduce((a,r)=>a+num(r.tds),0));
  setTimeout(()=>{const h=$('#rclist');if(tds&&h&&!h.querySelector('.tdsl'))h.insertAdjacentHTML('afterbegin',`<li class="tdsl"><span class="hint">TDS deducted by clients in FY 20${fy}: <b>₹${esc(inr(tds))}</b>. Claim it in your income tax return (check Form 26AS).</span></li>`)},0);
  const l=receipts.slice().sort((a,b)=>(b.date+b.no).localeCompare(a.date+a.no));
- $('#rclist').innerHTML=l.length?l.map(r=>`<li><div><b>${esc(r.no)}</b> · ${esc(r.client)} · ${esc(money(r.amount,r.cur))}${r.cur?` <small class="hint">(₹${esc(inr(toInr(r.amount,r.cur,r.fx)))})</small>`:''}<span class="hint">${esc(fmt(r.date))} · ${esc(r.mode)}${r.ref?' · '+esc(r.ref):''} · ${esc((r.allocs||[]).map(a=>a.label).join(', '))}</span></div><span class="acts">${r.file?`<button type="button" data-open="${esc(r.id)}">Open PDF</button>`:r.redo?`<button type="button" class="primary" data-redo="${esc(r.id)}">Make PDF</button>`:''}<button type="button" data-view="${esc(r.id)}">View</button><button type="button" data-edit="${esc(r.id)}">Edit</button><button type="button" data-del="${esc(r.id)}">${rArmed===r.id?'Tap again to undo':'Undo receipt'}</button></span></li>`).join(''):'<li><span class="hint">No receipts recorded yet.</span></li>';
+ $('#rclist').innerHTML=l.length?l.map(r=>`<li><div><span><b>${esc(r.no)}</b> · ${esc(r.client)} · ${esc(money(r.amount,r.cur))}${r.cur?` <small class="hint">(₹${esc(inr(toInr(r.amount,r.cur,r.fx)))})</small>`:''} ${raiseChip(r.client)}</span><span class="hint">${esc(fmt(r.date))} · ${esc(r.mode)}${r.ref?' · '+esc(r.ref):''} · ${esc((r.allocs||[]).map(a=>a.label).join(', '))}</span></div><span class="acts">${r.file?`<button type="button" data-open="${esc(r.id)}">Open PDF</button>`:r.redo?`<button type="button" class="primary" data-redo="${esc(r.id)}">Make PDF</button>`:''}<button type="button" data-view="${esc(r.id)}">View</button><button type="button" data-edit="${esc(r.id)}">Edit</button><button type="button" data-del="${esc(r.id)}">${rArmed===r.id?'Tap again to undo':'Undo receipt'}</button></span></li>`).join(''):'<li><span class="hint">No receipts recorded yet.</span></li>';
 }
 $('#pays').addEventListener('click',()=>{if(!ready){toast('Connect to Google Drive first — see the box at the top.');return}drawReceipts();$('#pldlg').showModal()});
 $('#rcnew').addEventListener('click',()=>openReceipt());

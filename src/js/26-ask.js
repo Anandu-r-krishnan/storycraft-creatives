@@ -1,7 +1,7 @@
 /* ---------- ask how far back a rate change applies ---------- */
 let scRes=null;
-function askScope({title,text,opts,kind,def,label,always}){
- return new Promise(res=>{scRes=res;$('#sct').textContent=title;$('#scx').textContent=text||'';
+function askScope({title,text,opts,kind,def,label,always,client}){
+ return new Promise(res=>{scRes=res;raiseSlot('#scrb',client);$('#sct').textContent=title;$('#scx').textContent=text||'';
   $('#sco').innerHTML=opts.map(([v,l],i)=>`<label class="chk"><input type="radio" name="scope" value="${v}"${i===0?' checked':''}> ${esc(l)}</label>`).join('');
   $('#scd').type=kind||'date';$('#scd').value=def||'';monthUI($('#scd'));$('#scdt').textContent=label??'From';
   const tg=()=>{const v=document.querySelector('#sco input:checked')?.value,w=opts.find(o=>o[0]===v)?.[2]||'';$('#scw').textContent=w;$('#scw').classList.toggle('hide',!w);$('#scdl').classList.toggle('hide',!always&&v!=='from');if(v==='from')setTimeout(()=>$('#scd').focus(),0)};tg();$('#sco').onchange=tg;
