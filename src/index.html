@@ -195,6 +195,10 @@ input.nodate:not(:focus){background-image:url("data:image/svg+xml,%3Csvg xmlns='
 .path{font-size:13px;color:var(--mute);overflow-wrap:anywhere;margin:0}
 .total{display:flex;justify-content:space-between;align-items:center;background:var(--soft);border-radius:10px;padding:12px 14px;font-weight:600}
 .total b{font-size:20px}
+.paysum{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;background:var(--soft);border-radius:10px;padding:12px 14px}
+.paysum:empty{display:none}
+.paysum span{display:block;font-size:12px;opacity:.7}
+.paysum b{font-size:19px;overflow-wrap:anywhere}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0!important;padding:3px 0!important;padding-inline-start:8em!important;text-align:start!important}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute);font-size:12px}.stack td:empty{display:none}}
 dialog.page{position:static;display:none;width:100%;max-width:none;margin:0;border-radius:12px;box-shadow:var(--shadow);background:var(--surf);color:var(--ink);inset:auto}
 dialog.page[open]{display:block}
@@ -486,6 +490,7 @@ legend{color:var(--brand-ink);text-transform:uppercase;font-size:11px;letter-spa
    <label>Amount received<input id="fgot" placeholder="e.g. 500"></label>
    <label>Last payment on<input id="fpaid" type="date"></label>
   </div>
+  <div id="fbal" class="paysum"></div>
    <div class="row hide" id="fremrow"><label>Remind me<select id="fremind"><option value="">In “Due soon”, a few days ahead</option><option value="0">On the day</option><option value="1">1 day before</option><option value="2">2 days before</option><option value="3">3 days before</option><option value="7">1 week before</option><option value="14">2 weeks before</option><option value="30">1 month before</option></select></label><p class="hint">This job is in the future. It shows on the calendar, and you get a reminder in Due soon and when you open the app.</p></div>
    <div class="row3"><label>Delivery due<input id="fdue" type="date"></label><label>Delivered to client on<input id="fdone" type="date"></label><p class="hint" id="fdoneh">Fills in when every reel is delivered.</p></div>
    <p class="hint" id="fpayh"></p>
@@ -821,12 +826,14 @@ legend{color:var(--brand-ink);text-transform:uppercase;font-size:11px;letter-spa
  <form id="rcfrm">
   <h3>Record receipt</h3>
   <div class="row"><label>Client<select id="rcclient"></select></label><label>Receipt date<input id="rcdate" type="date"></label></div>
-  <div class="row3"><label>Amount received<input id="rcamt" inputmode="decimal" placeholder="e.g. 5000"></label><label>TDS deducted by client <button type="button" class="sm ghost" id="rctdsb" style="min-height:24px;padding:0 6px">Apply %</button><input id="rctds" inputmode="decimal" placeholder="0"></label><label>Mode<select id="rcmode"><option>UPI</option><option>Bank transfer</option><option>Cash</option><option>Cheque</option><option>Card</option><option>Other</option></select></label><label>Reference (UTR, cheque no.)<input id="rcref"></label></div>
+  <div class="row3"><label>Amount received (lower it for a part payment)<input id="rcamt" inputmode="decimal" placeholder="e.g. 5000"></label><label>TDS deducted by client <button type="button" class="sm ghost" id="rctdsb" style="min-height:24px;padding:0 6px">Apply %</button><input id="rctds" inputmode="decimal" placeholder="0"></label><label>Mode<select id="rcmode"><option>UPI</option><option>Bank transfer</option><option>Cash</option><option>Cheque</option><option>Card</option><option>Other</option></select></label><label>Reference (UTR, cheque no.)<input id="rcref"></label></div>
   <div class="row hide" id="rcfxrow"><label><span id="rcfxl">Exchange rate on the receipt date (1 USD in INR)</span><input id="rcfx" inputmode="decimal" placeholder="e.g. 92.40"></label><p class="hint" id="rcfxh" style="align-self:end"></p></div>
   <p class="hint" id="rchint">Tick what this receipt is for, or type an amount against each job, bill month or expense. Typing only the amount received fills the oldest items first. Anything extra is kept as client credit or as an advance on a job.</p><p class="hide"> The amount fills in from your selection; lower it for an advance or part payment, and record the rest later in as many payments as needed. Leave everything unticked to record a general advance on a job.</p>
   <div id="rcitems" class="picks tall"></div>
   <div id="rccrrow" class="hide"><label class="chk"><input type="checkbox" id="rcusecr"> <span id="rccrtxt"></span></label></div>
   <label id="rcadvrow" class="hide">Extra amount goes to<select id="rcadv"></select></label>
+  <div id="rcsum" class="paysum"></div>
+  <p class="hint"><button type="button" class="sm" id="rcfull">Pay the ticked items in full</button></p>
   <p class="hint" id="rcinfo"></p>
   <div class="row"><label>Receipt number<input id="rcno"></label><label>Note on the receipt<input id="rcnote"></label></div>
   <label class="chk"><input type="checkbox" id="rcpdf" checked> Create a receipt PDF for the client</label>
@@ -838,14 +845,15 @@ legend{color:var(--brand-ink);text-transform:uppercase;font-size:11px;letter-spa
  <form id="spfrm">
   <h3>Pay staff</h3>
   <div class="row"><label>Employee<select id="spname"></select></label><label>Payment date<input id="spdate" type="date"></label></div>
-  <p class="hint">Unpaid shoot fees, editing fees and salary months for this person. Pay part of it now by lowering the amount below; the rest stays due and you can pay it in later instalments.</p>
+  <p class="hint">Unpaid shoot fees, editing fees and salary months for this person. Pay part of it now by typing it under Part payment; the rest stays due and you can pay it in later instalments.</p>
   <div id="spitems" class="picks tall"></div>
   <div class="hd"><b style="font-size:13px">Bonuses and deductions</b><button type="button" class="sm" id="spadd">+ Add a line</button></div>
   <div id="spadjs" style="display:grid;gap:8px"></div>
   <p class="hint">Add as many as you need: festival bonus, overtime, travel allowance, advance taken back, loss or damage…</p>
   <div class="row3"><label>Mode<select id="spmode"><option>UPI</option><option>Bank transfer</option><option>Cash</option><option>Cheque</option><option>Other</option></select></label><label>Reference<input id="spref"></label><label>Voucher number<input id="spno"></label></div>
   <label>Note<input id="spnote"></label>
-  <div class="row"><label>Amount paid now<input id="spamt" inputmode="decimal" placeholder="Fills in from your selection"></label><div class="total"><span>Paying</span><b id="sptotal">0.00</b></div></div>
+  <label>Part payment (leave empty to pay the final amount in full)<input id="spamt" inputmode="decimal"></label>
+  <div id="spsum" class="paysum"></div>
   <p class="hint" id="spinfo"></p>
   <label>Document to create<select id="spdoc"><option value="voucher">Payment voucher</option><option value="slip">Salary slip</option><option value="">None</option></select></label>
   <p class="hint">To use a salary slip for someone every time, choose it under Employees, where you can also add their designation, PAN and bank account.</p>
@@ -862,7 +870,8 @@ legend{color:var(--brand-ink);text-transform:uppercase;font-size:11px;letter-spa
   <div class="row hide" id="xlater"><label>To whom (vendor or person)<input id="xvend" list="pbvl" placeholder="e.g. Landlord, Adobe"></label><label>Pay by (due date)<input id="xdue" type="date"></label></div>
   <label>Details<input id="xdesc" placeholder="e.g. Adobe subscription"></label>
   <div class="er" id="xdocs" data-docs="[]" style="grid-template-columns:1fr;border:0;padding:0"><div class="edocs"><label class="attach"><input type="file" class="efile" multiple accept="image/*,application/pdf" hidden>📎 Attach bill, invoice or receipt</label><span class="dl"></span></div></div>
-  <div class="row"><label>Amount<input id="xamt" inputmode="decimal" required></label><label id="xmodel">Paid by<select id="xmode"><option>UPI</option><option>Bank transfer</option><option>Cash</option><option>Card</option><option>Other</option></select></label></div>
+  <div id="xsum" class="paysum"></div>
+  <div class="row"><label><span id="xamtl">Amount</span><input id="xamt" inputmode="decimal" required></label><label id="xmodel">Paid by<select id="xmode"><option>UPI</option><option>Bank transfer</option><option>Cash</option><option>Card</option><option>Other</option></select></label></div>
   <div class="fa"><button type="button" class="close">Cancel</button><button type="submit" class="primary">Save expense</button></div>
  </form>
 </dialog>
@@ -1256,7 +1265,7 @@ async function apply(ch,replay){
    for(const[k,v]of Object.entries(J.months||{}))if(!(k in nm))nm[k]=v;
    for(const[k,v]of Object.entries(J.business||{}))if(nbz[k]===undefined||nbz[k]==='')nbz[k]=v;
    if((nb===BIZ||!nb)&&J.biz)nb=J.biz;npn=[...new Set([...npn,...(J.purgedNos||[])])]}
-  if(ch.cost){if(ch.cost.add&&!ncs.some(x=>x.id===ch.cost.add.id))ncs.push(ch.cost.add);if(ch.cost.del)ncs=ncs.filter(x=>x.id!==ch.cost.del)}
+  if(ch.cost){if(ch.cost.add&&!ncs.some(x=>x.id===ch.cost.add.id))ncs.push(ch.cost.add);if(ch.cost.del){const gone=[].concat(ch.cost.del);ncs=ncs.filter(x=>!gone.includes(x.id))}}
   if(ch.staffRename)for(const r of ch.staffRename){const f=r.from.toLowerCase(),eq=x=>(x||'').trim().toLowerCase()===f;
    ns=ns.map(s=>eq(s.shotBy)||eq(s.editedBy)?{...s,shotBy:eq(s.shotBy)?r.to:s.shotBy,editedBy:eq(s.editedBy)?r.to:s.editedBy,updatedBy:me,updated:Date.now()}:s);
    nsp=nsp.map(v=>eq(v.name)?{...v,name:r.to}:v);
@@ -1423,7 +1432,7 @@ function dueItems(){
   const amt=r2(due.reduce((a,x)=>a+x.amt,0)),l=daysBetween(addDays(due[0].date,terms),t);
   out.push({p:3,d:due[0].date,tone:l>0?'bad':'',t:c,s:`${cmoney(amt,c)} to collect${l>0?` · oldest ${l} day${l===1?'':'s'} overdue`:''}`,act:`<button type="button" data-rm="${esc(c)}">Remind</button><button type="button" data-dr="${esc(c)}">Record receipt</button>`})}
  for(const r of invRemind())if(r.d<=lim){const l=daysBetween(r.d,t);out.push({p:l>0?0:2,d:r.d,tone:l>0?'bad':l===0?'warn':'',t:r.client+' (monthly plan)',s:`Raise the invoice for ${mLabel(r.m)}${r.adv?' (in advance)':''} · ${cmoney(r.fee,r.client)} · ${l>0?`${l} day${l===1?'':'s'} late`:l===0?'today':fmt(r.d)}`,act:`<button type="button" data-bm="${esc(r.client+'|'+r.m)}">Create bill</button>`})}
- for(const x of pbOpen()){if(x.due>lim)continue;const l=daysBetween(x.due,t);out.push({p:l>0?0:3,d:x.due,tone:l>0?'bad':x.due===t?'warn':'',t:x.vendor+' (bill to pay)',s:`₹${inr(x.amount)}${x.desc?' · '+x.desc:''} · ${l>0?`${l} day${l===1?'':'s'} overdue`:l===0?'due today':'due '+fmt(x.due)}`,act:`<button type="button" data-pbp="${esc(x.id)}">Pay</button>`})}
+ for(const x of pbOpen()){if(x.due>lim)continue;const l=daysBetween(x.due,t);out.push({p:l>0?0:3,d:x.due,tone:l>0?'bad':x.due===t?'warn':'',t:x.vendor+' (bill to pay)',s:`₹${inr(pbLeft(x))}${pbPaid(x)?' left of ₹'+inr(x.amount):''}${x.desc?' · '+x.desc:''} · ${l>0?`${l} day${l===1?'':'s'} overdue`:l===0?'due today':'due '+fmt(x.due)}`,act:`<button type="button" data-pbp="${esc(x.id)}">Pay</button>`})}
  for(const f of followItems(lim)){const l=daysBetween(f.d,t);out.push({p:l>0?0:2,d:f.d,tone:l>0?'bad':l===0?'warn':'',t:f.t+(f.lead?' (lead)':''),s:`Follow up${f.note?': '+f.note:''} · ${l>0?`${l} day${l===1?'':'s'} late`:l===0?'today':fmt(f.d)}`,act:f.lead?`<button type="button" data-dl="${esc(f.lead)}">Open lead</button>`:`<button type="button" data-tl="${esc(f.client)}">Log contact</button><button type="button" data-cpg="${esc(f.client)}">Client page</button>`})}
  for(const n of names()){const d=staffDue(n),a=r2(d.reduce((x,y)=>x+y.amt,0));if(a>0.009)out.push({p:4,d:'',t:n,s:`₹${inr(a)} to pay · ${d.length} item${d.length===1?'':'s'}`,act:`<button type="button" data-ds="${esc(n)}">Pay</button>`})}
  return out.sort((a,b)=>a.p-b.p||(a.d||'').localeCompare(b.d||''));
@@ -1511,7 +1520,7 @@ async function monthClick(e){
  const b=e.target.closest('button[data-pm]');if(!b)return;
  const k=b.dataset.pm,v=months[k];
  if(!b.dataset.paid){
-  if(k.startsWith('staff:')){const n=salOf(k.slice(6).split('|')[0])?.name;openStaffPay(n);const d=JSON.parse($('#spitems').dataset.due||'[]');document.querySelectorAll('#spitems input').forEach(i=>i.checked=d[+i.dataset.i]?.id===k);spTouched=false;spcalc();return}
+  if(k.startsWith('staff:')){const n=salOf(k.slice(6).split('|')[0])?.name;openStaffPay(n);const d=JSON.parse($('#spitems').dataset.due||'[]');document.querySelectorAll('#spitems input').forEach(i=>i.checked=d[+i.dataset.i]?.id===k);$('#spamt').value='';spcalc();return}
   const pl=allPlans().find(x=>x.client.toLowerCase()===k.split('|')[0]);if(!pl)return;
   openReceipt(pl.client);rcPick(i=>i.dataset.k==='m'&&i.dataset.id===k||i.dataset.for===k);return;
  }
@@ -1731,7 +1740,7 @@ function openForm(s){
  bulkReset();$('#gn').value=1;$('#gl').value='';setRows(s?(s.reels||[]):startItems());refreshKinds();genInfo();rowsAuto=!s&&B().newItems===BDEF.newItems;setExps(s?.expenses||[]);
  $('#fdue').value=s?dueOf(s):addDays(today(),B().dueDays);$('#fdue').dataset.t=s?.due?'1':'';$('#fdone').value=s?.doneOn||'';$('#fadv').checked=false;
  $('#fpayh').textContent=s&&jobTotal(s)?`Received ${inr(num(s.got))} of ${inr(jobTotal(s))}. Payments are recorded with Record receipt, so each one gets a receipt.`:'';
- $('#fuse').checked=!s?.custom;useDefault(!s);fcurSync();$('#dlg').showModal();
+ $('#fuse').checked=!s?.custom;useDefault(!s);fcurSync();$('#dlg').showModal();setTimeout(jbal);
 }
 function syncPay(P,who,b,r,r2e,d,f){
  const on=$(who).value!=='Me',v=$(b).value,dr=v==='dayreel';
@@ -1743,6 +1752,12 @@ function syncPay(P,who,b,r,r2e,d,f){
  if(dr&&(rt||rr))$(f).value=String(Math.round((rt*q+rr*n)*100)/100);
 }
 const tierExtra=(incl,extra,n)=>num(extra)&&n>num(incl)?r2((n-num(incl))*num(extra)):0;
+/* final amount and balance, kept up to date while the job is edited */
+function jbal(){if($('#fbill').value==='monthly'){$('#fbal').innerHTML='';return}
+ const exp=readExps().reduce((a,e)=>a+num(e.amount),0),fin=r2(num($('#famt').value)+exp),got=num($('#fgot').value)||($('#fpay').value==='Paid'?fin:0),k=curOf($('#fclient').value);
+ if(!fin){$('#fbal').innerHTML='';return}
+ paySum('#fbal',[[exp?'Final amount (with expenses)':'Final amount',fin,k],['Received',got,k],['Balance due',Math.max(0,r2(fin-got)),k]])}
+for(const ev of ['input','change','click'])$('#dlg').addEventListener(ev,()=>setTimeout(jbal));
 function calc(){const b=$('#fbill').value,r=num($('#frate').value),n=readRows().length,x=tierExtra($('#fincl').value,$('#fextra').value,n),tier=!!(num($('#fincl').value)||num($('#fextra').value));
  if(b==='fixed'&&tier){$('#famt').value=String(r2(r+x));$('#fxh').textContent=x?`${n-num($('#fincl').value)} extra ${itemWord(readRows(),n-num($('#fincl').value))}: +${inr(x)}`:'No extra items yet.';return}
  if(!r||(b!=='reel'&&b!=='day'))return;const q=b==='reel'?n:(+$('#fdays').value||0);$('#famt').value=String(r2(r*q+(b==='day'?x:0)));if(b==='day')$('#fxh').textContent=x?`${n-num($('#fincl').value)} extra ${itemWord(readRows(),n-num($('#fincl').value))}: +${inr(x)}`:'For packages like 10,000 a day for 5 reels, then 2,000 per extra reel.'}
@@ -2332,8 +2347,8 @@ function caBook(f,t){
  const end=t>today()?today():t,owe=clients().map(c=>{const r=statementRows(c,true).filter(r=>(r.d||'')<=end),dr=r2(r.reduce((a,x)=>a+x.dr,0)),cr=r2(r.reduce((a,x)=>a+x.cr,0));return {c,dr,cr,bal:r2(dr-cr),K:curOf(c)}}).filter(x=>Math.abs(x.bal)>0.009);
  const fxB=x=>x.K==='INR'?x.bal:r2(x.bal*fxLast(x.K));
  sheet('Owed by clients',[['Client',28],['Billed to',28],['GSTIN',19],['Currency',9],['Charged to date',16],['Received to date',16],['Balance',16],['Balance in INR',16,1],['',26]],owe.map(x=>{const p=profOf(x.c);return [x.c,p?.billName||x.c,p?.gstin||'',x.K,x.dr,x.cr,x.bal,fxB(x),x.bal<0?'Advance held from client':'Receivable']}),1);
- const pb=payables.filter(x=>(x.date||x.due||'')<=end&&(!x.paid||(x.paid.date||'')>end));
- sheet('Bills to pay',[['Supplier',28],['Category',24],['Their bill no',16],['Bill date',13],['Due date',13],['Amount',15,1],['Particulars',40],['Documents',36]],pb.map(x=>[x.vendor||'',x.cat||'',x.no||'',{d:x.date},{d:x.due},num(x.amount),x.desc||'',D('Bill to pay',x.no||'',x.date,x.vendor,x.docs)]),1);
+ const pbDue=x=>r2(num(x.amount)-pbPaid(x,end)),pb=payables.filter(x=>(x.date||x.due||'')<=end&&(!x.paid||(x.paid.date||'')>end)&&pbDue(x)>0.009);
+ sheet('Bills to pay',[['Supplier',28],['Category',24],['Their bill no',16],['Bill date',13],['Due date',13],['Still to pay',15,1],['Particulars',40],['Documents',36]],pb.map(x=>[x.vendor||'',x.cat||'',x.no||'',{d:x.date},{d:x.due},pbDue(x),x.desc||'',D('Bill to pay',x.no||'',x.date,x.vendor,x.docs)]),1);
  /* work that has no bill yet, so receipts without a bill can be explained */
  const ub=[...shoots.filter(s=>inP(s)&&!isMonthly(s)&&jobTotal(s)>0&&!billedIn(s.id)).map(s=>[{d:s.date},s.client,s.project||workLabel(s),cInr(jobTotal(s),s.client),payOf(s)]),...allPlans().flatMap(p=>monthsOf(p).filter(m=>caIn(m+'-01',f,t)&&!monthBilled(mkey(p.client,m))).map(m=>[{d:m+'-01'},p.client,'Monthly plan – '+mLabel(m),cInr(feeAt(p,m),p.client),months[mkey(p.client,m)]?.paid?'Paid':'']))];
  sheet('Work without a bill',[['Date',13],['Client',28],['Work',44],['Amount',15,1],['Payment',16]],ub,1);
@@ -2502,6 +2517,8 @@ const PEG={AED:3.6725,SAR:3.75,QAR:3.64};/* tied to the US dollar; the daily rat
 const curOf=c=>{const k=String(profOf(c)?.cur||'').toUpperCase();return CURS[k]?k:'INR'};
 const fx2=v=>(Math.round(num(v)*100)/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
 const fmtIn=(v,k)=>k&&k!=='INR'?fx2(v):inr(v);
+const payMoney=(v,k)=>k&&k!=='INR'?k+' '+fmtIn(v,k):'₹'+inr(v);
+const paySum=(el,rows)=>{$(el).innerHTML=rows.map(([l,v,k])=>`<div><span>${esc(l)}</span><b>${esc(payMoney(v,k))}</b></div>`).join('')};
 const money=(v,k)=>(CURS[k||'INR']||CURS.INR)[0]+fmtIn(v,k);
 const cmoney=(v,c)=>money(v,curOf(c));
 const pdfMoney=(v,k)=>(k&&k!=='INR'?k:'Rs.')+' '+fmtIn(v,k);
@@ -2885,21 +2902,29 @@ $('#cpdlg').addEventListener('click',async e=>{const b=e.target.closest('button'
 let pbEdit=null,pbArmed=null,payingPb=null;
 const addMonths=(d,n)=>{const x=pd(d);if(!x)return '';const day=x.getDate();x.setDate(1);x.setMonth(x.getMonth()+n);x.setDate(Math.min(day,new Date(x.getFullYear(),x.getMonth()+1,0).getDate()));return iso(x)};
 const pbOpen=()=>payables.filter(x=>!x.paid);
+/* what has been paid on a bill is the business expenses linked to it */
+const pbPaid=(x,upto)=>r2(costs.filter(c=>c.payable===x.id&&(!upto||c.date<=upto)).reduce((a,c)=>a+num(c.amount),0));
+const pbLeft=x=>x.paid?0:Math.max(0,r2(num(x.amount)-pbPaid(x)));
 function openPb(x){if(!ready){toast('Connect to Google Drive first — see the box at the top.');return}pbEdit=x||null;$('#pbft').textContent=x?'Edit bill to pay':'Add a bill to pay';
  $('#pbcat').innerHTML=optList('costCats',x?.cat);$('#pbv').value=x?.vendor||'';$('#pbdesc').value=x?.desc||'';$('#pbamt').value=x?.amount||'';$('#pbdate').value=x?.date||today();$('#pbdue').value=x?.due||addDays(today(),7);$('#pbrep').value=x?.repeat||'';$('#pbno').value=x?.no||'';if(x)$('#pbcat').value=x.cat;
  $('#pbvl').innerHTML=[...new Set(payables.map(p=>p.vendor).filter(Boolean))].map(n=>`<option value="${esc(n)}">`).join('');
  $('#pbdocs').dataset.docs=JSON.stringify(x?.docs||[]);docChips($('#pbdocs'));$('#pbfdlg').showModal()}
 $('#pbfrm').addEventListener('submit',async e=>{e.preventDefault();const amount=num($('#pbamt').value);if(!(amount>0)){toast('Enter the amount');return}
  const x={...(pbEdit||{}),id:pbEdit?.id||uid(),vendor:$('#pbv').value.trim(),cat:$('#pbcat').value,desc:$('#pbdesc').value.trim(),amount:String(amount),date:$('#pbdate').value||today(),due:$('#pbdue').value||today(),repeat:$('#pbrep').value,no:$('#pbno').value.trim(),docs:JSON.parse($('#pbdocs').dataset.docs||'[]'),by:me,created:pbEdit?.created||Date.now()};
+ /* amount lowered to what is already paid: the bill is settled */
+ const got=pbPaid(x);if(!x.paid&&got&&got>=amount-0.009){const c=costs.filter(c=>c.payable===x.id).sort((a,b)=>a.date.localeCompare(b.date)).at(-1);x.paid={date:c.date,costId:c.id,mode:c.mode,amount:String(got)}}
  if(await commit({pb:pbEdit?{patch:x}:{add:x}})){$('#pbfdlg').close();drawPb();render();toast(pbEdit?'Bill updated':'Bill added. It will show in Due soon before it’s due.')}});
-function payPb(x){if(!x)return;payingPb=x;$('#xcat').innerHTML=optList('costCats',x.cat);$('#xdate').value=today();$('#xcat').value=x.cat;$('#xdesc').value=[x.vendor,x.desc,x.no?'bill '+x.no:''].filter(Boolean).join(' – ');$('#xamt').value=x.amount;xEdit=null;$('#xdocs').dataset.docs=JSON.stringify(x.docs||[]);docChips($('#xdocs'));$('#xdlg h3').textContent='Pay bill: '+x.vendor;xWhen(false);$('#xdlg').showModal()}
-$('#xdlg').addEventListener('close',()=>setTimeout(()=>{payingPb=null},0));
+function payPb(x){if(!x)return;payingPb=x;$('#xcat').innerHTML=optList('costCats',x.cat);$('#xdate').value=today();$('#xcat').value=x.cat;$('#xdesc').value=[x.vendor,x.desc,x.no?'bill '+x.no:''].filter(Boolean).join(' – ');$('#xamt').value=String(pbLeft(x));xEdit=null;$('#xdocs').dataset.docs=JSON.stringify(pbPaid(x)?[]:x.docs||[]);docChips($('#xdocs'));$('#xdlg h3').textContent='Pay bill: '+x.vendor;xWhen(false);xPay();$('#xdlg').showModal()}
+function xPay(){const x=payingPb;$('#xamtl').textContent=x?'Paying now (lower it for a part payment)':'Amount';if(!x){$('#xsum').innerHTML='';return}
+ const before=pbPaid(x),now=num($('#xamt').value);paySum('#xsum',[['Bill amount',num(x.amount)],...(before?[['Paid before',before]]:[]),['Paying now',now],['Left to pay',Math.max(0,r2(num(x.amount)-before-now))]])}
+$('#xamt').addEventListener('input',xPay);
+$('#xdlg').addEventListener('close',()=>setTimeout(()=>{payingPb=null;xPay()},0));
 function drawPb(){
- const t=today(),N=+B().soonDays||7,lim=addDays(t,N),open=pbOpen().sort((a,b)=>a.due.localeCompare(b.due)),paid=payables.filter(x=>x.paid).sort((a,b)=>b.paid.date.localeCompare(a.paid.date)),sum=l=>r2(l.reduce((a,x)=>a+num(x.amount),0));
+ const t=today(),N=+B().soonDays||7,lim=addDays(t,N),open=pbOpen().sort((a,b)=>a.due.localeCompare(b.due)),paid=payables.filter(x=>x.paid).sort((a,b)=>b.paid.date.localeCompare(a.paid.date)),sum=l=>r2(l.reduce((a,x)=>a+pbLeft(x),0));
  const over=open.filter(x=>x.due<t),soon=open.filter(x=>x.due>=t&&x.due<=lim),later=open.filter(x=>x.due>lim),pm=paid.filter(x=>x.paid.date.slice(0,7)===t.slice(0,7));
- $('#pbsum').innerHTML=`Overdue <b class="${over.length?'owe':''}">₹${inr(sum(over))}</b> · due in ${N} days <b>₹${inr(sum(soon))}</b> · later <b>₹${inr(sum(later))}</b> · paid this month <b>₹${inr(sum(pm))}</b>`;
+ $('#pbsum').innerHTML=`Overdue <b class="${over.length?'owe':''}">₹${inr(sum(over))}</b> · due in ${N} days <b>₹${inr(sum(soon))}</b> · later <b>₹${inr(sum(later))}</b> · paid this month <b>₹${inr(r2(costs.filter(c=>c.payable&&(c.date||'').slice(0,7)===t.slice(0,7)).reduce((a,c)=>a+num(c.amount),0)))}</b>`;
  const rep={'1':'monthly','3':'every 3 months','12':'yearly'};
- const li=(x,tone)=>`<li><div><b>${esc(x.vendor)}</b>${x.desc?' – '+esc(x.desc):''} ${x.paid?`<span class="pay paid">Paid ${esc(fmt(x.paid.date))}</span>`:tone==='bad'?`<span class="pay unpaid">${daysBetween(x.due,t)} day${daysBetween(x.due,t)===1?'':'s'} overdue</span>`:''}<span class="hint">₹${esc(inr(x.amount))} · ${esc(x.cat)} · due ${esc(fmt(x.due))}${x.repeat?' · repeats '+rep[x.repeat]:''}${x.no?' · bill '+esc(x.no):''}${(x.docs||[]).length?' · 📎 '+x.docs.length:''}</span></div><span class="acts">${x.paid?'':`<button type="button" class="primary" data-pp="${esc(x.id)}">Pay</button>`}<button type="button" data-pe="${esc(x.id)}">Edit</button><button type="button" data-pd="${esc(x.id)}">${pbArmed===x.id?'Tap again':'Delete'}</button></span></li>`;
+ const li=(x,tone)=>`<li><div><b>${esc(x.vendor)}</b>${x.desc?' – '+esc(x.desc):''} ${x.paid?`<span class="pay paid">Paid ${esc(fmt(x.paid.date))}</span>`:tone==='bad'?`<span class="pay unpaid">${daysBetween(x.due,t)} day${daysBetween(x.due,t)===1?'':'s'} overdue</span>`:''}${!x.paid&&pbPaid(x)?` <span class="pay">Part paid ₹${esc(inr(pbPaid(x)))} · left ₹${esc(inr(pbLeft(x)))}</span>`:''}<span class="hint">₹${esc(inr(x.amount))} · ${esc(x.cat)} · due ${esc(fmt(x.due))}${x.repeat?' · repeats '+rep[x.repeat]:''}${x.no?' · bill '+esc(x.no):''}${(x.docs||[]).length?' · 📎 '+x.docs.length:''}</span></div><span class="acts">${x.paid?'':`<button type="button" class="primary" data-pp="${esc(x.id)}">Pay</button>`}<button type="button" data-pe="${esc(x.id)}">Edit</button><button type="button" data-pd="${esc(x.id)}">${pbArmed===x.id?'Tap again':'Delete'}</button></span></li>`;
  const grp=(t2,l,tone)=>l.length?`<li class="tdsl"><b>${t2}</b></li>`+l.map(x=>li(x,tone)).join(''):'';
  $('#pblist').innerHTML=(grp('Overdue',over,'bad')+grp('Due soon',soon,'warn')+grp('Later',later,'')+grp('Paid',paid.slice(0,30),''))||'<li><span class="hint">No bills yet. Add rent, equipment EMIs, subscriptions or a freelancer’s invoice, with its due date.</span></li>';
 }
@@ -2908,10 +2933,10 @@ $('#pbnew').addEventListener('click',()=>openPb());
 $('#pblist').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const x=payables.find(p=>p.id===(b.dataset.pp||b.dataset.pe||b.dataset.pd));if(!x)return;
  if(b.dataset.pp)return payPb(x);if(b.dataset.pe)return openPb(x);
  if(pbArmed!==x.id){pbArmed=x.id;drawPb();setTimeout(()=>{if(pbArmed===x.id){pbArmed=null;drawPb()}},4000);return}
- pbArmed=null;const ch={pb:{del:x.id}};if(x.paid?.costId){const a=await askScope({title:'Also remove the expense?',text:'This bill was paid and added to your business expenses.',opts:[['keep','Keep the expense'],['del','Remove the expense too']],kind:'text',label:''});if(!a)return;if(a.mode==='del')ch.cost={del:x.paid.costId}}
+ pbArmed=null;const ch={pb:{del:x.id}};const ids=[...new Set([x.paid?.costId,...costs.filter(c=>c.payable===x.id).map(c=>c.id)].filter(Boolean))];if(ids.length){const a=await askScope({title:'Also remove the expense?',text:'Payments on this bill were added to your business expenses.',opts:[['keep','Keep the expenses'],['del','Remove them too']],kind:'text',label:''});if(!a)return;if(a.mode==='del')ch.cost={del:ids}}
  if(await commit(ch)){drawPb();toast('Bill deleted')}});
 let pbToldToday=false;
-function pbNudge(){if(pbToldToday||!ready)return;const t=today(),od=pbOpen().filter(x=>x.due<=t);if(!od.length)return;pbToldToday=true;toast(`${od.length} bill${od.length===1?'':'s'} to pay ${od.some(x=>x.due<t)?'overdue':'due today'}: ₹${inr(r2(od.reduce((a,x)=>a+num(x.amount),0)))}. See Bills to pay.`)}
+function pbNudge(){if(pbToldToday||!ready)return;const t=today(),od=pbOpen().filter(x=>x.due<=t);if(!od.length)return;pbToldToday=true;toast(`${od.length} bill${od.length===1?'':'s'} to pay ${od.some(x=>x.due<t)?'overdue':'due today'}: ₹${inr(r2(od.reduce((a,x)=>a+pbLeft(x),0)))}. See Bills to pay.`)}
 
 /* ---------- quotations ---------- */
 let qEdit=null;
@@ -3129,6 +3154,8 @@ function rcplan(){
  const sel=rcsel(),sum=r2(sel.reduce((a,x)=>a+x.amt,0));
  if(!rcTouched)$('#rcamt').value=sum?String(r2(sum-num($('#rctds').value))):'';
  const total=r2(num($('#rcamt').value)+num($('#rctds').value)),left=r2(total-sum),cr=$('#rcusecr').checked;
+ const cur=curOf($('#rcclient').value),fin=r2(sel.reduce((a,x)=>a+x.due,0)),tds=num($('#rctds').value);
+ paySum('#rcsum',[['Final amount (ticked)',fin,cur],...(tds?[['TDS',tds,cur]]:[]),[cr?'From client credit':'Paying now',num($('#rcamt').value),cur],['Left to pay',Math.max(0,r2(fin-total)),cur]]);
  $('#rcadvrow').classList.toggle('hide',!(left>0.009)||cr);
  const full=sel.filter(x=>x.amt>=x.due-0.009).map(x=>x.label),part=sel.filter(x=>x.amt<x.due-0.009).map(x=>`${x.label} (${inr(x.amt)} of ${inr(x.due)})`);
  const adv=$('#rcadv');
@@ -3224,6 +3251,7 @@ $('#rcitems').addEventListener('input',e=>{if(!e.target.classList.contains('pamt
 $('#rcitems').addEventListener('click',e=>{const b=e.target.closest('.jall');if(!b)return;rcPicks().forEach(pk=>{const i=pk.querySelector('input[type=checkbox]');if(i.dataset.j===b.dataset.j||i.dataset.for===b.dataset.j)rcFill(pk,true)});rcLine=true;if(rcTouched){const s=r2(rcsel().reduce((a,x)=>a+x.amt,0));if(s>num($('#rcamt').value))rcTouched=false}rcplan()});
 $('#rcamt').addEventListener('input',()=>{rcTouched=true;rcSpread(r2(num($('#rcamt').value)+num($('#rctds').value)),rcLine&&rcsel().length>0);rcplan()});
 $('#rctds').addEventListener('input',()=>{if(rcTouched)rcSpread(r2(num($('#rcamt').value)+num($('#rctds').value)),rcLine&&rcsel().length>0);rcplan()});
+$('#rcfull').addEventListener('click',()=>{const on=rcPicks().filter(pk=>pk.querySelector('input[type=checkbox]').checked);for(const pk of on)rcFill(pk,true);rcTouched=false;rcLine=on.length>0;rcplan();rcfxSync()});
 $('#rctdsb').addEventListener('click',()=>{const sel=rcsel().filter(x=>x.k!=='exp'),base=r2(sel.reduce((a,x)=>a+x.amt,0))||num($('#rcamt').value);const t=r2(base*num(B().tdsRate||10)/100);const all=r2(rcsel().reduce((a,x)=>a+x.amt,0))||r2(num($('#rcamt').value)+num($('#rctds').value));$('#rctds').value=String(t);rcTouched=true;$('#rcamt').value=String(r2(all-t));rcplan()});
 $('#rcadv').addEventListener('change',rcplan);
 $('#rcusecr').addEventListener('change',()=>{if($('#rcusecr').checked){$('#rcpdf').checked=false;const cr=+$('#rccrrow').dataset.cr||0;if(!rcLine){rcTouched=true;$('#rcamt').value=String(cr);rcSpread(cr)}}rcplan()});
@@ -3297,10 +3325,10 @@ function openStaffPay(n,edit){
  const ns=names();if(!ns.length){toast('Add an employee in Settings first.');return}
  $('#spname').innerHTML=ns.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join('');
  if(n&&ns.includes(n))$('#spname').value=n;
- spTouched=false;$('#spdate').value=today();setAdjs([]);$('#spref').value='';$('#spnote').value='';$('#spno').value=nextPv();
+ $('#spamt').value='';$('#spdate').value=today();setAdjs([]);$('#spref').value='';$('#spnote').value='';$('#spno').value=nextPv();
  if(edit){$('#spname').value=edit.name;$('#spdate').value=edit.date;setAdjs(adjOf(edit));$('#spref').value=edit.ref||'';$('#spnote').value=edit.note||'';$('#spno').value=edit.no;$('#spmode').value=edit.mode||$('#spmode').value;}
  $('#spdoc').value=edit?(edit.file?edit.doc||'voucher':''):empInfo($('#spname').value).doc||'voucher';spitems();
- if(edit){spTouched=true;$('#spamt').value=String(edit.amount);spcalc()}
+ if(edit){$('#spamt').value='';if(Math.abs(spcalc()-edit.amount)>0.009){$('#spamt').value=String(edit.amount);spcalc()}}
  $('#spdlg').showModal();
 }
 /* several bonuses and deductions on one staff payment */
@@ -3313,23 +3341,24 @@ $('#spadd').addEventListener('click',()=>{$('#spadjs').insertAdjacentHTML('befor
 $('#spadjs').addEventListener('click',e=>{const b=e.target.closest('.adx');if(!b)return;b.closest('.adjl').remove();if(!$('#spadjs .adjl'))setAdjs([]);spcalc()});
 $('#spadjs').addEventListener('input',()=>spcalc());$('#spadjs').addEventListener('change',()=>spcalc());
 function spitems(){
- spTouched=false;
+ $('#spamt').value='';
  const d=withUndone(spEdit&&spEdit.name===$('#spname').value?spEdit:null,()=>staffDue($('#spname').value)),was=x=>!spEdit||spEdit.items.some(o=>o.k===x.k&&(o.j?o.j===x.j:o.id===x.id));
  $('#spitems').innerHTML=d.length?d.map((x,i)=>`<label class="pick"><input type="checkbox" data-i="${i}"${was(x)?' checked':''}><span>${esc(x.label)}<b class="amt">${esc(inr(x.amt))}</b></span></label>`).join(''):'<p class="hint">Nothing unpaid for this person. You can still pay an advance or bonus using the lines below.</p>';
  $('#spitems').dataset.due=JSON.stringify(d);spcalc();
 }
-let spTouched=false;
 function spsel(){const d=JSON.parse($('#spitems').dataset.due||'[]');return [...document.querySelectorAll('#spitems input:checked')].map(e=>d[+e.dataset.i])}
 function spcalc(){
  const s=spsel(),due=r2(s.reduce((a,x)=>a+x.amt,0)),adj=spAdjSum();
- if(!spTouched)$('#spamt').value=due+adj>0?String(r2(due+adj)):'';
- const A=num($('#spamt').value);let left=r2(A-adj);const full=[],part=[];
- for(const x of s){if(left<=0.009)break;const a=Math.min(left,x.amt);left=r2(left-a);(a>=x.amt-0.009?full:part).push(a>=x.amt-0.009?x.label.split(' (')[0]:`${x.label.split(' (')[0]} (${inr(a)} of ${inr(x.amt)})`)}
- $('#spinfo').textContent=[full.length&&'Fully pays: '+full.join(', '),part.length&&'Part pays: '+part.join(', '),left>0.009&&`${inr(left)} more than selected is recorded as an advance.`].filter(Boolean).join(' · ')||(s.length?'':'Nothing selected: the amount is recorded as an advance or bonus.');
- $('#sptotal').textContent=inr(A);return A;
+ const fin=Math.max(0,r2(due+adj)),part=$('#spamt').value.trim(),A=part?num(part):fin;
+ $('#spamt').placeholder=fin?'Full amount: '+inr(fin):'Type the amount';
+ paySum('#spsum',[['Final amount',fin],['Paying now',A],['Left to pay',Math.max(0,r2(fin-A))]]);
+let left=r2(A-adj);const full=[],some=[];
+ for(const x of s){if(left<=0.009)break;const a=Math.min(left,x.amt);left=r2(left-a);(a>=x.amt-0.009?full:some).push(a>=x.amt-0.009?x.label.split(' (')[0]:`${x.label.split(' (')[0]} (${inr(a)} of ${inr(x.amt)})`)}
+ $('#spinfo').textContent=[full.length&&'Fully pays: '+full.join(', '),some.length&&'Part pays: '+some.join(', '),left>0.009&&`${inr(left)} more than selected is recorded as an advance.`].filter(Boolean).join(' · ')||(s.length?'':'Nothing selected: the amount is recorded as an advance or bonus.');
+ return A;
 }
 
-$('#spamt').addEventListener('input',()=>{spTouched=true;spcalc()});
+$('#spamt').addEventListener('input',()=>spcalc());
 $('#spitems').addEventListener('change',spcalc);
 $('#spname').addEventListener('change',()=>{$('#spdoc').value=empInfo($('#spname').value).doc||'voucher';spitems()});
 /* which months a payment is for: the salary months in it, or else the month it was paid */
@@ -3499,7 +3528,7 @@ function drawDash(){
  $('#dml').textContent=mLabel(dsel);$('#dml2').textContent=mLabel(dsel);
  $('#dinc').innerHTML=li(L.inc.filter(x=>x.m===dsel));
  {const g={};for(const x of ci)g[x.cat]=r2((g[x.cat]||0)+x.amt);const bc={};for(const c of costs)if(mOf(c.date)===dsel)bc[c.cat]=r2((bc[c.cat]||0)+num(c.amount));
-  const owe=pbOpen().filter(x=>mOf(x.due)===dsel),ow=r2(owe.reduce((a,x)=>a+num(x.amount),0));
+  const owe=pbOpen().filter(x=>mOf(x.due)===dsel),ow=r2(owe.reduce((a,x)=>a+pbLeft(x),0));
   const sum=Object.keys(g).length?`<div class="xsum">${Object.entries(g).map(([k,v])=>`<span><b>₹${esc(inr(v))}</b> ${esc(k)}</span>`).join('')}</div>${Object.keys(bc).length?`<p class="hint">Business expenses by category: ${Object.entries(bc).sort((a,b)=>b[1]-a[1]).map(([k,v])=>esc(k)+' ₹'+esc(inr(v))).join(' · ')}</p>`:''}`:'';
   $('#dout').innerHTML=sum+li(ci,true)+(owe.length?`<p class="hint">Still to pay this month (Bills to pay): ₹${esc(inr(ow))} on ${owe.length} bill${owe.length===1?'':'s'}.</p>`:'')}
 }
@@ -3514,7 +3543,8 @@ $('#dout').addEventListener('click',async e=>{const eb=e.target.closest('[data-c
  if(eb){const c=costs.find(x=>x.id===eb.dataset.ce);if(!c)return;xEdit=c;$('#xcat').innerHTML=optList('costCats');$('#xdate').value=c.date;$('#xcat').value=c.cat;$('#xdesc').value=c.desc||'';$('#xamt').value=c.amount;$('#xmode').value=c.mode||$('#xmode').value;$('#xdocs').dataset.docs=JSON.stringify(c.docs||[]);docChips($('#xdocs'));$('#xdlg h3').textContent='Edit business expense';xWhen(false);$('#xdlg').showModal();return}
  const b=e.target.closest('[data-cd]');if(!b)return;const id=b.dataset.cd;
  if(cArmed!==id){cArmed=id;drawDash();setTimeout(()=>{if(cArmed===id){cArmed=null;drawDash()}},4000);return}
- cArmed=null;if(await commit({cost:{del:id}}))toast('Expense removed')});
+ cArmed=null;const c=costs.find(x=>x.id===id),pbl=c?.payable&&payables.find(x=>x.id===c.payable),reopen=pbl?.paid&&r2(pbPaid(pbl)-num(c.amount))<num(pbl.amount)-0.009;
+  if(await commit({cost:{del:id},...(reopen?{pb:{patch:{id:pbl.id,paid:null}}}:{})}))toast(reopen?'Expense removed; the bill is open again in Bills to pay':'Expense removed')});
 $('#dadd').addEventListener('click',()=>{
  if(!ready){toast('Connect to Google Drive first — see the box at the top.');return}
  $('#xcat').innerHTML=optList('costCats');
@@ -3534,9 +3564,12 @@ $('#xfrm').addEventListener('submit',async e=>{e.preventDefault();
   if(await commit({pb:{add:x}})){$('#xdlg').close();$('#xwhen').value='now';$('#xvend').value='';$('#xdue').value='';render();toast(`Added to Bills to pay, due ${fmt(x.due)}. It becomes a business expense when you pay it.`)}
   return}
  const c={id:uid(),date:$('#xdate').value||today(),cat:$('#xcat').value,desc:$('#xdesc').value.trim(),amount:String(amount),mode:$('#xmode').value,docs:JSON.parse($('#xdocs').dataset.docs||'[]'),by:me,created:xEdit?.created||Date.now(),...(xEdit?{edited:Date.now(),editedBy:me}:{})};
- const ch={cost:{add:c,del:xEdit?.id}};const pp=payingPb;
- if(pp){c.payable=pp.id;ch.pb=[{patch:{id:pp.id,paid:{date:c.date,costId:c.id,mode:c.mode,amount:c.amount}}}];if(pp.repeat){const nx={...pp,id:uid(),date:addMonths(pp.date||pp.due,+pp.repeat),due:addMonths(pp.due,+pp.repeat),docs:[],no:'',created:Date.now(),paid:undefined};delete nx.paid;ch.pb.push({add:nx})}}
- if(await commit(ch)){$('#xdlg').close();dsel=mOf(c.date);drawDash();if(pp&&$('#pbdlg').open)drawPb();toast(pp?`Paid ${pp.vendor}; added to business expenses${pp.repeat?' and the next one is scheduled':''}`:xEdit?'Business expense updated':'Business expense added');xEdit=null}
+ const ch={cost:{add:c,del:xEdit?.id}};const pp=payingPb;let left=0;
+ if(!pp&&xEdit?.payable){c.payable=xEdit.payable;const b=payables.find(x=>x.id===c.payable);if(b){const all=r2(pbPaid(b)-num(xEdit.amount)+amount);ch.pb=[{patch:{id:b.id,paid:all>=num(b.amount)-0.009?{date:c.date,costId:c.id,mode:c.mode,amount:String(all)}:null}}]}}
+ if(pp){c.payable=pp.id;const all=r2(pbPaid(pp)+amount);left=Math.max(0,r2(num(pp.amount)-all));
+  if(!left)ch.pb=[{patch:{id:pp.id,paid:{date:c.date,costId:c.id,mode:c.mode,amount:String(all)}}}];
+  if(!left&&pp.repeat&&!payables.some(x=>x.prev===pp.id||(x.id!==pp.id&&x.vendor===pp.vendor&&x.repeat===pp.repeat&&x.due===addMonths(pp.due,+pp.repeat)))){const nx={...pp,id:uid(),date:addMonths(pp.date||pp.due,+pp.repeat),due:addMonths(pp.due,+pp.repeat),docs:[],no:'',created:Date.now(),prev:pp.id,paid:undefined};delete nx.paid;ch.pb.push({add:nx})}}
+ if(await commit(ch)){$('#xdlg').close();dsel=mOf(c.date);drawDash();if(pp&&$('#pbdlg').open)drawPb();toast(pp?left?`Part payment to ${pp.vendor} saved; ₹${inr(left)} still to pay`:`Paid ${pp.vendor}; added to business expenses${pp.repeat?' and the next one is scheduled':''}`:xEdit?'Business expense updated':'Business expense added');xEdit=null}
 });
 
 const PAGES={dash:['Dashboard','Monthly income, expenses and profit'],jobs:['Jobs','Shoots, editing, deliveries and payments'],team:['Team & pay','Staff work, salaries and staff payments'],clients:['Clients','Client profiles, compliance details and default payments'],bills:['Bills','Invoices, tax invoices and reimbursement bills'],pays:['Amount received','Amounts received from clients, with receipts'],payables:['Bills to pay','Rent, equipment, software and other bills you owe'],quotes:['Quotations','Quotes that turn into jobs and bills'],rep:['Client reports','Work summaries to send to clients'],leads:['Leads (CRM)','Enquiries, follow-ups, contact history and where your work comes from'],set:['Settings','Business, bank, GST, employees and data folder']};
