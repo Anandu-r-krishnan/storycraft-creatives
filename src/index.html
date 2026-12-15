@@ -463,7 +463,7 @@ legend{color:var(--brand-ink);text-transform:uppercase;font-size:11px;letter-spa
  <form id="frm">
   <h3 id="ft">New job</h3>
   <div class="row">
-   <label>Work<select id="fwork"><option value="shoot">Shoot + edit</option><option value="edit">Edit only (client gives footage)</option></select></label>
+   <label>Work<select id="fwork"><option value="shoot">Shoot + edit</option><option value="shootonly">Shoot only (no editing)</option><option value="edit">Edit only (client gives footage)</option></select></label>
    <label><span id="fdl">Shoot date</span><input id="fdate" type="date" required></label>
   </div>
   <div class="row">
@@ -509,7 +509,7 @@ legend{color:var(--brand-ink);text-transform:uppercase;font-size:11px;letter-spa
    </div>
    <p class="hint s-on s-sal">Covered by this employee's monthly salary.</p>
   </fieldset>
-  <fieldset><legend>Editing</legend>
+  <fieldset id="fsedit"><legend>Editing</legend>
    <div class="row3">
     <label>Edited by<select id="feby" class="ppl"></select></label>
     <label class="e-on">Pay<select id="feb"><option value="fixed">Fixed fee</option><option value="reel">Per reel</option><option value="day">Per day</option><option value="dayreel">Per day + per reel</option><option value="salary">Monthly salary</option></select></label>
@@ -953,10 +953,11 @@ const num=v=>parseFloat(String(v||'').replace(/[^\d.]/g,''))||0;
 const payOf=s=>s.pay||'Unpaid';
 const payCls={'Paid':'paid','Advance paid':'part','Unpaid':'unpaid'};
 const isEdit=s=>s.work==='edit';
+const isShootOnly=s=>s.work==='shootonly';
 const shotOf=s=>isEdit(s)?'Client':((s.shotBy||'').trim()||'Me');
-const editOf=s=>(s.editedBy||'').trim()||'Me';
+const editOf=s=>isShootOnly(s)?'':((s.editedBy||'').trim()||'Me');
 const staffShot=s=>!['Me','Client'].includes(shotOf(s));
-const staffEdit=s=>editOf(s)!=='Me';
+const staffEdit=s=>!['','Me'].includes(editOf(s));
 const basis=(s,k)=>s[k+'Basis']||'fixed';
 const feePaid=(s,k)=>num(s[k+'PaidAmt'])||(s[k+'Paid']?num(s[k+'Fee']):0);
 const feeOwed=(s,k)=>basis(s,k)==='salary'?0:Math.max(0,Math.round((num(s[k+'Fee'])-feePaid(s,k))*100)/100);
@@ -1011,7 +1012,7 @@ function gstOpen(c,skip){if(!B().gstReg)return [];const lc=c?c.trim().toLowerCas
 const gstOwed=c=>r2(gstOpen(c).reduce((a,x)=>a+toInr(x.due,x.i.cur,x.i.fx),0));
 const lst=k=>(B()[k]||'').split('\n').map(x=>x.trim()).filter(Boolean);
 const optList=(k,cur)=>{const l=lst(k);if(cur&&!l.includes(cur))l.push(cur);return l.map(o=>`<option>${esc(o)}</option>`).join('')};
-const workLabel=s=>isEdit(s)?'Edit only':'Shoot + edit';
+const workLabel=s=>isEdit(s)?'Edit only':isShootOnly(s)?'Shoot only':'Shoot + edit';
 const LS='pp.folder',BIZ='StoryCraft Creatives';
 let quotes=[],payables=[];
 let leads=[],touches=[];
@@ -1192,7 +1193,7 @@ function describe(prev,next){
   if(p.pay!==n.pay)bits.push(`payment now ${payOf(n)}`);
   if((!p.shootPaid&&n.shootPaid)||(!p.editPaid&&n.editPaid))bits.push('staff paid');
   if(shotOf(p)!==shotOf(n))bits.push(`shot by ${shotOf(n)}`);
-  if(editOf(p)!==editOf(n))bits.push(`edited by ${editOf(n)}`);
+  if(editOf(p)!==editOf(n))bits.push(`edited by ${editOf(n)||'no one'}`);
   out.push(`${who} changed ${jobName(n)}: ${bits.length?bits.join(', '):'details edited'}`);
  }
  for(const p of prev)if(!nm.has(p.id))out.push(`A job was deleted on another Mac: ${jobName(p)}`);
@@ -1556,7 +1557,7 @@ function render(){
   const ed=staffEdit(s)?`${editOf(s)}${pt('edit')}`:'Me';
   const bills=invoices.filter(i=>(i.jobIds||[]).includes(s.id));
   const docs=ex.reduce((a,e)=>a+(e.docs||[]).length,0),tot=jobTotal(s);
-  const facts=[['Shoot',sh,staffShot(s)&&feeOwed(s,'shoot')],['Editing',ed,staffEdit(s)&&feeOwed(s,'edit')],['Billing',billText(s)+(s.custom?' (separate)':'')],
+  const facts=[['Shoot',sh,staffShot(s)&&feeOwed(s,'shoot')],...(isShootOnly(s)?[]:[['Editing',ed,staffEdit(s)&&feeOwed(s,'edit')]]),['Billing',billText(s)+(s.custom?' (separate)':'')],
    (()=>{const du=dueOf(s),dn=doneOf(s),t=today();if(dn){const l=du?daysBetween(du,dn):0;return ['Delivery',`Delivered ${fmt(dn)}${du?l>0?` · ${l} day${l===1?'':'s'} late`:' · on time':''}`]}if(!du)return null;const l=daysBetween(du,t);return ['Delivery',`Due ${fmt(du)}${l>0?` · ${l} day${l===1?'':'s'} late`:l===0?' · today':-l<=(+B().soonDays||7)?` · in ${-l} day${l===-1?'':'s'}`:''}`,l>0?'late':-l<=(+B().soonDays||7)?'soon':'']})(),
    s.footage&&['Footage',s.footage+(s.footPath?' · '+s.footPath:'')],
    exT&&['Expenses',`${inr(exT)} · ${[...new Set(ex.map(e=>e.type))].join(', ')}${docs?` · ${docs} doc${docs===1?'':'s'}`:''}`],
@@ -1572,7 +1573,7 @@ function render(){
     <dl class="facts">${facts.map(([k,v,o])=>`<div><dt>${k}</dt><dd${o?` class="${o==='late'||o==='soon'?o:'owe'}"`:''}>${esc(v)}</dd></div>`).join('')}</dl>
     ${ph.length?`<div class="phist"><b>Amount received</b>${ph.map((x,i)=>`<span>${i+1}. ${esc(x.d?fmt(x.d):'Earlier')} · ₹${esc(inr(x.a))} · ${esc(x.t)}</span>`).join('')}</div>`:''}
     <div class="progrow"><div class="prog"><i style="width:${r.length?Math.round(d/r.length*100):0}%"></i></div><span class="pl">${d} of ${r.length} ${itemWord(r)} delivered${oneKind(r)?'':` (${itemSum(r)})`}</span></div>
-    ${r.length?`<ul class="reels">${r.map(x=>`<li><span class="rn">${esc(x.name)}${x.paid?'<span class="rp">paid</span>':num(x.paidAmt)?`<span class="rp part">part paid ${esc(x.paidAmt)}</span>`:''}</span>${!x.delivered&&x.due?`<span class="${x.due<today()?'owe':'hint'}">due ${esc(fmt(x.due))}</span>`:''}${x.delivered?`<span class="done">Delivered ${esc(fmt(x.delivered))}</span>`:iStage(x)==='completed'?`<span><span class="edit cmp">Completed</span> <button data-a="deliver" data-r="${esc(x.id)}">Delivered today</button></span>`:x.stage==='editing'?`<span><span class="edit">Editing</span> <button data-a="completed" data-r="${esc(x.id)}">Completed</button> <button data-a="deliver" data-r="${esc(x.id)}">Delivered today</button></span>`:`<span><span class="pend">To edit</span> <button data-a="editing" data-r="${esc(x.id)}">Start editing</button> <button data-a="deliver" data-r="${esc(x.id)}">Delivered today</button></span>`}${revHtml(x,s)}</li>`).join('')}</ul>`:''}
+    ${r.length?`<ul class="reels">${r.map(x=>`<li><span class="rn">${esc(x.name)}${x.paid?'<span class="rp">paid</span>':num(x.paidAmt)?`<span class="rp part">part paid ${esc(x.paidAmt)}</span>`:''}</span>${!x.delivered&&x.due?`<span class="${x.due<today()?'owe':'hint'}">due ${esc(fmt(x.due))}</span>`:''}${x.delivered?`<span class="done">Delivered ${esc(fmt(x.delivered))}</span>`:iStage(x)==='completed'?`<span><span class="edit cmp">Completed</span> <button data-a="deliver" data-r="${esc(x.id)}">Delivered today</button></span>`:x.stage==='editing'?`<span><span class="edit">Editing</span> <button data-a="completed" data-r="${esc(x.id)}">Completed</button> <button data-a="deliver" data-r="${esc(x.id)}">Delivered today</button></span>`:`<span><span class="pend">${isShootOnly(s)?'Pending':'To edit'}</span> ${isShootOnly(s)?'':`<button data-a="editing" data-r="${esc(x.id)}">Start editing</button> `}<button data-a="deliver" data-r="${esc(x.id)}">Delivered today</button></span>`}${revHtml(x,s)}</li>`).join('')}</ul>`:''}
     ${s.notes?`<p class="notes">${esc(s.notes)}</p>`:''}
     <div class="sa"><button data-a="edit">Edit</button><button data-a="dup">Duplicate</button>${jobDue(s)?'<button data-a="receipt">Record receipt</button>':''}${owe?`<button data-a="staffpay" data-n="${esc(owe)}">Pay ${esc(owe)}</button>`:''}<button data-a="del" class="danger">${armed===s.id?'Tap again to delete':'Delete'}</button></div>
    </div></article>`}).join('');
@@ -1582,7 +1583,7 @@ function render(){
 function revHtml(x,s){if(s?!revOnFor(s.client):!B().revOn)return '';const rv=x.revs||[],pend=rv.filter(r=>!r.done).length;if(!rv.length&&!x.delivered)return '';return `<span class="revs">${rv.length?`<button type="button" class="rb" data-a="revs" data-r="${esc(x.id)}">Rev ${rv.length}${pend?' · pending':''}</button>`:''}${x.delivered&&!pend?`<button type="button" class="sm ghost" data-a="revs" data-r="${esc(x.id)}">+ Revision</button>`:''}</span>`}
 let rvJob=null,rvReel=null;
 function openRevs(s,rid){rvJob=s.id;rvReel=rid;const x=(s.reels||[]).find(r=>r.id===rid);if(!x)return;
- $('#rvby').innerHTML=[...new Set(['Me',...staff,editOf(s)])].map(n=>`<option>${esc(n)}</option>`).join('');$('#rvby').value=editOf(s);
+ $('#rvby').innerHTML=[...new Set(['Me',...staff,editOf(s)||'Me'])].map(n=>`<option>${esc(n)}</option>`).join('');$('#rvby').value=editOf(s)||'Me';
  $('#rvt').textContent=`Revisions · ${s.client} · ${x.name}`;$('#rvreq').value=today();$('#rvnote').value='';$('#rvdone').value='';drawRevs();$('#rvdlg').showModal()}
 function drawRevs(){const s=shoots.find(x=>x.id===rvJob),x=s?.reels?.find(r=>r.id===rvReel);if(!x)return;const free=num(B().revFree);
  $('#rvlist').innerHTML=(x.revs||[]).map((r,i)=>`<li><span><b>Rev ${i+1}</b>${i>=free?' <span class="pay part">chargeable</span>':''} · requested ${esc(fmt(r.req))}${r.by?' · '+esc(r.by):''}${r.note?`<br><span class="hint">${esc(r.note)}</span>`:''}</span><span>${r.done?`<span class="done">Delivered ${esc(fmt(r.done))}</span>`:`<button type="button" data-rd="${i}">Delivered today</button>`} <button type="button" class="ghost sm" data-rx="${i}">Remove</button></span></li>`).join('')||'<li><span class="hint">No revisions yet.</span></li>'}
@@ -1708,6 +1709,8 @@ $('#brm').addEventListener('click',()=>{rowsAuto=false;selRows().forEach(e=>e.re
 function sync(){
  const ed=$('#fwork').value==='edit';
  $('#fsshoot').classList.toggle('hide',ed);
+ $('#fsedit').classList.toggle('hide',$('#fwork').value==='shootonly');
+ document.querySelectorAll('.rstage option[value=""]').forEach(o=>o.textContent=$('#fwork').value==='shootonly'?'Pending':'To edit');
  $('#fdl').textContent=ed?'Footage received on':'Shoot date';
  const b=$('#fbill').value;
  const tier=(b==='fixed'||b==='day')&&!!(num($('#fincl').value)||num($('#fextra').value));
@@ -1730,13 +1733,13 @@ function openForm(s){
  editId=s?s.id:null;formBase=s?JSON.parse(JSON.stringify(s)):null;
  $('#ft').textContent=s?'Edit job':'New job';
  fillPeople(s?[shotOf(s),editOf(s)]:[]);
- $('#fwork').value=s?.work==='edit'?'edit':'shoot';
+ $('#fwork').value=['edit','shootonly'].includes(s?.work)?s.work:'shoot';
  $('#fdate').value=s?s.date:today();
  $('#fclient').value=s?.client||'';fcFill();$('#fproj').value=s?.project||'';$('#floc').value=s?.location||'';$('#ffoot').value=s?.footage||'';$('#ffootp').value=s?.footPath||'';$('#footl').innerHTML=[...new Set(shoots.map(x=>x.footage).filter(Boolean))].map(n=>`<option value="${esc(n)}">`).join('');$('#famt').value=s?.amount||'';$('#fnotes').value=s?.notes||'';$('#fremind').value=s?.remind??'1';fremSync();$('#fnrep').checked=!!s?.notesInReport;
  $('#fbill').value=s?bill(s):'fixed';$('#frate').value=s?.rate||'';$('#fdays').value=s?.days||1;$('#fincl').value=s?.incl||'';$('#fextra').value=s?.extra||'';
  $('#fpay').value=s?payOf(s):'Unpaid';$('#fgot').value=s?.got||'';$('#fpaid').value=s?.paidOn||'';
  $('#fby').value=s&&staffShot(s)?shotOf(s):'Me';$('#fsfee').value=s?.shootFee||'';$('#fspaid').value=s?.shootPaid?'Yes':'No';$('#fsb').value=s?basis(s,'shoot'):'fixed';$('#fsr').value=s?.shootRate||'';$('#fsr2').value=s?.shootReelRate||'';$('#fsd').value=s?.shootDays||1;
- $('#feby').value=s?editOf(s):'Me';$('#fefee').value=s?.editFee||'';$('#fepaid').value=s?.editPaid?'Yes':'No';$('#feb').value=s?basis(s,'edit'):'fixed';$('#fer').value=s?.editRate||'';$('#fer2').value=s?.editReelRate||'';$('#fed').value=s?.editDays||1;
+ $('#feby').value=s&&editOf(s)||'Me';$('#fefee').value=s?.editFee||'';$('#fepaid').value=s?.editPaid?'Yes':'No';$('#feb').value=s?basis(s,'edit'):'fixed';$('#fer').value=s?.editRate||'';$('#fer2').value=s?.editReelRate||'';$('#fed').value=s?.editDays||1;
  bulkReset();$('#gn').value=1;$('#gl').value='';setRows(s?(s.reels||[]):startItems());refreshKinds();genInfo();rowsAuto=!s&&B().newItems===BDEF.newItems;setExps(s?.expenses||[]);
  $('#fdue').value=s?dueOf(s):addDays(today(),B().dueDays);$('#fdue').dataset.t=s?.due?'1':'';$('#fdone').value=s?.doneOn||'';$('#fadv').checked=false;
  $('#fpayh').textContent=s&&jobTotal(s)?`Received ${inr(num(s.got))} of ${inr(jobTotal(s))}. Payments are recorded with Record receipt, so each one gets a receipt.`:'';
@@ -1802,8 +1805,8 @@ document.querySelectorAll('dialog .close').forEach(b=>b.addEventListener('click'
 function payFields(k,who,b,r,r2e,d,f,pd2){const on=who!=='Me',v=on?$(b).value:'fixed',sal=v==='salary';return {[k+'Basis']:v,[k+'Rate']:on&&['reel','day','dayreel'].includes(v)?$(r).value.trim():'',[k+'ReelRate']:on&&v==='dayreel'?$(r2e).value.trim():'',[k+'Days']:on&&(v==='day'||v==='dayreel')?$(d).value:'',[k+'Fee']:on&&!sal?$(f).value.trim():'',[k+'Paid']:on&&!sal&&$(pd2).value==='Yes'}}
 $('#frm').addEventListener('submit',async e=>{
  e.preventDefault();
- const old=formBase,ed=$('#fwork').value==='edit',by=ed?'Me':$('#fby').value,eby=$('#feby').value;
- const s={id:editId||uid(),work:ed?'edit':'shoot',date:$('#fdate').value,client:$('#fclient').value.trim(),project:$('#fproj').value.trim(),location:$('#floc').value.trim(),footage:$('#ffoot').value.trim(),footPath:$('#ffootp').value.trim(),
+ const old=formBase,work=$('#fwork').value,ed=work==='edit',by=ed?'Me':$('#fby').value,eby=work==='shootonly'?'Me':$('#feby').value;
+ const s={id:editId||uid(),work,date:$('#fdate').value,client:$('#fclient').value.trim(),project:$('#fproj').value.trim(),location:$('#floc').value.trim(),footage:$('#ffoot').value.trim(),footPath:$('#ffootp').value.trim(),
   custom:!!(profOf($('#fclient').value)?.bill&&!$('#fuse').checked),bill:$('#fbill').value,rate:$('#frate').value.trim(),days:$('#fbill').value==='day'?$('#fdays').value:'',incl:['fixed','day'].includes($('#fbill').value)?$('#fincl').value:'',extra:['fixed','day'].includes($('#fbill').value)?$('#fextra').value.trim():'',
   amount:$('#fbill').value==='monthly'?'':$('#famt').value.trim(),pay:$('#fpay').value,got:$('#fgot').value.trim(),paidOn:$('#fpaid').value,
   ...payFields('shoot',by,'#fsb','#fsr','#fsr2','#fsd','#fsfee','#fspaid'),shotBy:by,
@@ -1894,7 +1897,7 @@ function buildPdf(client,from,to,list,withPay,withRev){
  box.forEach(([l,v],i)=>{const x=40+i*((W-80)/4);doc.setDrawColor(227,228,232);doc.roundedRect(x,134+dy,(W-80)/4-8,52,6,6);doc.setTextColor(21,22,26);doc.setFont('helvetica','bold');doc.setFontSize(18);doc.text(String(v),x+10,158+dy);doc.setFont('helvetica','normal');doc.setFontSize(9.5);doc.setTextColor(90);doc.text(l,x+10,176+dy)});
  const head={fillColor:[21,22,26],textColor:255,fontStyle:'bold'},st={fontSize:9.5,cellPadding:5};
  doc.autoTable({startY:206+dy,head:[['Date','Project','Work','Location','Items','Delivered','Pending']],
-  body:list.map(s=>{const r=s.reels||[],d=r.filter(x=>x.delivered).length;return [fmt(s.date),s.project||'-',isEdit(s)?'Editing (your footage)':'Shoot + edit',s.location||'-',r.length,d,r.length-d].map(T)}),
+  body:list.map(s=>{const r=s.reels||[],d=r.filter(x=>x.delivered).length;return [fmt(s.date),s.project||'-',isEdit(s)?'Editing (your footage)':workLabel(s),s.location||'-',r.length,d,r.length-d].map(T)}),
   headStyles:head,styles:st,margin:{left:40,right:40}});
  doc.setFont('helvetica','bold');doc.setFontSize(12);doc.setTextColor(21,22,26);
  let y=doc.lastAutoTable.finalY+26;doc.text('Deliveries',40,y);
@@ -2616,7 +2619,7 @@ function bbuild(){
   for(const s of jobs){
    if(isMonthly(s))continue;
    const bl=bill(s),q=bl==='reel'?(s.reels||[]).length:bl==='day'?(num(s.days)||1):1,amt=num(s.amount);
-   lines.push({desc:(s.project?s.project+' – ':'')+(noVideo(s.reels||[])?(isEdit(s)?'Editing (client material)':'Shoot and edit'):isEdit(s)?'Video editing (client footage)':'Videography – shoot and edit'),
+   lines.push({desc:(s.project?s.project+' – ':'')+(isShootOnly(s)?(noVideo(s.reels||[])?'Shoot':'Videography – shoot'):noVideo(s.reels||[])?(isEdit(s)?'Editing (client material)':'Shoot and edit'):isEdit(s)?'Video editing (client footage)':'Videography – shoot and edit'),
     detail:[fmt(s.date)+(s.location?', '+s.location:''),reelTxt(s)].filter(Boolean).join(' · '),
     qty:q,unit:bl==='reel'?itemWord(s.reels,1):bl==='day'?'day':'job',rate:bl==='reel'||bl==='day'?num(s.rate):amt,amount:amt});
    const xr=bl==='day'||bl==='fixed'?tierExtra(s.incl,s.extra,(s.reels||[]).length):0;
