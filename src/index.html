@@ -367,6 +367,9 @@ input:hover,textarea:hover,select:hover{border-color:light-dark(#c3cad3,#313844)
 #setup,#notice{border-left:3px solid var(--brand)}
 .due{border-left:3px solid var(--brand)}
 .shoot:hover{border-color:light-dark(#cfd5dc,#2d333d)}
+#shellbox{margin-bottom:18px;background:var(--surf);border:1px solid var(--line);border-left:4px solid #f0a955;border-radius:16px;padding:16px 20px}#shellbox .nh{display:flex;justify-content:space-between;align-items:center;gap:12px}#shellbox ol{margin:10px 0 0;padding-left:20px;display:grid;gap:8px}#shellbox p{margin:8px 0 0}#shellbox a{color:var(--brand-ink)}
+.ages{margin:14px 0;width:100%;border-collapse:collapse;font-size:14px}.ages td,.ages th{white-space:nowrap;padding:9px 12px;border-bottom:1px solid var(--line);text-align:left}.ages th{font-size:12px;color:var(--mute);font-weight:600}.ages .n{text-align:right;font-variant-numeric:tabular-nums}#rmall{align-items:center;margin:12px 0}.ages td:first-child{white-space:normal}.ages .bad{color:var(--bad);font-weight:600}
+.bdraft{display:flex;align-items:center;justify-content:space-between;gap:12px;border:1px solid var(--brand);border-radius:12px;padding:10px 14px;margin-bottom:12px}
 .stats{gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,max(178px,21%)),1fr))}
 .stats div,.stats button.tile{border-radius:16px;padding:18px 20px;background:linear-gradient(160deg,light-dark(#fff,rgba(255,255,255,.04)),transparent 70%),var(--surf);position:relative;overflow:hidden}
 .stats div::after,.stats button.tile::after{content:"";position:absolute;left:20px;right:20px;top:0;height:1px;background:linear-gradient(90deg,transparent,rgba(77,182,196,.5),transparent);opacity:.55}
@@ -508,6 +511,7 @@ body:has(#vteam[data-t=pay]:not([hidden])) #tpay{display:none}
  <div id="vtabs" class="tabs" role="tablist" hidden></div>
  <div id="setup" hidden></div>
  <div id="notice" hidden></div>
+ <div id="shellbox" class="note" hidden></div>
  <div id="vdash">
   <div class="dbar"><div class="mnav"><button type="button" id="dprev" aria-label="Previous month">‹</button><input type="month" id="dmon" aria-label="Month"><button type="button" id="dnext" aria-label="Next month">›</button></div><span class="acts"><button type="button" id="dcal">Calendar</button><button type="button" id="dpb">Bills to pay</button><button type="button" id="dca">Accounts for CA</button><button type="button" class="primary" id="dadd">+ Business expense</button></span></div>
   <section class="card team due" id="ddue" hidden></section>
@@ -735,6 +739,7 @@ body:has(#vteam[data-t=pay]:not([hidden])) #tpay{display:none}
     <label class="chk"><input type="checkbox" id="s_fullPhotos"> Keep expense photos at full quality (uses much more Google Drive space)</label>
     <p class="hint">On this Mac, everything is kept in one folder: <b>Data</b> (working copy and changes waiting to sync), <b>Documents</b> (bills, receipts, statements, reports, vouchers), <b>Attachments</b> (expense documents and full-size photos), <b>Backups</b> (one per day for the last month and one per month, overwritten so they never pile up) and <b>Settings</b> (a copy of your settings).</p>
     <div class="acts" id="stfold"><button type="button" data-lf="">Data</button><button type="button" data-lf="Documents">Documents</button><button type="button" data-lf="Attachments">Attachments</button><button type="button" data-lf="backups">Backups</button><button type="button" data-lf="settings">Settings</button><button type="button" id="strest">Restore settings from this Mac</button></div>
+    <div class="acts"><button type="button" id="rsopen">Restore jobs, bills and payments…</button></div>
     <div class="acts"><button type="button" id="stchk">Check storage use</button><button type="button" id="stcsv">Export spreadsheet (CSV)</button><button type="button" id="stlogo">Shrink logo</button><button type="button" id="stbak">Clean up old backups</button><button type="button" id="stdel">Delete unwanted data…</button><button type="button" id="stloc">Show this Mac’s copy</button></div>
     <div id="stout"></div>
    
@@ -901,6 +906,7 @@ body:has(#vteam[data-t=pay]:not([hidden])) #tpay{display:none}
 <dialog id="bdlg" class="wide">
  <form id="bfrm">
   <h3>New bill</h3>
+  <div class="bdraft hide" id="bdraft"><span></span><button type="button" id="bskip">Skip this one</button></div>
   <div class="row">
    <label>Client<select id="bclient"></select></label>
    <label>Layout<select id="bmode"><option value="detail">Detailed (each job and its reels)</option><option value="summary">Summary (totals only)</option><option value="amount">Amount only (no item counts)</option></select></label>
@@ -945,6 +951,7 @@ body:has(#vteam[data-t=pay]:not([hidden])) #tpay{display:none}
   <div class="hd"><h3>Collect payments</h3></div>
   <section class="sec"><h4>Clients who owe you</h4><p class="hint">Longest overdue first. Send a reminder by WhatsApp or email in one click; the message lists what is due with your UPI and bank details, and the date is kept here. Work that is still waiting for its bill is left out of the message.</p>
   <div class="paysum" id="cpsum"></div>
+  <div class="scroll" id="cpage"></div>
   <ul class="emps clist" id="cplist"></ul></section>
   <section class="sec"><h4>Receipts not matched to bills or jobs</h4>
   <p class="hint">Money received that is not yet set against a bill, job or plan month. Receipts you imported from a sheet start here. “Match” ticks the oldest dues first; change the ticks if needed, then save.</p>
@@ -1001,6 +1008,7 @@ body:has(#vteam[data-t=pay]:not([hidden])) #tpay{display:none}
   <div class="hd"><h3>Reminders</h3></div>
   <section class="sec"><h4>Bills to create</h4><p class="hint">Work that is not on a bill yet, one entry per client. Set the bill day for each client in their profile, or for everyone in Settings › Bill days.</p>
   <div class="paysum" id="rmsum"></div>
+  <div class="acts hide" id="rmall"><button type="button" class="primary" id="rmgo"></button><span class="hint">Each bill is filled in for you. Check it, change it if needed, and create it. The next one opens by itself.</span></div>
   <ul class="emps clist" id="rmlist"></ul></section>
  </div>
 </dialog>
@@ -1128,6 +1136,14 @@ body:has(#vteam[data-t=pay]:not([hidden])) #tpay{display:none}
  <label id="pw2l">Type it again<input id="pw2" type="password" autocomplete="off"></label>
  <p class="hint owe" id="pwerr"></p>
  <div class="fa"><button type="button" class="close">Cancel</button><button type="button" id="pwskip">Without signature</button><button type="submit" class="primary" id="pwok">OK</button></div></form></dialog>
+<dialog id="rsdlg" class="wide"><div class="pad"><div class="hd"><h3>Restore from a backup</h3></div>
+ <label>Backup<select id="rssel"></select></label>
+ <div id="rsinfo"></div>
+ <div id="rsmiss" class="picks tall hide"></div>
+ <p class="hint" id="rshint"></p>
+ <div class="acts"><button type="button" class="primary" id="rsgo">Bring back selected</button><button type="button" id="rsall">Go back to this backup completely…</button></div>
+ <div class="fa"><button type="button" class="close">Close</button></div>
+</div></dialog>
 <dialog id="deldlg" class="wide"><div class="pad"><div class="hd"><h3>Delete unwanted data</h3></div>
  <div class="fil" role="group" aria-label="What to delete"><button type="button" data-dt="files" aria-pressed="true">Files</button><button type="button" data-dt="recs" aria-pressed="false">Old records</button></div>
  <div id="delfiles" style="display:grid;gap:10px;margin-top:10px">
@@ -1506,6 +1522,9 @@ async function apply(ch,replay){
   if(ch.quote){const q=ch.quote;if(q.add&&!nq.some(x=>x.id===q.add.id))nq.push(q.add);if(q.del)nq=nq.filter(x=>x.id!==q.del);if(q.patch){const i=nq.findIndex(x=>x.id===q.patch.id);if(i>=0)nq[i]={...nq[i],...q.patch}}}
   let npn=Array.isArray(lastRaw.purgedNos)?lastRaw.purgedNos.slice():[];
   if(ch.purge){const P=ch.purge,f=(l,k)=>P[k]?.length?l.filter(x=>!P[k].includes(x.id)):l;ns=f(ns,'shoots');nq=f(nq,'quotes');ncs=f(ncs,'costs');npb=f(npb,'payables');nsp=f(nsp,'staffPays');nrc=f(nrc,'receipts');niv=f(niv,'invoices');npn=[...new Set([...npn,...(P.nos||[])])]}
+  /* go back to a backup. Numbers of bills and receipts made since stay used, because they may have been sent */
+  if(ch.full){const F=ch.full,nos=new Set([...F.invoices,...F.receipts,...F.staffPays,...F.quotes].map(x=>x.no)),lost=[...niv,...nrc,...nsp,...nq].map(x=>x.no).filter(x=>x&&!nos.has(x));
+   ns=F.shoots.map(norm);niv=F.invoices;nrc=F.receipts;nsp=F.staffPays;ncs=F.costs;nq=F.quotes;npb=F.payables;nld=F.leads;nto=F.touches;npr=F.clients;np=F.plans;nsal=F.salaries;nm={...F.months};nst=F.staff.slice();npn=[...new Set([...npn,...F.purgedNos,...lost])]}
   if(ch.imp){const J=ch.imp,add=(l,src,k='id')=>{const have=new Set(l.map(x=>x[k]));return [...l,...(Array.isArray(src)?src:[]).filter(x=>x&&x[k]&&!have.has(x[k]))]};
    ns=add(ns,(J.shoots||[]).map(norm));nq=add(nq,J.quotes);nld=add(nld,J.leads);nto=add(nto,J.touches);ncs=add(ncs,J.costs);npb=add(npb,J.payables);nsp=add(nsp,J.staffPays);nrc=add(nrc,J.receipts);niv=add(niv,J.invoices);npr=add(npr,J.clients);
    const hs=new Set(nsal.map(x=>x.name.toLowerCase()));nsal=[...nsal,...(J.salaries||[]).filter(x=>x&&x.name&&!hs.has(x.name.toLowerCase()))];
@@ -1669,7 +1688,7 @@ const remAt=s=>s.remind===undefined||s.remind===''?'':addDays(s.date,-num(s.remi
 function remindNow(){const t=today();let seen='';try{seen=localStorage.getItem('sc.reminded')||''}catch(e){}if(seen===t)return;
  const js=shoots.filter(s=>(s.date||'')>=t&&remAt(s)&&remAt(s)<=t).sort((a,b)=>a.date.localeCompare(b.date)),iv=raiseBy(t).filter(r=>!r.first.quiet);if(!js.length&&!iv.length)return;
  try{localStorage.setItem('sc.reminded',t)}catch(e){}
- const l=[...js.map(s=>`${isEdit(s)?'Editing for':'Shoot for'} ${s.client}${s.project?' – '+s.project:''} ${s.date===t?'today':daysBetween(t,s.date)===1?'tomorrow':'on '+fmt(s.date)}${s.location?' at '+s.location:''}`),...iv.map(r=>`Create a bill for ${r.c}: ${r.now.length===1?r.now[0].label:r.now.length+' items not billed yet'} (see Reminders)`)];
+ const l=[...js.map(s=>`${isEdit(s)?'Editing for':'Shoot for'} ${s.client}${s.project?' – '+s.project:''} ${s.date===t?'today':daysBetween(t,s.date)===1?'tomorrow':'on '+fmt(s.date)}${s.location?' at '+s.location:''}`),...iv.map(r=>`Create a bill for ${r.c}: ${r.now.length===1?r.now[0].label:r.now.length+' items not billed yet'} (the draft is ready in Reminders)`)];
  const e=$('#notice');notes=[...l,...notes].slice(0,8);e.hidden=false;e.innerHTML=`<div class="nh"><b>Reminders</b><button id="ndis">Dismiss</button></div><ul>${notes.map(m=>`<li>${esc(m)}</li>`).join('')}</ul>`;$('#ndis').addEventListener('click',()=>{notes=[];e.hidden=true});toast(l[0]+(l.length>1?` (+${l.length-1} more)`:''))}
 function invRemind(){const out=[],t=today(),cm=t.slice(0,7);
  const ms0=[addMonths(cm+'-01',-2),addMonths(cm+'-01',-1),cm+'-01',addMonths(cm+'-01',1),addMonths(cm+'-01',2)].map(d=>d.slice(0,7));
@@ -1699,7 +1718,8 @@ function raiseBy(lim,cut=today()){const g=new Map(),day=x=>x.m?x.m+'-01':x.sd;
 const raiseLim=()=>addDays(today(),+B().soonDays||7);
 const dayWords=x=>{if(x.quiet)return 'not billed yet';const l=daysBetween(x.d,today());return l>0?`${l} day${l===1?'':'s'} late`:l===0?'due today':'due '+fmt(x.d)};
 function raiseBadge(){const e=$('#rmn'),n=ready?raiseBy(today()).filter(r=>!r.first.quiet).length:0;e.hidden=!n;e.textContent=n;e.title=n?`${n} client${n===1?' has':'s have'} bills to create`:''}
-function drawRaise(){const rs=raiseBy(raiseLim()),t=today(),rd=rs.filter(r=>r.ready),n=x=>`${x} item${x===1?'':'s'}`;
+function drawRaise(){{const k=drafts().length;$('#rmall').classList.toggle('hide',!k);$('#rmgo').textContent=k===1?'Check the draft bill':`Check ${k} draft bills`}
+ const rs=raiseBy(raiseLim()),t=today(),rd=rs.filter(r=>r.ready),n=x=>`${x} item${x===1?'':'s'}`;
  $('#rmsum').innerHTML=[['Clients to bill',rd.length],['Amount to bill','₹'+inr(r2(rd.reduce((a,r)=>a+cInr(r.amt,r.c),0)))],['Clients late',rd.filter(r=>r.late).length],['Coming up, next '+(+B().soonDays||7)+' days',n(rs.reduce((a,r)=>a+r.items.filter(x=>x.d>t).length,0))]].map(([l,v])=>`<div><span>${esc(l)}</span><b>${esc(v)}</b></div>`).join('');
  $('#rmlist').innerHTML=rs.length?rs.map(r=>`<li class="rmc"><div class="rmh"><div><b>${esc(r.c)}</b><span class="hint">${n(r.now.length)} ${r.ready?'to bill':'coming up'} · <span class="${r.late?'owe':''}">${r.late&&r.now.length>1?'oldest ':''}${esc(dayWords(r.first))}</span></span></div><b class="rma">${esc(cmoney(r.amt,r.c))}</b><button type="button" class="primary" data-rb="${esc(r.c+'|'+t)}">Create bill</button></div><ul class="led">${r.items.map(x=>`<li class="${r.now.includes(x)?'':'rmnext'}"><span><b>${esc(x.label)}</b>${x.sub?`<small class="hint">${esc(x.sub)}</small>`:''}</span><span class="rmr"><span class="${!x.quiet&&x.d<t?'owe':'hint'}">${esc(dayWords(x))}</span><span class="amt">${esc(cmoney(x.amt,r.c))}</span></span></li>`).join('')}</ul></li>`).join(''):'<li><span class="hint">No bills waiting to be created.</span></li>'}
 /* open a new bill with the client's due items ticked. Items coming up are in the list too, not ticked */
@@ -1711,6 +1731,15 @@ function openRaise(c,upto){const t=today(),cut=upto>t?upto:t,lim=raiseLim(),r=ra
  const end=m=>m+'-'+pad(new Date(+m.slice(0,4),+m.slice(5,7),0).getDate());
  $('#bfrom').value=r.items.map(x=>x.m?x.m+'-01':x.sd).sort()[0];$('#bto').value=r.items.map(x=>x.m?end(x.m):x.sd).sort().pop();bpicks();
  const on=new Set(r.now.filter(fits).map(x=>x.m||x.id));btick(k=>on.has(k))}
+/* draft bills: on the bill day, one for every client with work to bill, opened one after another for your check. Nothing is saved until you create it */
+let draftQ=null;
+const draftSig=r=>r.c.toLowerCase()+'|'+r.now.map(x=>(x.m||x.id)+(x.part||'')).join();
+const drafts=()=>raiseBy(today()).filter(r=>r.ready&&!r.first.quiet);
+function draftNext(q){draftQ=null;const l=drafts().filter(r=>!q.seen.has(draftSig(r)));
+ if(!l.length){if(view==='remind'||$('#rmdlg').open)drawRaise();toast(q.made?`${q.made} bill${q.made===1?'':'s'} created. The PDFs are in the invoices folder.`:'No more drafts');return}
+ q.seen.add(draftSig(l[0]));openRaise(l[0].c);if(!$('#bdlg').open)return;draftQ=q;$('#bdraft').classList.remove('hide');$('#bdraft span').innerHTML=`<b>Draft for ${esc(l[0].c)}</b>${l.length>1?` · ${l.length-1} more after this`:' · the last one'}`}
+$('#rmgo').addEventListener('click',()=>draftNext({seen:new Set(),made:0}));
+$('#bskip').addEventListener('click',()=>{const q=draftQ;$('#bdlg').close();if(q)draftNext(q)});
 const btick=f=>{document.querySelectorAll('#bjobs input').forEach(i=>i.checked=f(i.dataset.m||i.dataset.j));bcalc()};
 /* “Due soon” looks ahead by the Settings number of days. Clicking its heading peeks 1 to 7 days or later, for this session only */
 let peek=null;
@@ -2535,6 +2564,66 @@ function drRows(){const b=$('#drbefore').value||'0000',t=today(),c={
  receipts:['Receipts (amounts received)',receipts.filter(x=>(x.date||'')<b)],
  invoices:['Bills and credit notes',invoices.filter(x=>(x.date||'')<b)]};return c}
 function drawDelRecs(){const c=drRows();$('#drlist').innerHTML=Object.entries(c).map(([k,[l,a]])=>`<label class="chk"><input type="checkbox" data-k="${k}"${a.length?'':' disabled'}> ${esc(l)} <span class="hint">· ${a.length}</span></label>`).join('')}
+/* ---------- restore from a backup ---------- */
+const RS=[['shoots','Jobs',x=>`${fmt(x.date)} · ${x.client||''} · ${x.project||workLabel(norm(x))}`],['invoices','Bills and credit notes',x=>`${x.no} · ${x.client||''} · ${money(x.total,x.cur)}`],['receipts','Receipts',x=>`${x.no} · ${x.client||''} · ${money(x.amount,x.cur)}`],
+ ['staffPays','Staff payments',x=>`${x.no} · ${x.name||''} · ₹${inr(num(x.amount))}`],['costs','Business expenses',x=>`${fmt(x.date)} · ${x.cat||''}${x.desc?' – '+x.desc:''} · ₹${inr(num(x.amount))}`],['payables','Bills to pay',x=>`${x.due?fmt(x.due)+' · ':''}${x.name||x.to||x.desc||x.cat||''} · ₹${inr(num(x.amount))}`],
+ ['quotes','Quotations',x=>`${x.no} · ${x.client||''} · ${money(x.total,x.cur)}`],['clients','Clients',x=>x.name||''],['leads','Leads',x=>x.name||x.client||'']];
+const rsNow=k=>({shoots,invoices,receipts,staffPays,costs,payables,quotes,clients:profiles,leads})[k];
+let rsList=[],rsData=null;
+async function rsFiles(){const out=[],add=async(p,w)=>{try{const st=await fs.stat(p);if(st.isFile!==false)out.push({p,w,t:st.mtimeMs})}catch(e){}},ls=async d=>{try{return await fs.readdir(d)}catch(e){return []}},L=lp('backups');
+ for(const[d,w]of [[L+'/Daily','This Mac, daily'],[L+'/Monthly','This Mac, monthly'],[L+'/Before deleting','Safety copy before a delete or restore'],...(driveDir&&!macOnly?[[driveDir+'/backups','Google Drive']]:[])])for(const e of await ls(d))if(e.isFile&&/^shoots.*\.json$/.test(e.name))await add(d+'/'+e.name,w);
+ for(const e of await ls(L+'/Before updates'))if(e.isDirectory)await add(L+'/Before updates/'+e.name+'/Data/shoots.json','Before an app update');
+ return out.sort((a,b)=>b.t-a.t)}
+/* a copy of everything as it is now, so a delete or a restore can be taken back */
+async function safeCopy(){const d=lp('backups')+'/Before deleting';await fs.mkdir(d,{recursive:true});await fs.writeFile(d+'/shoots-'+today()+'-'+Date.now().toString(36)+'.json',JSON.stringify(lastRaw,null,1),'utf8')}
+async function rsOpen(){$('#rssel').innerHTML='<option value="">Looking for backups…</option>';$('#rsinfo').innerHTML='';$('#rshint').textContent='';$('#rsmiss').classList.add('hide');$('#rsgo').disabled=$('#rsall').disabled=true;rsData=null;if(!$('#rsdlg').open)$('#rsdlg').showModal();
+ rsList=await rsFiles();$('#rssel').innerHTML=rsList.length?'<option value="">Choose a date</option>'+rsList.map((f,i)=>`<option value="${i}">${esc(new Date(f.t).toLocaleString([],{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}))} · ${esc(f.w)}</option>`).join(''):'<option value="">No backups found</option>'}
+async function rsShow(){const f=rsList[+$('#rssel').value];rsData=null;$('#rsgo').disabled=$('#rsall').disabled=true;$('#rsmiss').classList.add('hide');$('#rsinfo').innerHTML='';$('#rshint').textContent='';if($('#rssel').value===''||!f)return;
+ let d;try{d=JSON.parse(await fs.readFile(f.p,'utf8'));if(!Array.isArray(d.shoots))throw new Error('no jobs list in it')}catch(e){$('#rshint').textContent='This backup can’t be read: '+e.message;return}
+ if(rsList[+$('#rssel').value]!==f)return;rsData={f,d,miss:{}};const rows=[];let miss='',n=0;
+ for(const[k,l,txt]of RS){const was=(Array.isArray(d[k])?d[k]:[]).filter(x=>x&&x.id),cur=new Map(rsNow(k).map(x=>[x.id,x])),wi=new Set(was.map(x=>x.id)),gone=was.filter(x=>!cur.has(x.id));
+  const str=x=>JSON.stringify(k==='shoots'?norm(x):x),ch=was.filter(x=>cur.has(x.id)&&str(x)!==str(cur.get(x.id))).length,nw=[...cur.keys()].filter(i=>!wi.has(i)).length;rsData.miss[k]=gone;
+  if(was.length||cur.size)rows.push([l,was.length,cur.size,gone.length,nw,ch]);
+  if(gone.length){n+=gone.length;miss+=`<p class="hint"><b>${esc(l)}</b></p>`+gone.map(x=>`<label class="chk"><input type="checkbox" data-k="${k}" data-id="${esc(x.id)}"> ${esc(txt(x))}</label>`).join('')}}
+ $('#rsinfo').innerHTML=`<div class="scroll"><table class="stor"><thead><tr><th></th><th class="n">In the backup</th><th class="n">Now</th><th class="n">Deleted since</th><th class="n">Added since</th><th class="n">Changed since</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r[0])}</td>${r.slice(1).map(v=>`<td class="n">${v||'–'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+ $('#rsmiss').innerHTML=miss;$('#rsmiss').classList.toggle('hide',!n);$('#rshint').textContent=n?'Tick what to bring back. Payments that belong to a ticked job are ticked with it. Nothing you have now is changed or removed.':'Nothing from this backup has been deleted since.';$('#rsall').disabled=false;rsSum()}
+const rsTicks=()=>[...document.querySelectorAll('#rsmiss input:checked')];
+function rsSum(){const n=rsTicks().length;$('#rsgo').disabled=!n;$('#rsgo').textContent=n?`Bring back ${n} selected`:'Bring back selected'}
+/* Which deleted payments are still counted on their job or plan month? Undoing a payment takes its money off, deleting it as an old record does not.
+   The money there now, less the payments still listed and less what was typed in by hand, is made up of exactly those. Returns their id|key */
+function rsCounted(miss,live,was,keyOf,gotNow,gotWas){const tot=l=>{const m=new Map();for(const r of l)for(const a of r.allocs||r.items||[]){const k=keyOf(a);if(k)m.set(k,r2((m.get(k)||0)+num(a.amt)))}return m},L=tot(live),W=tot(was),G=new Map(),out=new Set();
+ for(const r of miss)for(const[k,amt]of tot([r])){if(!G.has(k))G.set(k,[]);G.get(k).push({id:r.id,amt,r})}
+ for(const[k,g]of G){const left=r2(gotNow(k,g[0].r)-(L.get(k)||0)-Math.max(0,r2(gotWas(k,g[0].r)-(W.get(k)||0))));if(left<=0.009)continue;
+  let hit=null;const n=Math.min(g.length,14);for(let b=1;b<1<<n&&!hit;b++){const q=g.filter((_,x)=>b>>x&1);if(Math.abs(q.reduce((a,x)=>a+x.amt,0)-left)<0.01)hit=q}
+  if(!hit){let l=left;hit=g.slice().sort((a,b)=>b.amt-a.amt).filter(x=>x.amt<=l+0.009&&((l=r2(l-x.amt)),true))}
+  for(const x of hit)out.add(x.id+'|'+k)}
+ return out}
+async function rsBring(){const pick={};for(const i of rsTicks())(pick[i.dataset.k]||(pick[i.dataset.k]=new Set())).add(i.dataset.id);const sel=k=>rsData.miss[k].filter(x=>pick[k]?.has(x.id)).map(x=>JSON.parse(JSON.stringify(x)));
+ const N=rsTicks().length;$('#rsgo').disabled=$('#rsall').disabled=true;let done=0;
+ try{await safeCopy();const must=async(ch,n=1)=>{if(!await commit(ch))throw new Error('a change was not saved');done+=n};
+  const oth={};let on=0;for(const k of ['clients','costs','quotes','payables','leads']){oth[k]=sel(k);on+=oth[k].length}if(on)await must({imp:oth},on);
+  const jobs=sel('shoots'),back=new Set(jobs.map(x=>x.id));if(jobs.length)await must({add:jobs.map(norm)},jobs.length);
+  const noPdf=async(x,sub)=>{if(!x.file||!await fs.exists(at(sub)+'/'+x.file).catch(()=>false)){x.file='';x.redo=true}return x};
+  for(const x of sel('invoices').sort((a,b)=>(a.kind==='cn')-(b.kind==='cn')||(a.date||'').localeCompare(b.date||'')))await must({inv:{add:await noPdf(x,'invoices')}});
+  const D=rsData.d,bj=id=>(D.shoots||[]).find(x=>x.id===id),nj=id=>shoots.find(x=>x.id===id),bm=D.months||{},mGot=(M,k,r)=>{const v=M[k];return num(v?.got)||(v?.paid?feeAt(planOf(r.client),k.split('|')[1]):0)};
+  const rk=a=>a.k==='m'?'m:'+a.id:a.j?'j:'+a.j:'',rc=rsCounted(rsData.miss.receipts,receipts,D.receipts||[],rk,(k,r)=>k[0]==='m'?mGot(months,k.slice(2),r):num(nj(k.slice(2))?.got),(k,r)=>k[0]==='m'?mGot(bm,k.slice(2),r):num(bj(k.slice(2))?.got));
+  const fk=a=>a.k==='sal'?'s:'+a.id:a.j?a.k+':'+a.j:'',fg=(M,f)=>k=>{const i=k.indexOf(':'),t=k.slice(0,i),id=k.slice(i+1);return t==='s'?num(M[id]?.got):feePaid(f(id)||{},t)},sc=rsCounted(rsData.miss.staffPays,staffPays,D.staffPays||[],fk,fg(months,nj),fg(bm,bj));
+  const todo=(x,l,keyOf,cnt)=>(l||[]).filter(a=>!back.has(a.j)&&!cnt.has(x.id+'|'+keyOf(a)));
+  for(const x of sel('receipts')){const ap=applyAlloc({...x,allocs:todo(x,x.allocs,rk,rc)},1);await must({jobs:ap.jobs,monthsSet:ap.months,rcpt:{add:await noPdf(x,'receipts')}})}
+  for(const x of sel('staffPays')){const ap=staffApply({...x,items:todo(x,x.items,fk,sc)},1);await must({jobs:ap.jobs,monthsSet:ap.months,spay:{add:x}})}
+  toast(`${N} record${N===1?'':'s'} brought back`)}
+ catch(e){toast(`Stopped after ${done} of ${N}: ${e.message}`)}
+ await rsShow()}
+async function rsBack(){if(pending.length||(mode!=='drive'&&!macOnly)){toast('Google Drive is not connected right now. Going back completely needs it, so both Macs get the same data.');return}
+ const {d,f}=rsData,gone=RS.map(([k,l])=>{const w=new Set((d[k]||[]).map(x=>x.id)),n=rsNow(k).filter(x=>!w.has(x.id)).length;return n?`${n} ${l.toLowerCase()}`:''}).filter(Boolean);
+ const a=await askScope({title:'Go back to '+new Date(f.t).toLocaleString()+'?',text:`All jobs, bills, payments, clients and plans become as they were in this backup, on every Mac.${gone.length?` This removes what was added since: ${gone.join(', ')}.`:''} Changes made since then are lost too. Your settings and PDF files stay. A copy of everything as it is now is saved first and shows at the top of this list, so you can go back to it.`,opts:[['no','Keep what I have now'],['yes','Go back to this backup']],kind:'text',label:''});
+ if(a?.mode!=='yes')return;
+ try{await safeCopy()}catch(e){toast('Could not save the safety copy, so nothing was changed: '+e.message);return}
+ const arr=k=>Array.isArray(d[k])?d[k]:[];
+ if(await commit({full:{shoots:arr('shoots'),invoices:arr('invoices'),receipts:arr('receipts'),staffPays:arr('staffPays'),costs:arr('costs'),quotes:arr('quotes'),payables:arr('payables'),leads:arr('leads'),touches:arr('touches'),clients:arr('clients'),plans:arr('plans'),salaries:arr('salaries'),months:d.months||{},staff:arr('staff'),purgedNos:arr('purgedNos')}})){toast('Your data is as it was in the backup');await rsOpen()}}
+$('#rsopen').addEventListener('click',()=>{if(!ready){toast('Connect to Google Drive first — see the box at the top.');return}rsOpen()});
+$('#rssel').addEventListener('change',rsShow);$('#rsgo').addEventListener('click',rsBring);$('#rsall').addEventListener('click',rsBack);
+$('#rsmiss').addEventListener('change',e=>{const i=e.target;if(i.dataset.k==='shoots'){const at0=(k,f)=>{for(const x of rsData.miss[k])if((x[f]||[]).some(a=>a.j===i.dataset.id)){const c=document.querySelector(`#rsmiss input[data-k="${k}"][data-id="${CSS.escape(x.id)}"]`);if(c)c.checked=i.checked}};at0('receipts','allocs');at0('staffPays','items')}rsSum()});
 $('#stdel').addEventListener('click',()=>{$('#delwhere').innerHTML=`<option value="mac">This Mac</option>${driveDir&&!macOnly?'<option value="drive">Google Drive</option>':''}`;$('#delold').value=addDays(today(),-90);$('#drbefore').value=addMonths(today(),-24);
  document.querySelectorAll('#deldlg [data-dt]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.dt==='files'));$('#delfiles').classList.remove('hide');$('#delrecs').classList.add('hide');$('#deldlg').showModal();drawDelFiles();drawDelRecs()});
 $('#deldlg').addEventListener('click',e=>{const b=e.target.closest('[data-dt]');if(!b)return;document.querySelectorAll('#deldlg [data-dt]').forEach(x=>x.setAttribute('aria-pressed',x===b));$('#delfiles').classList.toggle('hide',b.dataset.dt!=='files');$('#delrecs').classList.toggle('hide',b.dataset.dt!=='recs')});
@@ -2695,12 +2784,18 @@ document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLower
 const remKey=c=>'rem:'+c.trim().toLowerCase();
 const remOf=c=>{try{return JSON.parse(business[remKey(c)]||'null')||{}}catch(e){return {}}};
 const overdueOf=(c,it)=>{const o=(it||owedItems(c)).filter(x=>!x.ub).map(x=>x.date).filter(Boolean).sort()[0];if(!o)return 0;return Math.max(0,daysBetween(addDays(o,num(profOf(c)?.terms)||num(B().dueDays)||7),today()))};
+/* what a client owes by how many days it is late: not due yet, 1 to 30, 31 to 60, over 60, and work not billed yet */
+const AGES=['Not due yet','1–30 days late','31–60 days late','Over 60 days late','Not billed yet'];
+function ageOf(c,it){const o=[0,0,0,0,0],t=num(profOf(c)?.terms)||num(B().dueDays)||7;for(const x of it||owedItems(c)){const d=x.date?daysBetween(addDays(x.date,t),today()):0,i=x.ub?4:d<=0?0:d<=30?1:d<=60?2:3;o[i]=r2(o[i]+x.amt)}return o}
+function drawAges(rows){const A=rows.map(x=>({c:x.c,t:x.t,a:ageOf(x.c,x.it)})),ks=AGES.map((_,i)=>i).filter(i=>i<4||A.some(x=>x.a[4]>0.009)),cell=(v,c,i)=>`<td class="n${i>0&&i<4&&v>0.009?' bad':''}">${v>0.009?esc(c?cmoney(v,c):'₹'+inr(v)):'–'}</td>`;
+ $('#cpage').innerHTML=A.length?`<table class="ages"><thead><tr><th>Client</th>${ks.map(i=>`<th class="n">${AGES[i]}</th>`).join('')}<th class="n">Total</th></tr></thead><tbody>${A.map(x=>`<tr><td>${esc(x.c)}</td>${ks.map(i=>cell(x.a[i],x.c,i)).join('')}<td class="n"><b>${esc(cmoney(x.t,x.c))}</b></td></tr>`).join('')}${A.length>1?`<tr><td><b>Total</b></td>${ks.map(i=>cell(r2(A.reduce((a,x)=>a+cInr(x.a[i],x.c),0)),'',i)).join('')}<td class="n"><b>₹${esc(inr(r2(A.reduce((a,x)=>a+cInr(x.t,x.c),0))))}</b></td></tr>`:''}</tbody></table>`:''}
 async function noteRem(c){const r=remOf(c),nb={...business,[remKey(c)]:JSON.stringify({on:today(),n:(r.n||0)+1})};
  await commit({meta:{base:metaBase(),mine:{business:nb,staff:[...staff],biz,plans:plans.map(x=>({...x})),salaries:salaries.map(x=>({...x}))}}});if(view==='collect')drawCollect()}
 const waNum=v=>{const d=String(v||'').replace(/\D/g,'');return d.length===10?'91'+d:d.length>=11?d:''};
 function drawCollect(){
  if(!$('#cplist'))return;const rows=clients().map(c=>{const it=owedItems(c),t=r2(it.reduce((a,x)=>a+x.amt,0));return {c,it,t,ubt:r2(it.reduce((a,x)=>a+(x.ub?x.amt:0),0)),od:overdueOf(c,it),p:profOf(c),r:remOf(c)}}).filter(x=>x.t>0.009).sort((a,b)=>b.od-a.od||cInr(b.t,b.c)-cInr(a.t,a.c));
  const tot=r2(rows.reduce((a,x)=>a+cInr(x.t,x.c),0)),late=r2(rows.filter(x=>x.od>0).reduce((a,x)=>a+cInr(r2(x.t-x.ubt),x.c),0));
+ drawAges(rows);
  $('#cpsum').innerHTML=[['Outstanding',inr(tot)],['Overdue',inr(late)],['Clients owing',rows.length],['Overdue clients',rows.filter(x=>x.od>0).length]].map(([l,v])=>`<div><span>${esc(l)}</span><b>${esc(v)}</b></div>`).join('');
  const un=receipts.filter(r=>!['Client credit','Credit note'].includes(r.mode)).map(r=>({r,left:r2(num(r.amount)+num(r.tds)-(r.allocs||[]).reduce((a,x)=>a+num(x.amt),0))})).filter(x=>x.left>0.009).sort((a,b)=>(b.r.date||'').localeCompare(a.r.date||''));
  $('#cpun').innerHTML=un.length?un.map(({r,left})=>`<li><div><span><b>${esc(r.no||'')}</b> · ${esc(r.client||'')}</span><span class="hint">${esc(fmt(r.date))} · ${esc(money(left,r.cur))} not matched${owedItems(r.client||'').length?'':' · nothing is due from this client'}</span></div><span class="acts"><button type="button" data-cm="${esc(r.id)}">Match</button></span></li>`).join(''):'<li><span class="hint">Every receipt is matched.</span></li>';
@@ -3149,7 +3244,7 @@ function openBill(client){
  const cs=clients();if(!cs.length){toast('Add a job or a client first.');return}
  $('#bclient').innerHTML=cs.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('');if(client&&cs.includes(client))$('#bclient').value=client;
  const b=B();
- $('#bkind').value='all';$('#bno').value=nextNo();$('#bfx').value='';$('#bfx').dataset.t='';bfxFor='';$('#bdate').value=today();$('#bnotes').value='';
+ draftQ=null;$('#bdraft').classList.add('hide');$('#bkind').value='all';$('#bno').value=nextNo();$('#bfx').value='';$('#bfx').dataset.t='';bfxFor='';$('#bdate').value=today();$('#bnotes').value='';
  $('#btype').value=b.gstReg?'tax':'invoice';$('#bgst').value=b.gstRate||'18';
  bpreset('this');
  $('#ldlg').close();$('#bdlg').showModal();
@@ -3378,7 +3473,7 @@ $('#bfrm').addEventListener('submit',async e=>{
   const sg=await askSig('bill '+no);if(sg===false){$('#bgo').disabled=false;$('#bgo').textContent='Create bill (PDF)';return}pdfSig=sg;if(sg)inv.signed=true;
   let doc;try{doc=invoicePdf(inv,await logoData(),await billImages(inv,$('#bdocs').checked&&!$('#bdocsl').classList.contains('hide')))}finally{pdfSig=null}
   const path=await saveFile('invoices',inv.file,doc.output('datauristring').split(',')[1]);
-  if(await commit({inv:{add:inv}})){$('#bdlg').close();if(inv.redo){drawBills();if(await makePdf('inv',inv.id))return;toast('Bill '+inv.no+' is saved. Use Make PDF in the bills list.');return}toast('Bill '+no+(mode==='local'?' saved on this Mac (syncs to Google Drive later)':' saved in Google Drive › invoices'));desk.shell.openPath(path).catch(()=>{})}
+  const dq=draftQ;if(await commit({inv:{add:inv}})){$('#bdlg').close();if(inv.redo){drawBills();const ok=await makePdf('inv',inv.id);if(dq){dq.made++;return draftNext(dq)}if(ok)return;toast('Bill '+inv.no+' is saved. Use Make PDF in the bills list.');return}if(dq){dq.made++;return draftNext(dq)}toast('Bill '+no+(mode==='local'?' saved on this Mac (syncs to Google Drive later)':' saved in Google Drive › invoices'));desk.shell.openPath(path).catch(()=>{})}
  }catch(err){toast('Could not create the bill: '+err.message)}
  $('#bgo').disabled=false;$('#bgo').textContent='Create bill (PDF)';
 });
@@ -4404,11 +4499,19 @@ function icon(){return new Promise(res=>{const im=new Image();im.onload=()=>{
  res(c.toDataURL('image/png'))};im.src=MARK})}
 {const l=document.createElement('link');l.rel='icon';l.href=MARK;document.head.appendChild(l);$('#brandmark').src=MARK}
 
+/* the screens update themselves, but the Mac app around them changes only when its DMG is installed again */
+async function shellCheck(){const want=+document.querySelector('meta[name="storycraft-shell"]')?.content||0,e=$('#shellbox');if(!want||desk?.platform!=='mac')return;
+ let have=0;try{have=+(await desk.app.version()).shell||0}catch(x){return}
+ let wait='';try{wait=localStorage.getItem('sc.shellLater')||''}catch(x){}
+ if(!have||have>=want||wait>today()){e.hidden=true;return}
+ e.hidden=false;e.innerHTML=`<div class="nh"><b>Install the newer Mac app once</b><button type="button" id="shlater">Remind me in 2 weeks</button></div><p>Your screens are up to date, but the Mac app around them is an older one${have<2?'. It can’t move deleted files to the Bin':''}${have<3?`${have<2?', and it':'. It'} doesn’t warn you about unsaved changes when you quit`:''}. Your data is not affected.</p><ol><li><a class="btn" target="_blank" rel="noopener" href="https://github.com/Anandu-r-krishnan/storycraft-creatives/releases/latest">Open the download page</a> and download the file ending in .dmg.</li><li>Quit StoryCraft Creatives. Open the DMG, drag the app to Applications and choose Replace.</li><li>Open it. If macOS blocks it, choose System Settings › Privacy &amp; Security › Open Anyway.</li></ol>`;
+ $('#shlater').addEventListener('click',()=>{try{localStorage.setItem('sc.shellLater',addDays(today(),14))}catch(x){}e.hidden=true})}
 document.querySelectorAll('input[type=month]').forEach(monthUI);
 showView('dash');
 render();
 (async()=>{
  try{desk=await claude.use('desktop')}catch(e){desk=null}
+ shellCheck();
  if(desk?.app?.dock)icon().then(u=>desk.app.dock.setIcon(u)).catch(()=>{});
  connect(false);
 })();

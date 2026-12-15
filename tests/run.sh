@@ -9,8 +9,9 @@ mkdir -p dist/.tools
 PORT=$(/usr/bin/python3 -c 'import socket;s=socket.socket();s.bind(("127.0.0.1",0));print(s.getsockname()[1])')
 /usr/bin/python3 -m http.server "$PORT" --bind 127.0.0.1 --directory "$W" >/dev/null 2>&1 & SRV=$!
 sleep 1; BAD=0; N=0
-for f in tests/cases/${1:-*}.js; do
-  { cat tests/helpers.js; echo "try{"; cat "$f"; echo "}catch(e){out.push('FAIL stopped: '+e.message)}"; cat tests/footer.js; } > "$W/case.js"
+FILES=(tests/cases/${1:-*}.js); [ "${1:-}" = look ] && FILES=(tests/look.js)
+for f in "${FILES[@]}"; do
+  { cat tests/helpers.js; echo "try{"; sed "s/__LOOK__/${LOOK:-dash}/" "$f"; echo "}catch(e){out.push('FAIL stopped: '+e.message)}"; cat tests/footer.js; } > "$W/case.js"
   OUT=$(dist/.tools/runner "http://127.0.0.1:$PORT/index.html" "$W/case.js" ${SHOT:+"$SHOT"} 2>/dev/null); RC=$?
   K=$(grep -c '^ok ' <<<"$OUT"); N=$((N+K))
   if [ $RC -ne 0 ]; then BAD=1; echo "FAILED $(basename "$f")"; grep -v '^ok ' <<<"$OUT"; else echo "passed $(basename "$f") ($K checks)"; fi

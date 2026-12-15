@@ -1,6 +1,7 @@
 // Ed25519 release signing for StoryCraft Creatives updates.
 //   sign keygen          make a new key pair: private key into this Mac's Keychain, public key printed
 //   sign pubkey          print the public key of the key in the Keychain
+//   sign import PUB [check]  read a private key from standard input; check only tests it
 //   sign sign FILE       write FILE.sig (base64 signature)
 //   sign verify FILE PUB check FILE.sig against a base64 public key
 // The private key never leaves the Keychain (service "StoryCraft Creatives release key").
@@ -32,6 +33,16 @@ case "keygen":
     let (code, _) = security(["add-generic-password", "-s", service, "-a", account, "-w", k.rawRepresentation.base64EncodedString()])
     guard code == 0 else { die("Could not save the key in the Keychain") }
     print(k.publicKey.rawRepresentation.base64EncodedString())
+case "import":
+    // the key comes from standard input (see tools/key-backup.sh), never from the command line. A key already here is not replaced.
+    let t = String(decoding: FileHandle.standardInput.readDataToEndOfFile(), as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
+    guard let d = Data(base64Encoded: t), let k = try? Curve25519.Signing.PrivateKey(rawRepresentation: d) else { die("That is not a release key. Wrong password?") }
+    let pub = k.publicKey.rawRepresentation.base64EncodedString()
+    guard a.count > 2, pub == a[2] else { die("This key does not belong to the app's public key (keys/update-public-key.txt).") }
+    if a.count > 3, a[3] == "check" { print("key OK"); break }
+    if security(["find-generic-password", "-s", service, "-a", account]).0 == 0 { die("A release key already exists in the Keychain; not replacing it.") }
+    guard security(["add-generic-password", "-s", service, "-a", account, "-w", t]).0 == 0 else { die("Could not save the key in the Keychain") }
+    print("key saved in the Keychain")
 case "pubkey":
     print(privateKey().publicKey.rawRepresentation.base64EncodedString())
 case "sign":
@@ -45,5 +56,5 @@ case "verify":
           let pk = Data(base64Encoded: a[3]), let key = try? Curve25519.Signing.PublicKey(rawRepresentation: pk) else { die("usage: sign verify FILE PUBKEY") }
     if key.isValidSignature(sig, for: d) { print("signature OK") } else { die("signature NOT valid") }
 default:
-    die("usage: sign keygen | pubkey | sign FILE | verify FILE PUBKEY")
+    die("usage: sign keygen | import PUB [check] | pubkey | sign FILE | verify FILE PUBKEY")
 }

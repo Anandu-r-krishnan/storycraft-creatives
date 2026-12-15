@@ -5,6 +5,7 @@
 #   ./build.sh mac        build only the Mac app into dist/mac (no DMG, no signing) for a quick try
 #   ./build.sh test       run the automatic tests (also run before every full build)
 #   ./build.sh keygen     one time: make the update signing key (kept in this Mac's Keychain)
+#   ./build.sh backup-key   save a password-protected copy of the signing key (restore-key FILE puts it on a new Mac)
 #   ./build.sh icons      redraw the icons from mac/mark.png
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -47,7 +48,7 @@ build_mac() {
   local B="$DIST/mac/$APP.app"
   rm -rf "$DIST/mac"; mkdir -p "$B/Contents/MacOS" "$B/Contents/Resources/web"
   # the web bundle used inside the Mac app (also shipped as the update)
-  page "$B/Contents/Resources/web/index.html" ''
+  page "$B/Contents/Resources/web/index.html" '<meta name="storycraft-shell" content="'"$SHELL_VERSION"'">'
   cp mac/platform.js "$B/Contents/Resources/web/"
   # native shell, for Apple silicon and Intel Macs
   swiftc -O -target arm64-apple-macos12 mac/main.swift -o "$DIST/mac/sc-arm64"
@@ -73,6 +74,8 @@ case "${1:-all}" in
     "$TOOLS/sign" keygen > keys/update-public-key.txt
     say "New key saved in this Mac's Keychain. Public key written to keys/update-public-key.txt (commit it)."
     ;;
+  backup-key) exec ./tools/key-backup.sh backup "${2:-}" ;;
+  restore-key) exec ./tools/key-backup.sh restore "${2:-}" ;;
   icons)
     swiftc tools/icon.swift -o "$DIST/.icon" 2>/dev/null || { mkdir -p "$DIST"; swiftc tools/icon.swift -o "$DIST/.icon"; }
     "$DIST/.icon" mac/mark.png web/icons; mv web/icons/mac.png mac/icon-1024.png
@@ -107,5 +110,5 @@ PY
     say "Done. Upload everything in $OUT to a GitHub release tagged v$VERSION:"
     ls -1 "$OUT"
     ;;
-  *) echo "usage: ./build.sh [all|web|mac|test|keygen|icons]"; exit 1 ;;
+  *) echo "usage: ./build.sh [all|web|mac|test|keygen|backup-key|restore-key|icons]"; exit 1 ;;
 esac
