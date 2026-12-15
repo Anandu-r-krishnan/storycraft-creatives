@@ -3088,7 +3088,7 @@ function bbuild(){
   }
  }else if(mode==='amount'){
   /* amounts only: no counts of reels or items anywhere. Extra items beyond a package show as one "Additional" line with its amount */
-  if(ms.length)lines.push({desc:'Monthly plan',detail:ms.map(mLabel).join(', '),qty:ms.length,unit:'month',rate:feeAt(pl,ms[ms.length-1]),amount:r2(ms.reduce((a,m)=>a+feeAt(pl,m),0))});
+  for(const m of ms)lines.push({desc:'Monthly plan – '+mLabel(m),detail:'',qty:1,unit:'month',rate:feeAt(pl,m),amount:feeAt(pl,m)});
   for(const s of jobs){
    if(isMonthly(s))continue;
    const amt=num(s.amount),bl=bill(s);
@@ -3097,7 +3097,7 @@ function bbuild(){
    if(xr>0.009){const L=lines[lines.length-1];L.amount=r2(amt-xr);L.rate=L.amount;lines.push({desc:'Additional '+itemWord(s.reels,2),detail:'',qty:1,unit:'lot',rate:xr,amount:xr})}
   }
  }else{
-  if(ms.length)lines.push({desc:'Monthly plan',detail:ms.map(mLabel).join(', ')+(showR?(rs=>` · ${rs.length} ${itemWord(rs)} delivered`)(ms.flatMap(monthReels)):''),qty:ms.length,unit:'month',rate:feeAt(pl,ms[ms.length-1]),amount:r2(ms.reduce((a,m)=>a+feeAt(pl,m),0))});
+  for(const m of ms){const rs=monthReels(m);lines.push({desc:'Monthly plan – '+mLabel(m),detail:showR&&rs.length?`${rs.length} ${itemWord(rs)} delivered`:'',qty:1,unit:'month',rate:feeAt(pl,m),amount:feeAt(pl,m)})}
   const sj=jobs.filter(s=>!isMonthly(s));
   if(sj.length){const ar=sj.flatMap(s=>s.reels||[]),amt=sj.reduce((a,s)=>a+num(s.amount),0);
    lines.push({desc:noVideo(ar)?'Shoot and editing services':'Videography and editing services',detail:`${fmt($('#bfrom').value)} to ${fmt($('#bto').value)} · ${jobs.length} job${jobs.length===1?'':'s'}${showR?` · ${ar.length} ${itemWord(ar)}`:''}`,qty:1,unit:'lot',rate:amt,amount:amt})}

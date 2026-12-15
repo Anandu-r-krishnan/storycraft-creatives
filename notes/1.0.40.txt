@@ -1,0 +1,1 @@
+Fixed: when one bill covers two or more monthly plan months, each month now has its own line, for example "Monthly plan – October 2026" and "Monthly plan – November 2026", each with its own amount. This now applies to the Summary and Amount only layouts too. Detailed already did this.
