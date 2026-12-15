@@ -893,7 +893,7 @@ body:has(#vteam[data-t=pay]:not([hidden])) #tpay{display:none}
   <h3>New bill</h3>
   <div class="row">
    <label>Client<select id="bclient"></select></label>
-   <label>Layout<select id="bmode"><option value="detail">Detailed (each job and its reels)</option><option value="summary">Summary (totals only)</option></select></label>
+   <label>Layout<select id="bmode"><option value="detail">Detailed (each job and its reels)</option><option value="summary">Summary (totals only)</option><option value="amount">Amount only (no item counts)</option></select></label>
   </div>
   <label class="chk"><input type="checkbox" id="bshow" checked> Show the reels delivered on the bill</label>
   <label>Bill for<select id="bkind"><option value="all">Services and reimbursable expenses</option><option value="services">Services only</option><option value="reimb">Reimbursement only (separate expense bill)</option></select></label>
@@ -3086,6 +3086,16 @@ function bbuild(){
    const xr=bl==='day'||bl==='fixed'?tierExtra(s.incl,s.extra,(s.reels||[]).length):0;
    if(xr>0.009){const L=lines[lines.length-1],nx=(s.reels||[]).length-num(s.incl);L.amount=r2(amt-xr);if(bl==='fixed')L.rate=L.amount;L.detail+=` · package covers ${num(s.incl)} ${itemWord(s.reels,num(s.incl))}`;lines.push({desc:'Additional '+itemWord(s.reels,2),detail:`${nx} ${itemWord(s.reels,nx)} beyond the ${num(s.incl)} included`,qty:nx,unit:itemWord(s.reels,1),rate:num(s.extra),amount:xr})}
   }
+ }else if(mode==='amount'){
+  /* amounts only: no counts of reels or items anywhere. Extra items beyond a package show as one "Additional" line with its amount */
+  if(ms.length)lines.push({desc:'Monthly plan',detail:ms.map(mLabel).join(', '),qty:ms.length,unit:'month',rate:feeAt(pl,ms[ms.length-1]),amount:r2(ms.reduce((a,m)=>a+feeAt(pl,m),0))});
+  for(const s of jobs){
+   if(isMonthly(s))continue;
+   const amt=num(s.amount),bl=bill(s);
+   lines.push({desc:(s.project?s.project+' – ':'')+(isShootOnly(s)?(noVideo(s.reels||[])?'Shoot':'Videography – shoot'):noVideo(s.reels||[])?(isEdit(s)?'Editing (client material)':'Shoot and edit'):isEdit(s)?'Video editing (client footage)':'Videography – shoot and edit'),detail:fmt(s.date)+(s.location?', '+s.location:''),qty:1,unit:'job',rate:amt,amount:amt});
+   const xr=bl==='day'||bl==='fixed'?tierExtra(s.incl,s.extra,(s.reels||[]).length):0;
+   if(xr>0.009){const L=lines[lines.length-1];L.amount=r2(amt-xr);L.rate=L.amount;lines.push({desc:'Additional '+itemWord(s.reels,2),detail:'',qty:1,unit:'lot',rate:xr,amount:xr})}
+  }
  }else{
   if(ms.length)lines.push({desc:'Monthly plan',detail:ms.map(mLabel).join(', ')+(showR?(rs=>` · ${rs.length} ${itemWord(rs)} delivered`)(ms.flatMap(monthReels)):''),qty:ms.length,unit:'month',rate:feeAt(pl,ms[ms.length-1]),amount:r2(ms.reduce((a,m)=>a+feeAt(pl,m),0))});
   const sj=jobs.filter(s=>!isMonthly(s));
@@ -3179,13 +3189,13 @@ function invoicePdf(inv,logo,imgs){
  const y1=block(40,'From',[[b.legal||inv.biz,true],...addr(b),b.phone&&'Phone: '+b.phone,b.email&&'Email: '+b.email,b.pan&&'PAN: '+b.pan,b.gstin&&'GSTIN: '+b.gstin]);
  const y2=block(W/2+10,'Bill to',[[p.billName||p.name||inv.client,true],p.contact&&'Attn: '+p.contact,...addr(p),p.phone&&'Phone: '+p.phone,p.email&&'Email: '+p.email,p.gstin&&'GSTIN: '+p.gstin,p.pan&&'PAN: '+p.pan,inv.tax&&p.state&&'Place of supply: '+p.state+(/^[0-9]{2}/.test(p.gstin||'')?' ('+p.gstin.slice(0,2)+')':'')]);
  y=Math.max(y1,y2)+10;
- const head=inv.tax?[['#','Description','SAC','Qty','Rate','Amount']]:[['#','Description','Qty','Rate','Amount']];
+ const am=inv.mode==='amount',head=am?(inv.tax?[['#','Description','SAC','Amount']]:[['#','Description','Amount']]):inv.tax?[['#','Description','SAC','Qty','Rate','Amount']]:[['#','Description','Qty','Rate','Amount']];
  const K=inv.cur||'INR',fm=v=>fmtIn(v,K);
- const body=inv.lines.map((l,i)=>{const d=T(l.desc)+(l.detail?'\n'+T(l.detail):'');const q=`${l.qty} ${l.qty==1||l.unit==='lot'?l.unit:kMany(l.unit)}`;return inv.tax?[i+1,d,l.reimb?'':b.sac||'',q,fm(l.rate),fm(l.amount)]:[i+1,d,q,fm(l.rate),fm(l.amount)]});
- const amtCol=inv.tax?5:4;
+ const body=inv.lines.map((l,i)=>{const d=T(l.desc)+(l.detail?'\n'+T(l.detail):'');const q=`${l.qty} ${l.qty==1||l.unit==='lot'?l.unit:kMany(l.unit)}`;return am?(inv.tax?[i+1,d,l.reimb?'':b.sac||'',fm(l.amount)]:[i+1,d,fm(l.amount)]):inv.tax?[i+1,d,l.reimb?'':b.sac||'',q,fm(l.rate),fm(l.amount)]:[i+1,d,q,fm(l.rate),fm(l.amount)]});
+ const amtCol=am?(inv.tax?3:2):inv.tax?5:4;
  doc.autoTable({startY:y,head,body,margin:{left:40,right:40},styles:{fontSize:9,cellPadding:6,valign:'top',lineColor:[220,220,224],lineWidth:.5},headStyles:{fillColor:tc,textColor:255,fontStyle:'bold'},
-  columnStyles:{0:{cellWidth:22},[amtCol]:{halign:'right',cellWidth:78},[amtCol-1]:{halign:'right',cellWidth:70},[amtCol-2]:{cellWidth:52},...(inv.tax?{2:{cellWidth:50}}:{})},
-  didParseCell:c=>{if(c.section==='head'&&c.column.index>=amtCol-1)c.cell.styles.halign='right'}});
+  columnStyles:{0:{cellWidth:22},[amtCol]:{halign:'right',cellWidth:78},...(am?{}:{[amtCol-1]:{halign:'right',cellWidth:70},[amtCol-2]:{cellWidth:52}}),...(inv.tax?{2:{cellWidth:50}}:{})},
+  didParseCell:c=>{if(c.section==='head'&&c.column.index>=(am?amtCol:amtCol-1))c.cell.styles.halign='right'}});
  y=doc.lastAutoTable.finalY+8;
  const rows=[...(inv.kind==='reimb'?[]:[[inv.reimb?'Subtotal (services)':'Subtotal',fm(inv.sub)]]),...(inv.tax?(inv.intra?[[`CGST @ ${inv.g/2}%`,fm(inv.cgst)],[`SGST @ ${inv.g/2}%`,fm(inv.sgst)]]:[[`IGST @ ${inv.g}%`,fm(inv.igst)]]):[]),...(inv.reimb?[[inv.kind==='reimb'?'Expenses at actual':'Reimbursements (no GST)',fm(inv.reimb)]]:[]),...(inv.round?[['Round off',(inv.round>0?'+':'')+fm(inv.round)]]:[]),[`Total (${K})`,fm(inv.total)],...(inv.received?[['Less: already received',fm(inv.received)],[`Balance due (${K})`,fm(inv.balance)]]:[])];
  doc.autoTable({startY:y,body:rows,theme:'plain',margin:{left:W/2+20,right:40},styles:{fontSize:10,cellPadding:4},columnStyles:{1:{halign:'right'}},

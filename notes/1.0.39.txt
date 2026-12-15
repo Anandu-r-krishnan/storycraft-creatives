@@ -1,0 +1,1 @@
+New bill layout: "Amount only (no item counts)". Pick it in the Layout list on the bill form. The bill shows each job or monthly plan with its amount, with no reel counts, no quantity and no rate columns. If a package has extra items, one line "Additional reels" shows just its amount, not how many extra reels there were. The Detailed and Summary layouts work as before.
