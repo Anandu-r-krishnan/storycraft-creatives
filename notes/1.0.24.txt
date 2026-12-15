@@ -1,0 +1,6 @@
+- Employee calendar on Team & pay: shoot days, days away, editing and deliveries, filled in from the job cards.
+- Jobs: sort by added, job date, client, work type or delivery date, and filter by client, work type and dates.
+- Due soon: click the heading to peek 1 to 7 days or later (until you refresh).
+- New Amount paid page: staff, job expenses and business bills, with vouchers and slips.
+- Bills: items delivered on the same date are one line (3 reels × 3 languages).
+- Employees: job fees can be due on a fixed day each month.
