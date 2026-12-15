@@ -1,0 +1,1 @@
+- Every button now has a filled background: main actions solid teal, other buttons tinted, Cancel grey, Delete and remove red.

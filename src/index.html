@@ -387,6 +387,24 @@ fieldset{border-radius:14px;background:light-dark(#f8fafb,#0f1216);border-color:
 legend{color:var(--brand-ink);text-transform:uppercase;font-size:11px;letter-spacing:.09em}
 #toast{background:light-dark(#12161c,#1c2129);color:#eef1f4;border:1px solid light-dark(transparent,#2b313b);border-radius:12px;box-shadow:0 18px 40px rgba(0,0,0,.45)}
 #lock{background:radial-gradient(900px 500px at 50% 0,rgba(77,182,196,.14),transparent 60%),var(--bg)}
+/* every button has a filled background: main action solid, others tinted, Cancel grey, Delete and remove red */
+:root{--btn:light-dark(#d8eff3,#173842);--btn-h:light-dark(#c2e6ec,#1f4a56);--btn-ink:light-dark(#0b525c,#c9f1f7);--btn-line:light-dark(#9fd5dd,#2f6470);
+ --btn2:light-dark(#e3e6eb,#2a303a);--btn2-h:light-dark(#d5d9e0,#353c48)}
+:root button:where(:not(.lcard,.ev,.tile)){background:var(--btn);color:var(--btn-ink);border:1px solid var(--btn-line)}
+:root button:where(:not(.lcard,.ev,.tile)):hover{background:var(--btn-h);border-color:var(--brand)}
+:root .attach{background:var(--btn);color:var(--btn-ink);border:1px solid var(--btn-line)}
+:root button.primary{background:linear-gradient(180deg,#5fc8d5,#3aa5b3);color:#04191c;border-color:transparent}
+:root button.primary:hover{background:linear-gradient(180deg,#72d4e0,#45b2c0);border-color:transparent}
+:root button.close{background:var(--btn2);color:var(--ink);border-color:transparent}
+:root button.close:hover{background:var(--btn2-h)}
+:root button.danger,:root :is(.rr button,.er>button,.adjl button,.ql button,[data-rx]){background:var(--bad-bg);color:var(--bad);border:1px solid color-mix(in srgb,var(--bad) 40%,transparent)}
+:root button.danger:hover,:root :is(.rr button,.er>button,.adjl button,.ql button,[data-rx]):hover{background:var(--bad-bg);border-color:var(--bad)}
+:root button[aria-pressed=true],:root .fil button[aria-pressed=true],:root #snav button[aria-current=page]{background:#4db6c4;color:#04191c;border-color:transparent;font-weight:650}
+:root #snav button{background:var(--btn);color:var(--btn-ink);border:1px solid var(--btn-line);margin-bottom:3px}
+:root .nav button{background:rgba(77,182,196,.11);color:#d3edf1;border:1px solid rgba(77,182,196,.2)}
+:root .nav button:hover{background:rgba(77,182,196,.22);color:#fff}
+:root .nav button[aria-current=page]{background:rgba(77,182,196,.42);color:#fff;border-color:rgba(77,182,196,.7)}
+:root .stats button.tile{background:linear-gradient(160deg,var(--btn),transparent 85%),var(--surf);border-color:var(--btn-line)}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
