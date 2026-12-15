@@ -1,0 +1,3 @@
+- Attendance register in the employee calendar: mark each day Present, Leave, Half day or Week off. Shoot days count as present.
+- Employee settings: salary type, fixed monthly or per day present (rate × days present that month, from the register).
+- The employee calendar stays folded until you open it.

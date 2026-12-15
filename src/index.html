@@ -411,6 +411,9 @@ legend{color:var(--brand-ink);text-transform:uppercase;font-size:11px;letter-spa
 .ecbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:10px}.ecbar select{width:auto;min-width:160px}
 .ecl{display:grid;gap:4px;margin:12px 0 0;padding:0;list-style:none;font-size:13px}.ecl li{display:flex;gap:12px}.ecl li b{min-width:92px}
 #jbar2 select,#jbar2 input[type=date]{width:auto}#jbar2 label{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--mute)}
+.cal .atm{position:absolute;top:2px;right:4px;min-height:0;height:auto;padding:1px 6px;font-size:10px;border-radius:5px;opacity:.55}.cal .dc:hover .atm,.cal .atm.on{opacity:1}
+.cal .atm.P{background:light-dark(#d8f0df,#1d3a27);color:var(--ink)}.cal .atm.L{background:light-dark(#fbdcd9,#4a1f1c);color:var(--ink)}.cal .atm.H{background:light-dark(#fdeccd,#443214);color:var(--ink)}.cal .atm.O{background:light-dark(#e6e6ea,#33333a);color:var(--ink)}
+.cal .dc.mL{background:light-dark(#fdeeed,#2e1a19)}.cal .dc.mO{background:light-dark(#f1f1f3,#202024)}.cal .dc.mH{background:light-dark(#fff6e6,#2b2414)}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -942,7 +945,8 @@ legend{color:var(--brand-ink);text-transform:uppercase;font-size:11px;letter-spa
  <p class="hint">Each person can have a day rate, a reel rate, a job rate and a monthly salary at the same time. On each job you pick which one to use, or per day + per reel together.</p>
  <ul class="emps" id="emps"></ul>
  <form id="efrm" class="hide"><fieldset><legend id="eleg">Employee</legend>
-  <div class="row3"><label>Name<input id="enew" autocomplete="off"></label><label>Monthly salary (optional)<input id="esal" inputmode="decimal" placeholder="e.g. 20000"></label><label id="efroml">Salary starts<input id="efrom" type="month"></label></div>
+  <div class="row3"><label>Salary type<select id="esb"><option value="">Fixed monthly salary</option><option value="days">Per day present (from the attendance register)</option></select></label></div>
+  <div class="row3"><label>Name<input id="enew" autocomplete="off"></label><label><span id="esall">Monthly salary (optional)</span><input id="esal" inputmode="decimal" placeholder="e.g. 20000"></label><label id="efroml">Salary starts<input id="efrom" type="month"></label></div>
   <div class="row3"><label>Rate per day<input id="eday" inputmode="decimal" placeholder="e.g. 3000"></label><label>Rate per reel<input id="ereel" inputmode="decimal" placeholder="e.g. 500"></label><label>Rate per job<input id="efix" inputmode="decimal" placeholder="e.g. 2500"></label></div>
   <div class="row3"><label>Document when paid<select id="edoc"><option value="voucher">Payment voucher</option><option value="slip">Salary slip</option></select></label><label>Designation<input id="edes" placeholder="e.g. Video editor"></label><label>Employee ID<input id="eeid"></label></div>
   <div class="row3"><label>Job fees (per reel, per day, per job) are due<select id="epay"><option value="">When the job is done</option><option value="month">Once a month, on a fixed day</option></select></label><label id="epaydl">Pay day of the month<input id="epayd" type="number" min="1" max="28" placeholder="e.g. 5"></label></div>
@@ -1009,7 +1013,10 @@ const salRem=(n,m)=>{const v=months[skey(n,m)],f=salAt(n,m);return v?.paid?0:Mat
 const staffOwed=s=>(staffShot(s)?feeOwed(s,'shoot'):0)+(staffEdit(s)?feeOwed(s,'edit'):0);
 function payDesc(s,k){const b=basis(s,k),r=s[k+'Rate'];if(b==='salary')return 'monthly salary';if(b==='dayreel')return `${r||0} × ${s[k+'Days']||1} days + ${s[k+'ReelRate']||0} × ${(s.reels||[]).length} ${itemWord(s.reels)} = ${s[k+'Fee']}`;if(b==='reel'&&r)return `${r} × ${(s.reels||[]).length} ${itemWord(s.reels)} = ${s[k+'Fee']}`;if(b==='day'&&r)return `${r} × ${s[k+'Days']||1} days = ${s[k+'Fee']}`;return s[k+'Fee']?'fee '+s[k+'Fee']:''}
 const salOf=n=>salaries.find(x=>x.name.toLowerCase()===(n||'').toLowerCase());
-const salAt=(n,m)=>feeAt(salOf(n),m||today().slice(0,7));
+/* salary type (employee settings): fixed every month, or the rate × days present that month (attendance register) */
+const salPerDay=n=>empInfo(n).sb==='days';
+const salRate=n=>{const s=salOf(n);return s?feeAt(s,today().slice(0,7)):0};
+const salAt=(n,m)=>{m=m||today().slice(0,7);const f=feeAt(salOf(n),m);return salPerDay(n)?r2(f*empDays(n,m).sum.present):f};
 const skey=(n,m)=>'staff:'+n.toLowerCase()+'|'+m;
 const bill=s=>s.bill||'fixed';
 const isMonthly=s=>bill(s)==='monthly';
@@ -1535,7 +1542,7 @@ function team(){
   const sal=salOf(n),salDue=sal?monthsOf(sal).reduce((a,m)=>a+salRem(n,m),0):0;
   const owed=sh.reduce((a,s)=>a+feeOwed(s,'shoot'),0)+ed.reduce((a,s)=>a+feeOwed(s,'edit'),0)+salDue;
   const last=[...sh,...ed].map(s=>s.date||'').sort().pop()||'';
-  return {n,sh:sh.length,ed:ed.length,er:ed.reduce((a,s)=>a+(s.reels||[]).length,0),fee,owed,last,sal:sal?String(salAt(n)):''};
+  return {n,sh:sh.length,ed:ed.length,er:ed.reduce((a,s)=>a+(s.reels||[]).length,0),fee,owed,last,sal:sal?String(salPerDay(n)?salRate(n):salAt(n)):''};
  });
  $('#team').hidden=false;
  $('#team').innerHTML=`<div class="ch"><h2>Staff work</h2><button type="button" class="primary" data-emp="">+ Add employee</button></div><div class="scroll"><table class="stack"><thead><tr><th>Employee</th><th class="n">Shoots</th><th class="n">Edits (reels)</th><th class="n">Job fees</th><th class="n">Salary / month</th><th class="n">Unpaid</th><th>Last job</th><th></th></tr></thead><tbody>${rows.sort((a,b)=>(b.sh+b.ed)-(a.sh+a.ed)).map(o=>`<tr><td>${esc(o.n)}</td><td class="n">${o.sh}</td><td class="n">${o.ed} (${o.er})</td><td class="n">${o.fee||'—'}</td><td class="n">${esc(o.sal)||'—'}</td><td class="n${o.owed?' owe':''}">${o.owed||'—'}</td><td>${esc(fmt(o.last))}</td><td class="ta">${o.owed?`<button type="button" class="sm" data-pay="${esc(o.n)}">Pay</button>`:''}${staff.includes(o.n)?`<button type="button" class="sm" data-emp="${esc(o.n)}">Edit</button>`:''}</td></tr>`).join('')}</tbody></table></div>`;
@@ -1560,7 +1567,7 @@ function salView(){
  for(const p of salaries)monthsOf(p).reverse().forEach((m,i)=>{const v=months[skey(p.name,m)];if(i<3||!v?.paid)rows.push({p,m,v})});
  const jobs=(n,m)=>shoots.filter(s=>(s.date||'').startsWith(m)&&(shotOf(s)===n||editOf(s)===n)).length;
  e.hidden=false;
- e.innerHTML=`<h2>Monthly salaries</h2><div class="scroll"><table><thead><tr><th>Employee</th><th>Month</th><th class="n">Salary</th><th class="n">Jobs that month</th><th>Status</th><th></th></tr></thead><tbody>${rows.map(({p,m,v})=>`<tr><td>${esc(p.name)}</td><td>${esc(mLabel(m))}${m===now?' (this month)':''}</td><td class="n">${esc(p.fee)}</td><td class="n">${jobs(p.name,m)}</td><td class="${v?.paid?'':'owe'}">${v?.paid?'Paid '+esc(fmt(v.paidOn)):num(v?.got)?'Part paid '+esc(inr(v.got)):'Unpaid'}</td><td><button data-pm="${esc(skey(p.name,m))}" data-fee="${esc(p.fee)}" data-paid="${v?.paid?1:''}">${v?.paid?'Undo':'Mark paid'}</button></td></tr>`).join('')}</tbody></table></div>`;
+ e.innerHTML=`<h2>Monthly salaries</h2><div class="scroll"><table><thead><tr><th>Employee</th><th>Month</th><th class="n">Salary</th><th class="n">Jobs that month</th><th>Status</th><th></th></tr></thead><tbody>${rows.map(({p,m,v})=>`<tr><td>${esc(p.name)}</td><td>${esc(mLabel(m))}${m===now?' (this month)':''}</td><td class="n">${esc(salPerDay(p.name)?inr(salAt(p.name,m))+' ('+inr(feeAt(p,m))+' a day)':p.fee)}</td><td class="n">${jobs(p.name,m)}</td><td class="${v?.paid?'':'owe'}">${v?.paid?'Paid '+esc(fmt(v.paidOn)):num(v?.got)?'Part paid '+esc(inr(v.got)):'Unpaid'}</td><td><button data-pm="${esc(skey(p.name,m))}" data-fee="${esc(salPerDay(p.name)?salAt(p.name,m):p.fee)}" data-paid="${v?.paid?1:''}">${v?.paid?'Undo':'Mark paid'}</button></td></tr>`).join('')}</tbody></table></div>`;
 }
 $('#sal').addEventListener('click',e=>monthClick(e));
 $('#plans').addEventListener('click',e=>monthClick(e));
@@ -2536,21 +2543,21 @@ function profAt(p,d){const h=cHist(p);if(!p||!h.length||!p.bill||p.bill==='month
 /* ---------- employees (managed from Team & pay) ---------- */
 let eCur=null,eArm=null;
 /* business['emp:<name>'] holds a JSON {doc,des,eid,pan,bank,uan}: what a salary slip prints, and which document the person gets */
-const EK=['doc','des','eid','pan','bank','uan','pay','payd'];
+const EK=['doc','des','eid','pan','bank','uan','pay','payd','sb'];
 /* job fees (per reel, per day, per job) can be due once a month on a fixed day: the month after the work */
 const payDue=(n,d)=>{const i=empInfo(n);if(i.pay!=='month'||!d)return '';const day=Math.min(28,Math.max(1,+i.payd||5));return addMonths(d.slice(0,7)+'-01',1).slice(0,7)+'-'+pad(day)};
 const empInfo=n=>{try{return JSON.parse(business['emp:'+(n||'').toLowerCase()]||'{}')||{}}catch(e){return {}}};
 function drawEmps(){const ns=staff.slice().sort((a,b)=>a.localeCompare(b));
  $('#emps').innerHTML=ns.length?ns.map(n=>{const r=ratesText(empRates(n)),sl=salOf(n),h=empHist(n).length+Math.max(0,parseFees(sl?.fees).length-1);
-  return `<li><span><b>${esc(n)}</b> <span class="hint">${esc([r,sl&&`salary ${inr(salAt(n))} a month`].filter(Boolean).join(' · ')||'No rates yet')}${h>1?` · ${h} rate changes kept`:''}</span></span><span class="acts"><button type="button" data-ee="${esc(n)}">Edit</button></span></li>`}).join(''):'<li><span class="hint">No employees yet. Add the people who shoot or edit for you, with their rates.</span></li>'}
+  return `<li><span><b>${esc(n)}</b> <span class="hint">${esc([r,sl&&(salPerDay(n)?`${inr(salRate(n))} per day present`:`salary ${inr(salAt(n))} a month`)].filter(Boolean).join(' · ')||'No rates yet')}${h>1?` · ${h} rate changes kept`:''}</span></span><span class="acts"><button type="button" data-ee="${esc(n)}">Edit</button></span></li>`}).join(''):'<li><span class="hint">No employees yet. Add the people who shoot or edit for you, with their rates.</span></li>'}
 function editEmp(n){eCur=n||'';eArm=null;const r=n?empRates(n):{},sl=n?salOf(n):null;
  /* switching to another employee with unsaved changes asks first */
  if(dirty($('#edlg'))&&!confirm(ASK))return;
  queueMicrotask(()=>rebase($('#edlg')));
  $('#efrm').classList.remove('hide');$('#eleg').textContent=n?'Edit '+n:'New employee';
  $('#enew').value=n||'';$('#eday').value=r.day||'';$('#ereel').value=r.reel||'';$('#efix').value=r.fixed||'';
- $('#esal').value=sl?String(salAt(n)):'';$('#efrom').value=sl?.from||today().slice(0,7);$('#efroml').classList.toggle('hide',!!sl);
- {const i=n?empInfo(n):{};for(const k of EK)$('#e'+k).value=i[k]||(k==='doc'?'voucher':'');$('#epaydl').classList.toggle('hide',$('#epay').value!=='month')}
+ $('#esal').value=sl?String(salRate(n)):'';$('#efrom').value=sl?.from||today().slice(0,7);$('#efroml').classList.toggle('hide',!!sl);
+ {const i=n?empInfo(n):{};for(const k of EK)$('#e'+k).value=i[k]||(k==='doc'?'voucher':'');$('#epaydl').classList.toggle('hide',$('#epay').value!=='month');esbLabel()}
  $('#edel').hidden=!n;$('#edel').textContent='Remove employee';
  const h=n?empHist(n):[],sh=parseFees(sl?.fees);
  $('#ehist').innerHTML=h.length>1||sh.length>1?`<p class="hint"><b>Rate history</b> — each job uses the rate of its date</p><ul class="ehist">${h.map(x=>`<li>${x.from?'From '+esc(fmt(x.from)):'From the start'}: ${esc(ratesText(x)||'no rates')}</li>`).join('')}${sh.length>1?sh.map(([m,f])=>`<li>Salary from ${esc(mLabel(m))}: ${esc(inr(f))} a month</li>`).join(''):''}</ul>`:'';
@@ -2558,6 +2565,7 @@ function editEmp(n){eCur=n||'';eArm=null;const r=n?empRates(n):{},sl=n?salOf(n):
 function openEmployees(n){if(!ready){toast('Connect to Google Drive first — see the box at the top.');return}
  drawEmps();$('#efrm').classList.add('hide');eCur=null;if(!$('#edlg').open)$('#edlg').showModal();if(typeof n==='string')editEmp(n)}
 $('#eaddb').addEventListener('click',()=>editEmp(''));
+const esbLabel=()=>{$('#esall').textContent=$('#esb').value==='days'?'Rate per day present':'Monthly salary (optional)'};$('#esb').addEventListener('change',esbLabel);
 $('#epay').addEventListener('change',()=>$('#epaydl').classList.toggle('hide',$('#epay').value!=='month'));
 $('#ecan').addEventListener('click',()=>{$('#efrm').classList.add('hide');eCur=null});
 $('#emps').addEventListener('click',e=>{const b=e.target.closest('button[data-ee]');if(b)editEmp(b.dataset.ee)});
@@ -2576,14 +2584,14 @@ $('#efrm').addEventListener('submit',async e=>{e.preventDefault();
   if(!a)return;from=a.from||today();scope=a.mode;hist=[...oh.filter(x=>(x.from||'')<from),{from,...rt}]}
  else if(rChanged)hist=[{from:'',...rt}];
  const sl=old?salOf(old):null,cm=today().slice(0,7);let ns=null;
- if(sv){if(sl&&num(sv)!==salAt(old)){
-   const a=await askScope({title:`From which month is ${n}’s new salary?`,text:`Salary changes from ${inr(salAt(old))} to ${inr(sv)} a month. Months already paid stay paid.`,kind:'month',def:cm,label:'From month',
+ if(sv){if(sl&&num(sv)!==salRate(old)){
+   const a=await askScope({title:`From which month is ${n}’s new salary?`,text:`Salary changes from ${inr(salRate(old))} to ${inr(sv)} ${$('#esb').value==='days'?'per day present':'a month'}. Months already paid stay paid.`,kind:'month',def:cm,label:'From month',
     opts:[['from','From a month onwards — it can be an earlier month (months before it keep the old salary)'],['all','Every month, including past months','Unpaid past months will show the new salary.']]});
    if(!a)return;const fm=a.from||cm,ohs=parseFees(sl.fees),hs=ohs.length?ohs:[[sl.from||'2000-01',sl.fee]];
    ns={...sl,name:n,fee:sv,fees:a.mode==='all'?'':[...hs.filter(([f])=>f<fm),[fm,sv]].map(x=>x.join(':')).join(';')}}
   else ns=sl?{...sl,name:n}:{name:n,fee:sv,from:$('#efrom').value||cm}}
  const nb={...business};
- if(old&&ol!==nl){nb['rate:'+ol]='';nb['rates:'+ol]='';nb['emp:'+ol]=''}
+ if(old&&ol!==nl){nb['rate:'+ol]='';nb['rates:'+ol]='';nb['emp:'+ol]='';if(business['att:'+ol]){nb['att:'+nl]=business['att:'+ol];nb['att:'+ol]=''}}
  {const i={};for(const k of EK){const x=$('#e'+k).value.trim();if(x&&!(k==='doc'&&x==='voucher'))i[k]=k==='pan'?x.toUpperCase():x}if(!i.pay)delete i.payd;nb['emp:'+nl]=Object.keys(i).length?JSON.stringify(i):''}
  if(rChanged||ol!==nl){const live=hist.some(x=>ratesText(x)),c=ratesAt(hist,today()),pb=RK.find(k=>c[k]);nb['rates:'+nl]=live?JSON.stringify(hist):'';nb['rate:'+nl]=pb?pb+':'+c[pb]:''}
  const nsal=[...salaries.filter(x=>![ol,nl].includes(x.name.toLowerCase())).map(x=>({...x})),...(ns?[ns]:[])];
@@ -2597,7 +2605,7 @@ $('#efrm').addEventListener('submit',async e=>{e.preventDefault();
 });
 $('#edel').addEventListener('click',async()=>{const n=eCur;if(!n)return;
  if(eArm!==n){eArm=n;$('#edel').textContent='Click again to remove '+n;setTimeout(()=>{if(eArm===n){eArm=null;$('#edel').textContent='Remove employee'}},4000);return}
- eArm=null;const l=n.toLowerCase(),nb={...business,['rate:'+l]:'',['rates:'+l]:'',['emp:'+l]:''};
+ eArm=null;const l=n.toLowerCase(),nb={...business,['rate:'+l]:'',['rates:'+l]:'',['emp:'+l]:'',['att:'+l]:''};
  if(await commit({meta:{base:metaBase(),mine:{business:nb,staff:staff.filter(x=>x!==n),biz,plans:plans.map(p=>({...p})),salaries:salaries.filter(x=>x.name.toLowerCase()!==l).map(x=>({...x}))}}})){setTimeout(saveSettingsBackup,500);$('#efrm').classList.add('hide');eCur=null;drawEmps();toast(n+' removed. Their past jobs and payments are kept.')}
 });
 
@@ -3442,7 +3450,12 @@ function staffDue(n){
  return out;
 }
 /* Employee calendar: worked out from the job cards each time it is drawn, so nothing extra is saved */
-let ecN='',ecM=null;
+let ecN='',ecM=null,ecOpen=false; /* the calendar stays folded until clicked */
+/* Attendance: only the days you mark are saved, as business['att:<name>'] = {date: P|L|H|O}. Shoot days count as present on their own */
+const ATT=['','P','L','H','O'],ATL={P:'Present',L:'Leave',H:'Half day',O:'Week off'};
+const attOf=n=>{try{return JSON.parse(business['att:'+(n||'').toLowerCase()]||'{}')||{}}catch(e){return {}}};
+async function setAtt(n,marks){const nb={...business,['att:'+n.toLowerCase()]:Object.keys(marks).length?JSON.stringify(marks):''};
+ await commit({meta:{base:metaBase(),mine:{business:nb,staff:[...staff],biz,plans:plans.map(p=>({...p})),salaries:salaries.map(x=>({...x}))}}})}
 function empDays(n,m){
  const days={},away={},sd=[],add=(d,x)=>{if(d&&d.startsWith(m))(days[d]=days[d]||[]).push(x)},jobs=new Set();
  for(const s of shoots){const nm=s.client+(s.project?' – '+s.project:'');
@@ -3456,24 +3469,33 @@ function empDays(n,m){
  sd.sort((a,b)=>a.d.localeCompare(b.d));
  for(let i=1;i<sd.length;i++){const a=sd[i-1],b=sd[i],g=daysBetween(a.d,b.d);if(a.loc&&a.loc===b.loc&&g>1&&g<=4)for(let k=1;k<g;k++){const d=addDays(a.d,k);if(d.startsWith(m))away[d]=a.l}}
  const sh=Object.keys(days).filter(d=>days[d].some(x=>x.c==='ecs')),ed=Object.keys(days).filter(d=>days[d].some(x=>x.c!=='ecs'));
- const aw=Object.keys(away).filter(d=>!sh.includes(d));
- return {days,away,aw,sum:{shoot:sh.length,away:aw.length,edit:ed.length,items:Object.values(days).flat().reduce((a,x)=>a+(x.n||0),0),jobs:jobs.size}}}
+ const aw=Object.keys(away).filter(d=>!sh.includes(d)),mk=attOf(n),ms=Object.keys(mk).filter(d=>d.startsWith(m));
+ const cnt=c=>ms.filter(d=>mk[d]===c).length,auto=sh.filter(d=>!mk[d]).length;
+ return {days,away,aw,mk,sum:{present:cnt('P')+auto+cnt('H')*.5,leave:cnt('L'),half:cnt('H'),off:cnt('O'),shoot:sh.length,away:aw.length,edit:ed.length,items:Object.values(days).flat().reduce((a,x)=>a+(x.n||0),0),jobs:jobs.size}}}
 function drawEcal(){
  const e=$('#ecal'),ns=names();
  if(!ns.length){e.hidden=true;return}
  e.hidden=false;if(!ns.includes(ecN))ecN=ns[0];if(!ecM)ecM=today().slice(0,7);
- const {days,away,aw,sum}=empDays(ecN,ecM),t=today(),[y,m]=ecM.split('-').map(Number),first=new Date(y,m-1,1),start=new Date(first);start.setDate(1-((first.getDay()+6)%7));
+ if(!ecOpen){e.innerHTML=`<div class="ch"><h2>Employee calendar and attendance</h2><button type="button" class="sm" data-ecopen aria-expanded="false">Open ▾</button></div>`;return}
+ const {days,away,aw,mk,sum}=empDays(ecN,ecM),t=today(),[y,m]=ecM.split('-').map(Number),first=new Date(y,m-1,1),start=new Date(first);start.setDate(1-((first.getDay()+6)%7));
  const rows=Math.ceil(((first.getDay()+6)%7+new Date(y,m,0).getDate())/7);let cells='';
  for(let i=0;i<rows*7;i++){const d=new Date(start);d.setDate(start.getDate()+i);const k=iso(d),inM=d.getMonth()===m-1,ev=inM?days[k]||[]:[],ay=inM&&away[k]!==undefined&&!ev.some(x=>x.c==='ecs');
-  cells+=`<div class="dc${inM?'':' out'}${k===t?' td':''}${ay?' away':''}"><span class="dn">${d.getDate()}</span>${ay?`<span class="awl">Away${away[k]&&away[k]!=='Away'?' · '+esc(away[k]):''}</span>`:''}${ev.map(x=>`<button type="button" class="ev ${x.c}" data-dj="${esc(x.id)}" title="${esc(x.t+(x.l?' · '+x.l:''))}">${esc(x.t)}</button>`).join('')}</div>`}
+  const c=inM?mk[k]||'':'';cells+=`<div class="dc${inM?'':' out'}${k===t?' td':''}${ay?' away':''}${c?' m'+c:''}"><span class="dn">${d.getDate()}</span>${inM?`<button type="button" class="atm${c?' on '+c:''}" data-at="${k}" title="Click to mark: present, leave, half day, week off">${c?ATL[c]:'Mark'}</button>`:''}${ay?`<span class="awl">Away${away[k]&&away[k]!=='Away'?' · '+esc(away[k]):''}</span>`:''}${ev.map(x=>`<button type="button" class="ev ${x.c}" data-dj="${esc(x.id)}" title="${esc(x.t+(x.l?' · '+x.l:''))}">${esc(x.t)}</button>`).join('')}</div>`}
  const list=Object.keys(days).sort().map(d=>`<li><b>${esc(fmt(d))}</b><span>${days[d].map(x=>esc(x.w+' · '+x.nm+(x.l?' · '+x.l:''))).join('; ')}</span></li>`).join('');
- e.innerHTML=`<div class="ch"><h2>Employee calendar</h2></div><div class="ecbar"><select id="ecn" aria-label="Employee">${ns.map(n=>`<option${n===ecN?' selected':''}>${esc(n)}</option>`).join('')}</select><div class="mnav"><button type="button" data-ecm="-1" aria-label="Previous month">‹</button><b>${esc(mLabel(ecM))}</b><button type="button" data-ecm="1" aria-label="Next month">›</button></div></div>
- <div class="paysum">${[['Shoot days',sum.shoot],['Days away (no shoot)',sum.away],['Days with editing',sum.edit],['Items delivered',sum.items],['Jobs',sum.jobs]].map(([l,v])=>`<div><span>${esc(l)}</span><b>${v}</b></div>`).join('')}</div>
- <p class="hint">Filled in from the job cards: ● shoot days, ✂ editing, ✔ deliveries. Days between shoots in the same place, and days with a stay expense, show as away. Click an entry to open the job.</p>
+ e.innerHTML=`<div class="ch"><h2>Employee calendar and attendance</h2><button type="button" class="sm" data-ecopen aria-expanded="true">Close ▴</button></div><div class="ecbar"><select id="ecn" aria-label="Employee">${ns.map(n=>`<option${n===ecN?' selected':''}>${esc(n)}</option>`).join('')}</select><div class="mnav"><button type="button" data-ecm="-1" aria-label="Previous month">‹</button><b>${esc(mLabel(ecM))}</b><button type="button" data-ecm="1" aria-label="Next month">›</button></div></div>
+ <div class="paysum">${[['Present',sum.present],['On leave',sum.leave],['Half days',sum.half],['Week off',sum.off],['Shoot days',sum.shoot],['Days away (no shoot)',sum.away],['Days with editing',sum.edit],['Items delivered',sum.items],['Jobs',sum.jobs]].map(([l,v])=>`<div><span>${esc(l)}</span><b>${v}</b></div>`).join('')}</div>
+ <div class="ecbar"><button type="button" class="sm" id="atfill">Mark unmarked days up to today as present (not Sundays)</button><button type="button" class="sm ghost" id="atclr">Clear this month’s marks</button></div>
+ <p class="hint">Attendance register: click Mark on a day to cycle Present, Leave, Half day, Week off. Shoot days count as present by themselves. Filled in from the job cards: ● shoot days, ✂ editing, ✔ deliveries. Days between shoots in the same place, and days with a stay expense, show as away. Click an entry to open the job.</p>
  <div class="cal">${['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(d=>`<div class="dh">${d}</div>`).join('')}${cells}</div>
  ${list?`<ul class="ecl">${list}</ul>`:`<p class="hint">No work for ${esc(ecN)} in ${esc(mLabel(ecM))}.</p>`}`}
 $('#ecal').addEventListener('change',e=>{if(e.target.id==='ecn'){ecN=e.target.value;drawEcal()}});
-$('#ecal').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.ecm){let[y,m]=ecM.split('-').map(Number);m+=+b.dataset.ecm;if(m<1){m=12;y--}if(m>12){m=1;y++}ecM=y+'-'+pad(m);drawEcal();return}if(b.dataset.dj)openJob(b.dataset.dj)});
+$('#ecal').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.hasAttribute('data-ecopen')){ecOpen=!ecOpen;drawEcal();return}
+ if(b.dataset.at){const mk={...attOf(ecN)},c=ATT[(ATT.indexOf(mk[b.dataset.at]||'')+1)%ATT.length];if(c)mk[b.dataset.at]=c;else delete mk[b.dataset.at];await setAtt(ecN,mk);return}
+ if(b.id==='atfill'||b.id==='atclr'){const mk={...attOf(ecN)},t=today();
+  if(b.id==='atclr'){for(const d of Object.keys(mk))if(d.startsWith(ecM))delete mk[d]}
+  else{const[y,m]=ecM.split('-').map(Number);for(let i=1;i<=new Date(y,m,0).getDate();i++){const d=ecM+'-'+pad(i);if(d<=t&&!mk[d]&&new Date(y,m-1,i).getDay()!==0)mk[d]='P'}}
+  await setAtt(ecN,mk);return}if(b.dataset.ecm){let[y,m]=ecM.split('-').map(Number);m+=+b.dataset.ecm;if(m<1){m=12;y--}if(m>12){m=1;y++}ecM=y+'-'+pad(m);drawEcal();return}if(b.dataset.dj)openJob(b.dataset.dj)});
 let spEdit=null;
 /* work out what is owed as if a payment had not been made, without saving anything */
 function withUndone(v,fn){if(!v)return fn(null,shoots,months);const s0=shoots,m0=months,ap=staffApply(v,-1);
