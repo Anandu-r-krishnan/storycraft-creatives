@@ -1833,6 +1833,26 @@ $('#fn').addEventListener('change',()=>{
 });
 $('#rows').addEventListener('click',e=>{if(e.target.closest('.rdel')){const keep=new Set(selRows().map(x=>x.dataset.id));e.target.closest('.rr').remove();rowsAuto=false;rowsChanged();rowEls().forEach(x=>x.querySelector('.rsel').checked=keep.has(x.dataset.id));selChanged();calc();sync()}});
 document.querySelectorAll('dialog .close').forEach(b=>b.addEventListener('click',()=>b.closest('dialog').close()));
+/* ask before a form with unsaved changes is closed: Cancel, Close, Esc, or leaving Settings */
+const ASK='You have unsaved changes. Close without saving?',formState=new Map();
+/* helper controls (row tick boxes, the bulk tools) are not part of what gets saved */
+const snap=d=>JSON.stringify([...d.querySelectorAll('input,select,textarea,[data-docs]')].filter(e=>!e.matches('.rsel,#gn,#gl,[type=search],[type=file]')&&!e.closest('.bulk'))
+ .map(e=>e.matches('[data-docs]')?e.dataset.docs:e.type==='checkbox'||e.type==='radio'?e.checked:e.value));
+const rebase=d=>{const s=formState.get(d);if(s){s.base=snap(d);s.touched=false}};
+const dirty=d=>{const s=formState.get(d);return !!(s&&s.touched&&s.base!=null&&snap(d)!==s.base&&!(d.id==='edlg'&&$('#efrm').classList.contains('hide')))};
+for(const id of ['dlg','sdlg','leaddlg','kdlg','tdlg','pdlg','bdlg','rcdlg','spdlg','xdlg','pbfdlg','qfdlg','edlg','rvdlg']){
+ const d=$('#'+id),s={base:null,touched:false};formState.set(d,s);
+ new MutationObserver(()=>{if(d.open)rebase(d);else{s.base=null;s.touched=false}}).observe(d,{attributes:true,attributeFilter:['open']});
+ for(const ev of ['input','change'])d.addEventListener(ev,()=>{s.touched=true},true);
+ d.addEventListener('click',e=>{if(e.target.closest('button:not(.close),.attach'))s.touched=true},true);
+ d.addEventListener('cancel',e=>{if(e.target===d&&dirty(d)&&!confirm(ASK))e.preventDefault()});
+}
+document.addEventListener('click',e=>{
+ const b=e.target.closest?.('dialog .close, #ecan, .nav button');if(!b)return;
+ const d=b.matches('.nav button')?($('#sdlg').open?$('#sdlg'):null):b.closest('dialog');
+ if(!d||!dirty(d))return;
+ if(!confirm(ASK)){e.preventDefault();e.stopImmediatePropagation()}else rebase(d);
+},true);
 function payFields(k,who,b,r,r2e,d,f,pd2){const on=who!=='Me',v=on?$(b).value:'fixed',sal=v==='salary';return {[k+'Basis']:v,[k+'Rate']:on&&['reel','day','dayreel'].includes(v)?$(r).value.trim():'',[k+'ReelRate']:on&&v==='dayreel'?$(r2e).value.trim():'',[k+'Days']:on&&(v==='day'||v==='dayreel')?$(d).value:'',[k+'Fee']:on&&!sal?$(f).value.trim():'',[k+'Paid']:on&&!sal&&$(pd2).value==='Yes'}}
 $('#frm').addEventListener('submit',async e=>{
  e.preventDefault();
@@ -1875,7 +1895,7 @@ $('#sfrm').addEventListener('submit',async e=>{
  const nb={...business};
  for(const k of BF){const el=$('#s_'+k);if(!el)continue;nb[k]=el.type==='checkbox'?(el.checked?'1':''):el.value.trim()}
  const ok=await commit({meta:{base:{business:{...business},staff:[...staff],biz,plans:plans.map(p=>({...p})),salaries:salaries.map(x=>({...x}))},mine:{business:nb,staff:[...staff],biz:$('#sbiz').value.trim()||BIZ,plans:plans.map(p=>({...p})),salaries:salaries.map(x=>({...x}))}}});
- if(ok){$('#sdlg').close();setTimeout(saveSettingsBackup,500);toast('Settings saved')}
+ if(ok){rebase($('#sdlg'));$('#sdlg').close();setTimeout(saveSettingsBackup,500);toast('Settings saved')}
 });
 $('#sopen').addEventListener('click',()=>desk?.shell?.showItemInFolder(file()).catch(e=>toast(e.message)));
 $('#simp').addEventListener('click',()=>$('#file').click());
@@ -2485,6 +2505,9 @@ function drawEmps(){const ns=staff.slice().sort((a,b)=>a.localeCompare(b));
  $('#emps').innerHTML=ns.length?ns.map(n=>{const r=ratesText(empRates(n)),sl=salOf(n),h=empHist(n).length+Math.max(0,parseFees(sl?.fees).length-1);
   return `<li><span><b>${esc(n)}</b> <span class="hint">${esc([r,sl&&`salary ${inr(salAt(n))} a month`].filter(Boolean).join(' · ')||'No rates yet')}${h>1?` · ${h} rate changes kept`:''}</span></span><span class="acts"><button type="button" data-ee="${esc(n)}">Edit</button></span></li>`}).join(''):'<li><span class="hint">No employees yet. Add the people who shoot or edit for you, with their rates.</span></li>'}
 function editEmp(n){eCur=n||'';eArm=null;const r=n?empRates(n):{},sl=n?salOf(n):null;
+ /* switching to another employee with unsaved changes asks first */
+ if(dirty($('#edlg'))&&!confirm(ASK))return;
+ queueMicrotask(()=>rebase($('#edlg')));
  $('#efrm').classList.remove('hide');$('#eleg').textContent=n?'Edit '+n:'New employee';
  $('#enew').value=n||'';$('#eday').value=r.day||'';$('#ereel').value=r.reel||'';$('#efix').value=r.fixed||'';
  $('#esal').value=sl?String(salAt(n)):'';$('#efrom').value=sl?.from||today().slice(0,7);$('#efroml').classList.toggle('hide',!!sl);
