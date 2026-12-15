@@ -3075,32 +3075,34 @@ function bbuild(){
  const monthReels=m=>shoots.filter(s=>(s.client||'').trim().toLowerCase()===c.toLowerCase()).flatMap(s=>s.reels||[]).filter(r=>(r.delivered||'').startsWith(m));
  let lines=[];
  if(kind==='reimb'){}
- else if(mode==='detail'){
-  for(const m of ms){const rs=monthReels(m);lines.push({desc:'Monthly plan – '+mLabel(m),detail:showR&&rs.length?`${rs.length} ${itemWord(rs)} delivered: `+delTxt(rs):m>today().slice(0,7)||(m===today().slice(0,7)&&isAdv(prof))?'Billed in advance':'',qty:1,unit:'month',rate:feeAt(pl,m),amount:feeAt(pl,m)})}
-  for(const s of jobs){
-   if(isMonthly(s))continue;
-   const bl=bill(s),q=bl==='reel'?(s.reels||[]).length:bl==='day'?(num(s.days)||1):1,amt=num(s.amount);
-   lines.push({desc:(s.project?s.project+' – ':'')+(isShootOnly(s)?(noVideo(s.reels||[])?'Shoot':'Videography – shoot'):noVideo(s.reels||[])?(isEdit(s)?'Editing (client material)':'Shoot and edit'):isEdit(s)?'Video editing (client footage)':'Videography – shoot and edit'),
-    detail:[fmt(s.date)+(s.location?', '+s.location:''),showR&&reelTxt(s)].filter(Boolean).join(' · '),
-    qty:q,unit:bl==='reel'?itemWord(s.reels,1):bl==='day'?'day':'job',rate:bl==='reel'||bl==='day'?num(s.rate):amt,amount:amt});
-   const xr=bl==='day'||bl==='fixed'?tierExtra(s.incl,s.extra,(s.reels||[]).length):0;
-   if(xr>0.009){const L=lines[lines.length-1],nx=(s.reels||[]).length-num(s.incl);L.amount=r2(amt-xr);if(bl==='fixed')L.rate=L.amount;L.detail+=` · package covers ${num(s.incl)} ${itemWord(s.reels,num(s.incl))}`;lines.push({desc:'Additional '+itemWord(s.reels,2),detail:`${nx} ${itemWord(s.reels,nx)} beyond the ${num(s.incl)} included`,qty:nx,unit:itemWord(s.reels,1),rate:num(s.extra),amount:xr})}
+ else{
+  /* months run in order. A month with a plan and per-reel work shows the plan line, then that month's work */
+  const sj=jobs.filter(s=>!isMonthly(s)),jm=s=>mOf(s.date),allM=[...new Set([...ms,...sj.map(jm)])].sort(),multi=allM.length>1;
+  const jobDesc=s=>(s.project?s.project+' – ':'')+(isShootOnly(s)?(noVideo(s.reels||[])?'Shoot':'Videography – shoot'):noVideo(s.reels||[])?(isEdit(s)?'Editing (client material)':'Shoot and edit'):isEdit(s)?'Video editing (client footage)':'Videography – shoot and edit');
+  const xrOf=s=>{const bl=bill(s);return bl==='day'||bl==='fixed'?tierExtra(s.incl,s.extra,(s.reels||[]).length):0};
+  const planLine=m=>{const rs=monthReels(m);lines.push({desc:'Monthly plan – '+mLabel(m),detail:mode==='detail'?(showR&&rs.length?`${rs.length} ${itemWord(rs)} delivered: `+delTxt(rs):m>today().slice(0,7)||(m===today().slice(0,7)&&isAdv(prof))?'Billed in advance':''):mode==='summary'&&showR&&rs.length?`${rs.length} ${itemWord(rs)} delivered`:'',qty:1,unit:'month',rate:feeAt(pl,m),amount:feeAt(pl,m)})};
+  const lump=(mj,tail)=>{ /* one line for the month's per-reel work, plus one amount-only line for items beyond a package */
+   const ar=mj.flatMap(s=>s.reels||[]),xs=r2(mj.reduce((a,s)=>a+xrOf(s),0)),amt=r2(mj.reduce((a,s)=>a+num(s.amount),0)-xs),nm=noVideo(ar)?'Shoot and editing':'Videography and editing';
+   lines.push({desc:nm+tail,detail:mode==='summary'?`${mj.length} job${mj.length===1?'':'s'}${showR?` · ${ar.length} ${itemWord(ar)}`:''}`:'',qty:1,unit:'lot',rate:amt,amount:amt});
+   if(xs>0.009)lines.push({desc:'Additional '+itemWord(ar,2)+tail,detail:'',qty:1,unit:'lot',rate:xs,amount:xs})};
+  for(const m of allM){
+   if(ms.includes(m))planLine(m);
+   const mj=sj.filter(s=>jm(s)===m);if(!mj.length)continue;
+   if(mode==='detail')for(const s of mj){
+    const bl=bill(s),q=bl==='reel'?(s.reels||[]).length:bl==='day'?(num(s.days)||1):1,amt=num(s.amount);
+    lines.push({desc:jobDesc(s),detail:[fmt(s.date)+(s.location?', '+s.location:''),showR&&reelTxt(s)].filter(Boolean).join(' · '),
+     qty:q,unit:bl==='reel'?itemWord(s.reels,1):bl==='day'?'day':'job',rate:bl==='reel'||bl==='day'?num(s.rate):amt,amount:amt});
+    const xr=xrOf(s);
+    if(xr>0.009){const L=lines[lines.length-1],nx=(s.reels||[]).length-num(s.incl);L.amount=r2(amt-xr);if(bl==='fixed')L.rate=L.amount;L.detail+=` · package covers ${num(s.incl)} ${itemWord(s.reels,num(s.incl))}`;lines.push({desc:'Additional '+itemWord(s.reels,2),detail:`${nx} ${itemWord(s.reels,nx)} beyond the ${num(s.incl)} included`,qty:nx,unit:itemWord(s.reels,1),rate:num(s.extra),amount:xr})}
+   }
+   else if(multi)lump(mj,' – '+mLabel(m));
+   else if(mode==='amount')for(const s of mj){
+    const amt=num(s.amount),xr=xrOf(s);
+    lines.push({desc:jobDesc(s),detail:fmt(s.date)+(s.location?', '+s.location:''),qty:1,unit:'job',rate:amt,amount:r2(amt-xr)});
+    if(xr>0.009)lines.push({desc:'Additional '+itemWord(s.reels,2),detail:'',qty:1,unit:'lot',rate:xr,amount:xr})}
+   else{const ar=mj.flatMap(s=>s.reels||[]),amt=mj.reduce((a,s)=>a+num(s.amount),0);
+    lines.push({desc:noVideo(ar)?'Shoot and editing services':'Videography and editing services',detail:`${fmt($('#bfrom').value)} to ${fmt($('#bto').value)} · ${mj.length} job${mj.length===1?'':'s'}${showR?` · ${ar.length} ${itemWord(ar)}`:''}`,qty:1,unit:'lot',rate:amt,amount:amt})}
   }
- }else if(mode==='amount'){
-  /* amounts only: no counts of reels or items anywhere. Extra items beyond a package show as one "Additional" line with its amount */
-  for(const m of ms)lines.push({desc:'Monthly plan – '+mLabel(m),detail:'',qty:1,unit:'month',rate:feeAt(pl,m),amount:feeAt(pl,m)});
-  for(const s of jobs){
-   if(isMonthly(s))continue;
-   const amt=num(s.amount),bl=bill(s);
-   lines.push({desc:(s.project?s.project+' – ':'')+(isShootOnly(s)?(noVideo(s.reels||[])?'Shoot':'Videography – shoot'):noVideo(s.reels||[])?(isEdit(s)?'Editing (client material)':'Shoot and edit'):isEdit(s)?'Video editing (client footage)':'Videography – shoot and edit'),detail:fmt(s.date)+(s.location?', '+s.location:''),qty:1,unit:'job',rate:amt,amount:amt});
-   const xr=bl==='day'||bl==='fixed'?tierExtra(s.incl,s.extra,(s.reels||[]).length):0;
-   if(xr>0.009){const L=lines[lines.length-1];L.amount=r2(amt-xr);L.rate=L.amount;lines.push({desc:'Additional '+itemWord(s.reels,2),detail:'',qty:1,unit:'lot',rate:xr,amount:xr})}
-  }
- }else{
-  for(const m of ms){const rs=monthReels(m);lines.push({desc:'Monthly plan – '+mLabel(m),detail:showR&&rs.length?`${rs.length} ${itemWord(rs)} delivered`:'',qty:1,unit:'month',rate:feeAt(pl,m),amount:feeAt(pl,m)})}
-  const sj=jobs.filter(s=>!isMonthly(s));
-  if(sj.length){const ar=sj.flatMap(s=>s.reels||[]),amt=sj.reduce((a,s)=>a+num(s.amount),0);
-   lines.push({desc:noVideo(ar)?'Shoot and editing services':'Videography and editing services',detail:`${fmt($('#bfrom').value)} to ${fmt($('#bto').value)} · ${jobs.length} job${jobs.length===1?'':'s'}${showR?` · ${ar.length} ${itemWord(ar)}`:''}`,qty:1,unit:'lot',rate:amt,amount:amt})}
  }
  const ex=kind==='services'?[]:jobs.flatMap(s=>(s.expenses||[]).filter(e=>num(e.amount)).map(e=>({s,e})));
  if(mode==='detail')ex.forEach(({s,e})=>lines.push({desc:'Reimbursement – '+e.type,detail:[e.desc,fmt(e.date||s.date),s.project].filter(Boolean).join(' · '),qty:1,unit:'item',rate:num(e.amount),amount:num(e.amount),reimb:true}));

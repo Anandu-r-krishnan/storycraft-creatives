@@ -1,0 +1,5 @@
+Bills for clients with a monthly plan and per-reel jobs now read month by month.
+Each month shows its plan line, then that month's per-reel work.
+In Summary and Amount only layouts, per-reel jobs are combined into one line per month (for example "Videography and editing – November 2026"). Items beyond a package still get their own amount-only line.
+Detailed bills still show one line per job, now in month order.
+A bill covering only one month looks the same as before.
