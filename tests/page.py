@@ -1,0 +1,14 @@
+"""Writes the app page for tests: the pretend desktop first, and window.__t to reach the app's own functions."""
+import os, re, shutil, sys
+out = sys.argv[1]; here = os.path.dirname(os.path.abspath(__file__))
+s = open(os.path.join(here, '..', 'src', 'index.html'), encoding='utf-8').read()
+ids = re.findall(r' id="([^"$]+)"', s[:s.index('<script>\n{')]); dup = sorted({i for i in ids if ids.count(i) > 1})
+if dup: sys.exit('The same id is used twice: ' + ', '.join(dup))
+i = s.index('<script>\n{'); j = s.index('</script>', i); k = s.rindex('}', i, j)
+live = 'ready mode shoots months invoices receipts staffPays quotes costs profiles business pending bState fs'.split()
+fn = 'commit apply load syncNow trySync render uid today stCode isIntra posOf clients clientBalance owedItems overdueOf reminderText raiseBy raiseLim raiseItems dueItems openBill openRaise bpicks btick bbuild showView planOf planOwed monthsOf gstr1 ledger nextNo addDays goOffline lp'.split() + (os.environ.get('EXTRA', '').split())
+hook = 'window.__t={' + ','.join('get %s(){return %s}' % (n, n) for n in live) + ',get B(){return B()},files:window.__files,' + ','.join(fn) + '};\n'
+s = s[:k] + hook + s[k:]
+s = s.replace('<head>', '<head><script src="mock.js"></script>', 1)
+open(os.path.join(out, 'index.html'), 'w', encoding='utf-8').write(s)
+for f in ('mock.js', 'seed.json'): shutil.copy(os.path.join(here, f), out)

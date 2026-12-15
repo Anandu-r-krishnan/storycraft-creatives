@@ -1,0 +1,4 @@
+{"version":3,"updated":"2026-01-01T00:00:00.000Z","biz":"Test Studio","staff":["Sam"],"plans":[],"salaries":[],"months":{},"shoots":[],
+"business":{"legal":"Test Studio","gstReg":"1","gstRate":"18","gstin":"32AAAAA0000A1Z5","state":"Kerala","fyNum":"1","prefix":"SC-","dueDays":"7","soonDays":"7","planBill":"end","jobBill":"end","upi":"test@example","sac":"998383"},
+"clients":[{"id":"c1","name":"Local Client","bill":"reel","rate":"1000","state":"Kerala"},{"id":"c2","name":"Far Client","bill":"monthly","fee":"100000","from":"2026-01","state":"Karnataka"},{"id":"c3","name":"No State","bill":"reel","rate":"1000"},{"id":"c4","name":"Registered","bill":"reel","rate":"1000","gstin":"29BBBBB0000B1Z5"}],
+"invoices":[],"receipts":[],"staffPays":[],"costs":[],"quotes":[],"payables":[],"leads":[],"touches":[]}
