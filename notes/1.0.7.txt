@@ -1,0 +1,1 @@
+Staff payment slips can now be signed: when you save a staff payment with a PDF, it asks for your signature password and puts the signature at Authorised signatory.
