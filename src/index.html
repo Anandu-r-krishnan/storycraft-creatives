@@ -895,6 +895,7 @@ body:has(#vteam[data-t=pay]:not([hidden])) #tpay{display:none}
    <label>Client<select id="bclient"></select></label>
    <label>Layout<select id="bmode"><option value="detail">Detailed (each job and its reels)</option><option value="summary">Summary (totals only)</option></select></label>
   </div>
+  <label class="chk"><input type="checkbox" id="bshow" checked> Show the reels delivered on the bill</label>
   <label>Bill for<select id="bkind"><option value="all">Services and reimbursable expenses</option><option value="services">Services only</option><option value="reimb">Reimbursement only (separate expense bill)</option></select></label>
   <div class="chips" id="bpre"><button type="button" data-p="this">This month</button><button type="button" data-p="last">Last month</button><button type="button" data-p="next" title="Bill a monthly plan in advance">Next month</button><button type="button" data-p="year">This year</button><button type="button" data-p="all">All time</button></div>
   <div class="row"><label>From<input id="bfrom" type="date"></label><label>To<input id="bto" type="date"></label></div>
@@ -1862,9 +1863,9 @@ const itemWord=(rs,n=(rs||[]).length)=>{const k=oneKind(rs);return k?(n===1?kOne
 const itemSum=rs=>[...new Set((rs||[]).map(kindOf))].map(k=>{const l=(rs||[]).filter(r=>kindOf(r)===k);return l.length?l.length+' '+itemWord(l)+langSum(l):''}).filter(Boolean).join(', ');
 const langSum=rs=>{const l=[...new Set((rs||[]).map(r=>r.lang).filter(Boolean))];return l.length>1?` in ${l.length} languages`:''};
 /* joins numbered items that are alike for PDFs: Slide 1 to Slide 5 become "Slides 1–5". Reels stay one by one */
-function itemRuns(list,name,same){const out=[];
+function itemRuns(list,name,same,joinReels){const out=[];
  for(const x of list){const n=name(x)||'',m=/^(.+?) (\d+)( · .*)?$/.exec(n),p=out[out.length-1],k=same(x);
-  if(m&&m[1]!=='Reel'&&p?.m&&p.m[1]===m[1]&&p.m[3]===m[3]&&p.k===k&&+m[2]===p.to+1){p.to++;p.items.push(x)}else out.push({m,k,n,to:m?+m[2]:0,items:[x]})}
+  if(m&&(m[1]!=='Reel'||joinReels)&&p?.m&&p.m[1]===m[1]&&p.m[3]===m[3]&&p.k===k&&+m[2]===p.to+1){p.to++;p.items.push(x)}else out.push({m,k,n,to:m?+m[2]:0,items:[x]})}
  return out.map(g=>({items:g.items,x:g.items[0],label:g.items.length>1?`${g.m[1]==='Other'?'Other':plur(g.m[1])} ${g.m[2]}–${g.to}${g.m[3]||''}`:g.n}))}
 function rowHtml(r){return `<div class="rr" data-id="${esc(r.id)}" data-lang="${esc(r.lang||'')}" data-kind="${esc(kindOf(r))}"><input type="checkbox" class="rsel" aria-label="Select ${esc(r.name)}"><select class="rkind" aria-label="Type">${kindOpts(kindOf(r))}</select><input class="rname" aria-label="Item name" value="${esc(r.name)}"><select class="rstage" aria-label="Stage">${ISTAGES.map(([k,n])=>`<option value="${k}"${k===iStage(r)?' selected':''}>${n}</option>`).join('')}</select><input class="rdue" type="date" aria-label="Due on" title="Leave empty to use the job’s delivery due date" value="${esc(r.due||'')}"><input class="rdate" type="date" aria-label="Delivered on" value="${esc(r.delivered||'')}"><button type="button" class="rdel" aria-label="Remove item">×</button></div>`}
 function expRow(x){return `<div class="er" data-id="${esc(x.id)}" data-docs="${esc(JSON.stringify(x.docs||[]))}"><select class="etype" aria-label="Expense type">${optList('expTypes',x.type)}</select><input class="edesc" aria-label="Details" placeholder="Details, e.g. Kochi to Munnar" value="${esc(x.desc||'')}"><input class="edate" type="date" aria-label="Date" value="${esc(x.date||'')}"><input class="eamt" inputmode="decimal" aria-label="Amount" placeholder="Amount" value="${esc(x.amount||'')}"><button type="button" class="edel" aria-label="Remove expense">×</button><div class="edocs"><span class="dl"></span><label class="attach">+ Attach bill / receipt<input type="file" class="efile" multiple accept="image/*,application/pdf" hidden></label></div></div>`}
@@ -3058,16 +3059,14 @@ function bpicks(){
  bcalc();
 }
 function bbuild(){
- const c=$('#bclient').value,prof=profOf(c),pl=planOf(c),mode=$('#bmode').value,kind=$('#bkind').value,cur=curOf(c),exp=cur!=='INR',tax=kind!=='reimb'&&!exp&&$('#btype').value==='tax',b=B();
+ const c=$('#bclient').value,prof=profOf(c),pl=planOf(c),mode=$('#bmode').value,showR=$('#bshow').checked,kind=$('#bkind').value,cur=curOf(c),exp=cur!=='INR',tax=kind!=='reimb'&&!exp&&$('#btype').value==='tax',b=B();
  const jobs=[...document.querySelectorAll('#bjobs [data-j]:checked')].map(e=>shoots.find(s=>s.id===e.dataset.j)).filter(Boolean);
  const ms=[...document.querySelectorAll('#bjobs [data-m]:checked')].map(e=>e.dataset.m);
- /* items delivered on the same date are one line, like the customer report: 3 reels × 3 languages. Only a different date (or revision) gives a separate line */
- const grpTxt=g=>{if(g.length===1)return g[0].name;const out=[];
-  for(const k of [...new Set(g.map(kindOf))]){const l=g.filter(r=>kindOf(r)===k),w=n=>n===1?kOne(k):kMany(k),lg=[...new Set(l.map(r=>r.lang).filter(Boolean))];
-   if(lg.length>1&&l.length%lg.length===0&&lg.every(x=>l.filter(r=>r.lang===x).length===l.length/lg.length)){const n=l.length/lg.length;out.push(`${n} ${w(n)} × ${lg.length} languages = ${l.length} ${w(l.length)} (${lg.join(', ')})`)}
-   else if(lg.length>1)out.push(`${l.length} ${w(l.length)} in ${lg.length} languages (${lg.join(', ')})`);
-   else out.push(l.length>1?`${l.length} ${w(l.length)}`:l[0].name)}
-  return out.join(', ')};
+ /* items delivered on the same date are one line, worded like the customer report: Reels 1–3 · English, Reels 1–3 · Hindi. Only a different date (or revision) gives a separate line */
+ const grpTxt=g=>{if(g.length===1)return g[0].name;
+  const ks=[...new Set(g.map(kindOf))],ls=[...new Set(g.map(r=>r.lang||''))];
+  const ord=g.map((r,i)=>[r,i]).sort((a,b)=>ks.indexOf(kindOf(a[0]))-ks.indexOf(kindOf(b[0]))||ls.indexOf(a[0].lang||'')-ls.indexOf(b[0].lang||'')||a[1]-b[1]).map(x=>x[0]);
+  return itemRuns(ord,r=>r.name,r=>kindOf(r),true).map(x=>x.label).join(', ')};
  const reelTxt=s=>{const rv=B().revInBills&&revOnFor(s.client),grp=new Map();
   for(const x of s.reels||[]){const k=(x.delivered||'')+(rv&&(x.revs||[]).length?'|'+x.id:'');if(!grp.has(k))grp.set(k,[]);grp.get(k).push(x)}
   return [...grp.values()].map(g=>grpTxt(g)+(g[0].delivered?' (delivered '+fmt(g[0].delivered)+')':'')+(rv&&g.length===1&&(g[0].revs||[]).length?revWords(g[0]):'')).join(', ')};
@@ -3076,21 +3075,21 @@ function bbuild(){
  let lines=[];
  if(kind==='reimb'){}
  else if(mode==='detail'){
-  for(const m of ms){const rs=monthReels(m);lines.push({desc:'Monthly plan – '+mLabel(m),detail:rs.length?`${rs.length} ${itemWord(rs)} delivered: `+rs.map(r=>r.name+' ('+fmt(r.delivered)+')').join(', '):m>today().slice(0,7)||(m===today().slice(0,7)&&isAdv(prof))?'Billed in advance':'',qty:1,unit:'month',rate:feeAt(pl,m),amount:feeAt(pl,m)})}
+  for(const m of ms){const rs=monthReels(m);lines.push({desc:'Monthly plan – '+mLabel(m),detail:showR&&rs.length?`${rs.length} ${itemWord(rs)} delivered: `+rs.map(r=>r.name+' ('+fmt(r.delivered)+')').join(', '):m>today().slice(0,7)||(m===today().slice(0,7)&&isAdv(prof))?'Billed in advance':'',qty:1,unit:'month',rate:feeAt(pl,m),amount:feeAt(pl,m)})}
   for(const s of jobs){
    if(isMonthly(s))continue;
    const bl=bill(s),q=bl==='reel'?(s.reels||[]).length:bl==='day'?(num(s.days)||1):1,amt=num(s.amount);
    lines.push({desc:(s.project?s.project+' – ':'')+(isShootOnly(s)?(noVideo(s.reels||[])?'Shoot':'Videography – shoot'):noVideo(s.reels||[])?(isEdit(s)?'Editing (client material)':'Shoot and edit'):isEdit(s)?'Video editing (client footage)':'Videography – shoot and edit'),
-    detail:[fmt(s.date)+(s.location?', '+s.location:''),reelTxt(s)].filter(Boolean).join(' · '),
+    detail:[fmt(s.date)+(s.location?', '+s.location:''),showR&&reelTxt(s)].filter(Boolean).join(' · '),
     qty:q,unit:bl==='reel'?itemWord(s.reels,1):bl==='day'?'day':'job',rate:bl==='reel'||bl==='day'?num(s.rate):amt,amount:amt});
    const xr=bl==='day'||bl==='fixed'?tierExtra(s.incl,s.extra,(s.reels||[]).length):0;
    if(xr>0.009){const L=lines[lines.length-1],nx=(s.reels||[]).length-num(s.incl);L.amount=r2(amt-xr);if(bl==='fixed')L.rate=L.amount;L.detail+=` · package covers ${num(s.incl)} ${itemWord(s.reels,num(s.incl))}`;lines.push({desc:'Additional '+itemWord(s.reels,2),detail:`${nx} ${itemWord(s.reels,nx)} beyond the ${num(s.incl)} included`,qty:nx,unit:itemWord(s.reels,1),rate:num(s.extra),amount:xr})}
   }
  }else{
-  if(ms.length)lines.push({desc:'Monthly plan',detail:ms.map(mLabel).join(', ')+(rs=>` · ${rs.length} ${itemWord(rs)} delivered`)(ms.flatMap(monthReels)),qty:ms.length,unit:'month',rate:feeAt(pl,ms[ms.length-1]),amount:r2(ms.reduce((a,m)=>a+feeAt(pl,m),0))});
+  if(ms.length)lines.push({desc:'Monthly plan',detail:ms.map(mLabel).join(', ')+(showR?(rs=>` · ${rs.length} ${itemWord(rs)} delivered`)(ms.flatMap(monthReels)):''),qty:ms.length,unit:'month',rate:feeAt(pl,ms[ms.length-1]),amount:r2(ms.reduce((a,m)=>a+feeAt(pl,m),0))});
   const sj=jobs.filter(s=>!isMonthly(s));
   if(sj.length){const ar=sj.flatMap(s=>s.reels||[]),amt=sj.reduce((a,s)=>a+num(s.amount),0);
-   lines.push({desc:noVideo(ar)?'Shoot and editing services':'Videography and editing services',detail:`${fmt($('#bfrom').value)} to ${fmt($('#bto').value)} · ${jobs.length} job${jobs.length===1?'':'s'} · ${ar.length} ${itemWord(ar)}`,qty:1,unit:'lot',rate:amt,amount:amt})}
+   lines.push({desc:noVideo(ar)?'Shoot and editing services':'Videography and editing services',detail:`${fmt($('#bfrom').value)} to ${fmt($('#bto').value)} · ${jobs.length} job${jobs.length===1?'':'s'}${showR?` · ${ar.length} ${itemWord(ar)}`:''}`,qty:1,unit:'lot',rate:amt,amount:amt})}
  }
  const ex=kind==='services'?[]:jobs.flatMap(s=>(s.expenses||[]).filter(e=>num(e.amount)).map(e=>({s,e})));
  if(mode==='detail')ex.forEach(({s,e})=>lines.push({desc:'Reimbursement – '+e.type,detail:[e.desc,fmt(e.date||s.date),s.project].filter(Boolean).join(' · '),qty:1,unit:'item',rate:num(e.amount),amount:num(e.amount),reimb:true}));
@@ -3239,7 +3238,7 @@ $('#bfrm').addEventListener('submit',async e=>{
 });
 ['#bclient','#bfrom','#bto','#bdate'].forEach(id=>$(id).addEventListener('change',bpicks));
 $('#bdate').addEventListener('change',()=>{if(B().fyNum)$('#bno').value=nextNo()});
-['#bmode','#btype','#bgst'].forEach(id=>$(id).addEventListener('change',bcalc));
+['#bmode','#btype','#bgst','#bshow'].forEach(id=>$(id).addEventListener('change',bcalc));
 $('#bfx').addEventListener('input',()=>{$('#bfx').dataset.t=$('#bfx').value?'1':'';bfxShow(bbuild())});
 $('#bkind').addEventListener('change',()=>{$('#bno').value=nextNo();bpicks()});
 $('#bgst').addEventListener('input',bcalc);

@@ -1,0 +1,2 @@
+Bills now word delivered reels like the client report. Items delivered on the same date share one line, split by language, for example "Reels 1–3 · English, Reels 1–3 · Hindi (delivered Dec 10, 2026)". A different delivery date gives a separate line.
+New tick box on the bill form, "Show the reels delivered on the bill". Untick it to leave the reel list and counts off the bill.
