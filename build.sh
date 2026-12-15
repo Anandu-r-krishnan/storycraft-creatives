@@ -3,6 +3,7 @@
 #   ./build.sh            build everything for the version in VERSION (Mac app, DMG, web app, signed update)
 #   ./build.sh web        build only the web app into dist/web (used by GitHub Pages)
 #   ./build.sh mac        build only the Mac app into dist/mac (no DMG, no signing) for a quick try
+#   ./build.sh page       only join the page parts in src into dist/index.html
 #   ./build.sh test       run the automatic tests (also run before every full build)
 #   ./build.sh keygen     one time: make the update signing key (kept in this Mac's Keychain)
 #   ./build.sh backup-key   save a password-protected copy of the signing key (restore-key FILE puts it on a new Mac)
@@ -21,9 +22,13 @@ APP="StoryCraft Creatives"
 
 say() { printf '\033[1;36m==> %s\033[0m\n' "$*"; }
 
+# The app page is kept in parts (src/page.html is the outline). This puts them together in dist/index.html.
+join_page() { mkdir -p "$DIST"; /usr/bin/python3 tools/join.py "$DIST/index.html"; }
+
 # index.html for a platform: the app page with its platform layer loaded first.
 page() { # $1 = out file, $2 = extra head html
-  perl -0pe 's/<head>/<head>\n<meta name="storycraft-version" content="'"$VERSION"'">\n<script src="platform.js"><\/script>\n'"$(printf '%s' "$2" | sed 's/[\/&]/\\&/g')"'/' src/index.html > "$1"
+  join_page
+  perl -0pe 's/<head>/<head>\n<meta name="storycraft-version" content="'"$VERSION"'">\n<script src="platform.js"><\/script>\n'"$(printf '%s' "$2" | sed 's/[\/&]/\\&/g')"'/' "$DIST/index.html" > "$1"
   grep -q 'src="platform.js"' "$1" || { echo "could not add platform.js to the page"; exit 1; }
 }
 
@@ -82,6 +87,7 @@ case "${1:-all}" in
     ;;
   web) build_web ;;
   mac) build_mac ;;
+  page) join_page ;;
   test) ./tests/run.sh ;;
   all)
     [ -s keys/update-public-key.txt ] || { echo "No signing key yet: run ./build.sh keygen first"; exit 1; }
@@ -110,5 +116,5 @@ PY
     say "Done. Upload everything in $OUT to a GitHub release tagged v$VERSION:"
     ls -1 "$OUT"
     ;;
-  *) echo "usage: ./build.sh [all|web|mac|test|keygen|backup-key|restore-key|icons]"; exit 1 ;;
+  *) echo "usage: ./build.sh [all|web|mac|page|test|keygen|backup-key|restore-key|icons]"; exit 1 ;;
 esac

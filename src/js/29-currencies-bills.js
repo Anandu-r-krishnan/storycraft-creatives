@@ -1,0 +1,194 @@
+/* ---------- currencies: each client has one (INR unless set); that client's jobs, bills and receipts are in it; totals are in INR ---------- */
+const CURS={INR:['₹','Rupees','Paise','Indian Rupee'],USD:['$','US Dollars','Cents','US Dollar'],EUR:['€','Euros','Cents','Euro'],GBP:['£','British Pounds','Pence','British Pound'],AUD:['A$','Australian Dollars','Cents','Australian Dollar'],CAD:['C$','Canadian Dollars','Cents','Canadian Dollar'],NZD:['NZ$','New Zealand Dollars','Cents','New Zealand Dollar'],SGD:['S$','Singapore Dollars','Cents','Singapore Dollar'],AED:['AED ','UAE Dirhams','Fils','UAE Dirham'],SAR:['SAR ','Saudi Riyals','Halalas','Saudi Riyal'],QAR:['QAR ','Qatari Riyals','Dirhams','Qatari Riyal'],CHF:['CHF ','Swiss Francs','Centimes','Swiss Franc'],JPY:['¥','Japanese Yen','','Japanese Yen'],HKD:['HK$','Hong Kong Dollars','Cents','Hong Kong Dollar'],MYR:['RM ','Malaysian Ringgit','Sen','Malaysian Ringgit'],THB:['฿','Thai Baht','Satang','Thai Baht'],SEK:['SEK ','Swedish Kronor','Öre','Swedish Krona'],NOK:['NOK ','Norwegian Kroner','Øre','Norwegian Krone'],DKK:['DKK ','Danish Kroner','Øre','Danish Krone'],ZAR:['R ','South African Rand','Cents','South African Rand']};
+const PEG={AED:3.6725,SAR:3.75,QAR:3.64};/* tied to the US dollar; the daily rate service has no rate for them */
+const curOf=c=>{const k=String(profOf(c)?.cur||'').toUpperCase();return CURS[k]?k:'INR'};
+const fx2=v=>(Math.round(num(v)*100)/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const fmtIn=(v,k)=>k&&k!=='INR'?fx2(v):inr(v);
+const payMoney=(v,k)=>k&&k!=='INR'?k+' '+fmtIn(v,k):'₹'+inr(v);
+const paySum=(el,rows)=>{$(el).innerHTML=rows.map(([l,v,k])=>`<div><span>${esc(l)}</span><b>${esc(payMoney(v,k))}</b></div>`).join('')};
+const money=(v,k)=>(CURS[k||'INR']||CURS.INR)[0]+fmtIn(v,k);
+const cmoney=(v,c)=>money(v,curOf(c));
+const pdfMoney=(v,k)=>(k&&k!=='INR'?k:'Rs.')+' '+fmtIn(v,k);
+let fxCache={};try{fxCache=JSON.parse(localStorage.getItem('sc.fx')||'{}')}catch(e){}
+function fxLast(k){if(!k||k==='INR')return 1;let best=0,bd='';
+ for(const[key,v]of Object.entries(fxCache)){const[c,d]=key.split('|');if(c===k&&d>bd&&v>0){bd=d;best=v}}
+ for(const r of [...invoices,...receipts])if(r.cur===k&&num(r.fx)>0&&(r.date||'')>bd){bd=r.date;best=num(r.fx)}
+ return best}
+const toInr=(v,k,rate)=>!k||k==='INR'?num(v):r2(num(v)*(num(rate)||fxLast(k)));
+const cInr=(v,c)=>toInr(v,curOf(c));
+async function fxGet(k,date){
+ if(!k||k==='INR')return 1;const d=date&&date<today()?date:today(),key=k+'|'+d;if(fxCache[key])return fxCache[key];
+ const base=PEG[k]?'USD':k;
+ try{const ctl=new AbortController();setTimeout(()=>ctl.abort(),8000);const r=await fetch(`https://api.frankfurter.dev/v1/${d===today()?'latest':d}?from=${base}&to=INR`,{signal:ctl.signal,cache:'no-store'});const j=await r.json();let v=num(j?.rates?.INR);
+  if(v>0){if(PEG[k])v=v/PEG[k];v=Math.round(v*10000)/10000;fxCache[key]=v;try{localStorage.setItem('sc.fx',JSON.stringify(fxCache))}catch(e){}return v}}catch(e){}
+ return null}
+/* fetch today's rate once a day for every currency in use, so Dashboard totals in INR stay current */
+async function fxWarm(){const ks=[...new Set(profiles.map(p=>String(p.cur||'').toUpperCase()).filter(k=>CURS[k]&&k!=='INR'))].filter(k=>!fxCache[k+'|'+today()]);if(!ks.length||fxWarm.busy)return;fxWarm.busy=true;let got=false;for(const k of ks)if(await fxGet(k,today()))got=true;fxWarm.busy=false;if(got)render()}
+const curOpts=sel=>Object.entries(CURS).map(([k,v])=>`<option value="${k==='INR'?'':k}"${(sel||'INR')===k?' selected':''}>${k} – ${v[3]}${k==='INR'?' (default)':''}</option>`).join('');
+const kOver=(a,b)=>a==='all'||b==='all'||a===b;
+/* which bills each job and plan month is on, looked up many times in one redraw. Made again when the list of bills changes */
+let bix=null;
+function billIx(){if(bix&&bix.of===invoices&&bix.n===invoices.length)return bix;const j=new Map(),m=new Map(),put=(M,k,i)=>{const l=M.get(k);if(l)l.push(i);else M.set(k,[i])};
+ for(const i of invoices)if(live(i)){for(const k of new Set(i.jobIds||[]))put(j,k,i);for(const k of new Set(i.monthKeys||[]))put(m,k,i)}return bix={of:invoices,n:invoices.length,j,m}}
+const billedIn=(id,k='all')=>billIx().j.get(id)?.find(i=>kOver(i.kind||'all',k));
+const live=i=>!i.cancelled&&i.kind!=='cn'&&!i.creditedFull;
+const monthBilled=k=>billIx().m.get(k)?.[0];
+function words(n){
+ const a=['','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Eleven','Twelve','Thirteen','Fourteen','Fifteen','Sixteen','Seventeen','Eighteen','Nineteen'],b=['','','Twenty','Thirty','Forty','Fifty','Sixty','Seventy','Eighty','Ninety'];
+ const two=x=>x<20?a[x]:b[Math.floor(x/10)]+(x%10?' '+a[x%10]:'');
+ const three=x=>(x>=100?a[Math.floor(x/100)]+' Hundred'+(x%100?' ':''):'')+(x%100?two(x%100):'');
+ if(!n)return 'Zero';
+ let s='';const cr=Math.floor(n/1e7);n%=1e7;const l=Math.floor(n/1e5);n%=1e5;const t=Math.floor(n/1e3);n%=1e3;
+ if(cr)s+=words(cr)+' Crore ';if(l)s+=two(l)+' Lakh ';if(t)s+=two(t)+' Thousand ';if(n)s+=three(n);
+ return s.trim();
+}
+function wordsIntl(n){if(!n)return 'Zero';let s='';for(const[v,w]of [[1e9,'Billion'],[1e6,'Million'],[1e3,'Thousand']]){const q=Math.floor(n/v);if(q){s+=wordsIntl(q)+' '+w+' ';n%=v}}if(n)s+=words(n);return s.trim()}
+const amountWords=(x,k)=>{const r=Math.floor(x),p=Math.round((x-r)*100);if(k&&k!=='INR'){const c=CURS[k]||[k,k,''];return c[1]+' '+wordsIntl(r)+(p&&c[2]?' and '+wordsIntl(p)+' '+c[2]:'')+' Only'}return 'Rupees '+words(r)+(p?' and '+words(p)+' Paise':'')+' Only'};
+const fyOf=d=>{const x=pd(d||today()),y=x.getMonth()>=3?x.getFullYear():x.getFullYear()-1;return String(y%100).padStart(2,'0')+'-'+String((y+1)%100).padStart(2,'0')};
+function seriesPrefix(kind,date){const b=B(),base=kind==='reimb'?'RB':kind==='cn'?'CN':kind==='quote'?(b.quotePrefix||'QT-'):(b.prefix||'');if(kind==='quote'&&!b.fyNum)return base;
+ if(!b.fyNum)return kind==='reimb'?'RB-':kind==='cn'?'CN-':base;return base.replace(/[-\/\s]+$/,'')+'/'+fyOf(date)+'/'}
+function nextNo(kind,date){
+ kind=kind||($('#bkind')?.value==='reimb'?'reimb':'bill');date=date||$('#bdate')?.value||today();
+ const b=B(),pre=seriesPrefix(kind,date),list=[...(kind==='quote'?quotes:invoices).map(i=>i.no||''),...purgedNos()],nums=list.filter(n=>n.startsWith(pre)).map(n=>parseInt(n.slice(pre.length),10)).filter(n=>!isNaN(n));
+ return pre+pad3(Math.max(nums.length?Math.max(...nums)+1:0,kind==='bill'&&!b.fyNum?parseInt(b.start,10)||1:1));
+}
+const purgedNos=()=>Array.isArray(lastRaw.purgedNos)?lastRaw.purgedNos:[];
+const pad3=n=>String(n).padStart(3,'0');
+/* the 2-digit GST state code, from the GSTIN or else from the state's name. '' when it can't be told */
+const ST_ALIAS={'new delhi':'07','nct of delhi':'07','orissa':'21','pondicherry':'34','uttaranchal':'05','jammu & kashmir':'01','j&k':'01','andaman & nicobar islands':'35','andaman and nicobar':'35','dadra & nagar haveli and daman & diu':'26','daman and diu':'26','dadra and nagar haveli':'26','tamilnadu':'33','chattisgarh':'22','up':'09','mp':'23','ap':'37','tn':'33','wb':'19'};
+function stCode(gstin,state){const g=(gstin||'').trim().slice(0,2);if(GST_STATES[g])return g;const n=(state||'').trim().toLowerCase().replace(/\s+/g,' ');if(!n)return '';
+ return Object.keys(GST_STATES).find(k=>GST_STATES[k].toLowerCase()===n)||ST_ALIAS[n]||(GST_STATES[n.slice(0,2)]?n.slice(0,2):'')}
+/* same state: CGST + SGST. Different states: IGST */
+function isIntra(b,p){const x=stCode(b?.gstin,b?.state),y=stCode(p?.gstin,p?.state);return !x||!y||x===y}
+
+/* the bill being prepared */
+let bState=null;
+function openBill(client){
+ if(!ready){toast('Connect to Google Drive first — see the box at the top.');return}
+ const cs=clients();if(!cs.length){toast('Add a job or a client first.');return}
+ $('#bclient').innerHTML=cs.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('');if(client&&cs.includes(client))$('#bclient').value=client;
+ const b=B();
+ draftQ=null;$('#bdraft').classList.add('hide');$('#bkind').value='all';$('#bno').value=nextNo();$('#bfx').value='';$('#bfx').dataset.t='';bfxFor='';$('#bdate').value=today();$('#bnotes').value='';
+ $('#btype').value=b.gstReg?'tax':'invoice';$('#bgst').value=b.gstRate||'18';
+ bpreset('this');
+ $('#ldlg').close();$('#bdlg').showModal();
+}
+function bpreset(p){
+ const n=new Date();let a,b;
+ if(p==='next'){a=new Date(n.getFullYear(),n.getMonth()+1,1);b=new Date(n.getFullYear(),n.getMonth()+2,0)}
+ if(p==='this'){a=new Date(n.getFullYear(),n.getMonth(),1);b=new Date(n.getFullYear(),n.getMonth()+1,0)}
+ if(p==='last'){a=new Date(n.getFullYear(),n.getMonth()-1,1);b=new Date(n.getFullYear(),n.getMonth(),0)}
+ if(p==='year'){a=new Date(n.getFullYear(),0,1);b=new Date(n.getFullYear(),11,31)}
+ if(p==='all'){const ds=shoots.map(s=>s.date).filter(Boolean).sort();a=pd(ds[0]||today());b=pd(ds.pop()||today())}
+ $('#bfrom').value=iso(a);$('#bto').value=iso(b);bpicks();
+}
+function bpicks(){
+ const c=$('#bclient').value,f=$('#bfrom').value,t=$('#bto').value,pl=planOf(c),prof=profOf(c);
+ const kind=$('#bkind').value,inK=s=>kind==='reimb'?expTotal(s)>0:kind==='services'?!isMonthly(s):(!isMonthly(s)||expTotal(s)>0);
+ /* jobs and plan months from before this period that were never billed (and are not paid) are listed too, so nothing gets missed */
+ const early=s=>s.date<f&&!billedIn(s.id,kind)&&payOf(s)!=='Paid'&&(kind==='reimb'||num(s.amount)>0);
+ const jobs=shoots.filter(s=>(s.client||'').trim().toLowerCase()===c.toLowerCase()&&s.date<=t&&(s.date>=f||early(s))&&inK(s)).sort((a,b)=>a.date.localeCompare(b.date));
+ const cm=today().slice(0,7),ahead=[];if(pl)for(let m=nextMonth(cm),i=0;i<12;i++,m=nextMonth(m))if(m>=(pl.from||'')&&(!pl.to||m<=pl.to)&&!(pl.pause||'').split(',').includes(m))ahead.push(m);
+ const ms=pl&&kind!=='reimb'?[...new Set([...monthsOf(pl),...ahead])].sort().filter(m=>m<=t.slice(0,7)&&(m>=f.slice(0,7)||(m<=cm&&!monthBilled(mkey(pl.client,m))&&!months[mkey(pl.client,m)]?.paid))):[];
+ const tick=m=>m<=cm||f.slice(0,7)>cm; /* months ahead are ticked only when you chose a period ahead */
+ const terms=parseInt(prof?.terms,10);
+ const d=pd($('#bdate').value||today());if(!isNaN(terms)){d.setDate(d.getDate()+terms);$('#bdue').value=iso(d)}else $('#bdue').value='';
+ $('#bjobs').innerHTML=(jobs.length||ms.length)?[
+  ...ms.map(m=>{const k=mkey(pl.client,m),bi=monthBilled(k);return `<label class="pick"><input type="checkbox" data-m="${esc(m)}"${bi||!tick(m)?'':' checked'}><span><b>Monthly plan – ${esc(mLabel(m))}</b>${m>cm?' (in advance)':m<f.slice(0,7)?' <i>(earlier, not billed yet)</i>':''} · ${esc(inr(feeAt(pl,m)))}${bi?` · <i>already on ${esc(bi.no)}</i>`:''}</span></label>`}),
+  ...jobs.map(s=>{const bi=billedIn(s.id,kind);return `<label class="pick"><input type="checkbox" data-j="${esc(s.id)}"${bi?'':' checked'}><span><b>${esc(fmt(s.date))}</b>${s.date<f?' <i>(earlier, not billed yet)</i>':''} · ${esc(s.project||workLabel(s))} · ${esc(kind==='reimb'?'Expenses '+inr(expTotal(s))+' ('+(s.expenses||[]).map(e=>e.type).join(', ')+')':billText(s)||'no amount')}${bi?` · <i>already on ${esc(bi.no)}</i>`:''}</span></label>`})
+ ].join(''):'<p class="hint">No billable jobs for this client in this period. Jobs on a monthly plan are billed through the plan months.</p>';
+ bcalc();
+}
+function bbuild(){
+ const c=$('#bclient').value,prof=profOf(c),pl=planOf(c),mode=$('#bmode').value,showR=$('#bshow').checked,kind=$('#bkind').value,cur=curOf(c),exp=cur!=='INR',tax=kind!=='reimb'&&!exp&&$('#btype').value==='tax',b=B();
+ const jobs=[...document.querySelectorAll('#bjobs [data-j]:checked')].map(e=>shoots.find(s=>s.id===e.dataset.j)).filter(Boolean);
+ const ms=[...document.querySelectorAll('#bjobs [data-m]:checked')].map(e=>e.dataset.m);
+ /* items delivered on the same date are one line, worded like the customer report: Reels 1–3 · English, Reels 1–3 · Hindi. Only a different date (or revision) gives a separate line */
+ const grpTxt=g=>{if(g.length===1)return g[0].name;
+  const ks=[...new Set(g.map(kindOf))],ls=[...new Set(g.map(r=>r.lang||''))];
+  const ord=g.map((r,i)=>[r,i]).sort((a,b)=>ks.indexOf(kindOf(a[0]))-ks.indexOf(kindOf(b[0]))||ls.indexOf(a[0].lang||'')-ls.indexOf(b[0].lang||'')||a[1]-b[1]).map(x=>x[0]);
+  return itemRuns(ord,r=>r.name,r=>kindOf(r),true).map(x=>x.label).join(', ')};
+ const grpRuns=g=>g.length===1?[g[0].name]:grpTxt(g).split(', ');
+ /* detailed bill: one block per delivery date, one tidy line per run: "Delivered Dec 12, 2026" then "– Reels 1–3 · English" */
+ const blockTxt=grps=>grps.map(g=>(g[0].delivered?['Delivered '+fmt(g[0].delivered)]:[]).concat(grpRuns(g).map(x=>'– '+x)).join('\n')).join('\n');
+ const reelTxt=(s,blk)=>{const rv=B().revInBills&&revOnFor(s.client),grp=new Map();
+  for(const x of s.reels||[]){const k=(x.delivered||'')+(rv&&(x.revs||[]).length?'|'+x.id:'');if(!grp.has(k))grp.set(k,[]);grp.get(k).push(x)}
+  if(blk)return blockTxt([...grp.values()]);
+  return [...grp.values()].map(g=>grpTxt(g)+(g[0].delivered?' (delivered '+fmt(g[0].delivered)+')':'')+(rv&&g.length===1&&(g[0].revs||[]).length?revWords(g[0]):'')).join(', ')};
+ const delTxt=(rs,blk)=>{const grp=new Map();for(const x of [...rs].sort((a,b)=>(a.delivered||'').localeCompare(b.delivered||''))){const k=x.delivered||'';if(!grp.has(k))grp.set(k,[]);grp.get(k).push(x)}if(blk)return blockTxt([...grp.values()]);return [...grp.values()].map(g=>grpTxt(g)+(g[0].delivered?' (delivered '+fmt(g[0].delivered)+')':'')).join(', ')};
+ const noVideo=rs=>rs.length&&rs.every(r=>kPre(kindOf(r))&&kindOf(r)!=='reel'); /* carousels, slides, photos, other */
+ const monthReels=m=>shoots.filter(s=>(s.client||'').trim().toLowerCase()===c.toLowerCase()).flatMap(s=>s.reels||[]).filter(r=>(r.delivered||'').startsWith(m));
+ let lines=[];
+ if(kind==='reimb'){}
+ else{
+  /* months run in order. A month with a plan and per-reel work shows the plan line, then that month's work */
+  const sj=jobs.filter(s=>!isMonthly(s)),jm=s=>mOf(s.date),allM=[...new Set([...ms,...sj.map(jm)])].sort(),multi=allM.length>1;
+  const jobDesc=s=>(s.project?s.project+' – ':'')+(isShootOnly(s)?(noVideo(s.reels||[])?'Shoot':'Videography – shoot'):noVideo(s.reels||[])?(isEdit(s)?'Editing (client material)':'Shoot and edit'):isEdit(s)?'Video editing (client footage)':'Videography – shoot and edit');
+  const xrOf=s=>{const bl=bill(s);return bl==='day'||bl==='fixed'?tierExtra(s.incl,s.extra,(s.reels||[]).length):0};
+  const planLine=m=>{const rs=monthReels(m);lines.push({desc:'Monthly plan – '+mLabel(m),detail:mode==='detail'?(showR&&rs.length?`${rs.length} ${itemWord(rs)} delivered\n`+delTxt(rs,true):m>today().slice(0,7)||(m===today().slice(0,7)&&isAdv(prof))?'Billed in advance':''):mode==='summary'&&showR&&rs.length?`${rs.length} ${itemWord(rs)} delivered`:'',qty:1,unit:'month',rate:feeAt(pl,m),amount:feeAt(pl,m)})};
+  const lump=(mj,tail)=>{ /* one line for the month's per-reel work, plus one amount-only line for items beyond a package */
+   const ar=mj.flatMap(s=>s.reels||[]),xs=r2(mj.reduce((a,s)=>a+xrOf(s),0)),amt=r2(mj.reduce((a,s)=>a+num(s.amount),0)-xs),nm=noVideo(ar)?'Shoot and editing':'Videography and editing';
+   lines.push({desc:nm+tail,detail:mode==='summary'?`${mj.length} job${mj.length===1?'':'s'}${showR?` · ${ar.length} ${itemWord(ar)}`:''}`:'',qty:1,unit:'lot',rate:amt,amount:amt});
+   if(xs>0.009)lines.push({desc:'Additional '+itemWord(ar,2)+tail,detail:'',qty:1,unit:'lot',rate:xs,amount:xs})};
+  for(const m of allM){
+   if(ms.includes(m))planLine(m);
+   const mj=sj.filter(s=>jm(s)===m);if(!mj.length)continue;
+   if(mode==='detail')for(const s of mj){
+    const bl=bill(s),q=bl==='reel'?(s.reels||[]).length:bl==='day'?(num(s.days)||1):1,amt=num(s.amount);
+    lines.push({desc:jobDesc(s),detail:[fmt(s.date)+(s.location?', '+s.location:''),showR&&reelTxt(s,true)].filter(Boolean).join('\n'),
+     qty:q,unit:bl==='reel'?itemWord(s.reels,1):bl==='day'?'day':'job',rate:bl==='reel'||bl==='day'?num(s.rate):amt,amount:amt});
+    const xr=xrOf(s);
+    if(xr>0.009){const L=lines[lines.length-1],nx=(s.reels||[]).length-num(s.incl);L.amount=r2(amt-xr);if(bl==='fixed')L.rate=L.amount;L.detail+=`\nPackage covers ${num(s.incl)} ${itemWord(s.reels,num(s.incl))}`;lines.push({desc:'Additional '+itemWord(s.reels,2),detail:`${nx} ${itemWord(s.reels,nx)} beyond the ${num(s.incl)} included`,qty:nx,unit:itemWord(s.reels,1),rate:num(s.extra),amount:xr})}
+   }
+   else if(multi)lump(mj,' – '+mLabel(m));
+   else if(mode==='amount')for(const s of mj){
+    const amt=num(s.amount),xr=xrOf(s);
+    lines.push({desc:jobDesc(s),detail:fmt(s.date)+(s.location?', '+s.location:''),qty:1,unit:'job',rate:amt,amount:r2(amt-xr)});
+    if(xr>0.009)lines.push({desc:'Additional '+itemWord(s.reels,2),detail:'',qty:1,unit:'lot',rate:xr,amount:xr})}
+   else{const ar=mj.flatMap(s=>s.reels||[]),amt=mj.reduce((a,s)=>a+num(s.amount),0);
+    lines.push({desc:noVideo(ar)?'Shoot and editing services':'Videography and editing services',detail:`${fmt(mj.map(x=>x.date).sort()[0]<$('#bfrom').value?mj.map(x=>x.date).sort()[0]:$('#bfrom').value)} to ${fmt($('#bto').value)} · ${mj.length} job${mj.length===1?'':'s'}${showR?` · ${ar.length} ${itemWord(ar)}`:''}`,qty:1,unit:'lot',rate:amt,amount:amt})}
+  }
+ }
+ const ex=kind==='services'?[]:jobs.flatMap(s=>(s.expenses||[]).filter(e=>num(e.amount)).map(e=>({s,e})));
+ if(mode==='detail')ex.forEach(({s,e})=>lines.push({desc:'Reimbursement – '+e.type,detail:[e.desc,fmt(e.date||s.date),s.project].filter(Boolean).join(' · '),qty:1,unit:'item',rate:num(e.amount),amount:num(e.amount),reimb:true}));
+ else if(ex.length){const t=ex.reduce((a,x)=>a+num(x.e.amount),0);lines.push({desc:'Reimbursable expenses (at actual)',detail:[...new Set(ex.map(x=>x.e.type))].join(', '),qty:1,unit:'lot',rate:t,amount:t,reimb:true})}
+ const sub=r2(lines.filter(l=>!l.reimb).reduce((a,l)=>a+l.amount,0)),reimb=r2(lines.filter(l=>l.reimb).reduce((a,l)=>a+l.amount,0)),g=tax?num($('#bgst').value):0;
+ const intra=!tax||isIntra(b,prof);
+ const cgst=tax&&intra?r2(sub*g/200):0,sgst=cgst,igst=tax&&!intra?r2(sub*g/100):0;
+ const raw=sub+cgst+sgst+igst+reimb,total=exp?r2(raw):Math.round(raw),round=r2(total-raw);
+ const expPaid=s=>(s.expenses||[]).reduce((a,e)=>a+num(e.paidAmt),0);
+ const rec0=s=>num(s.got)||(payOf(s)==='Paid'?num(s.amount):0),rec=s=>kind==='reimb'?expPaid(s):kind==='services'?Math.max(0,rec0(s)-expPaid(s)):rec0(s);
+ const received=r2(jobs.reduce((a,s)=>a+rec(s),0)+(kind==='reimb'?0:ms.length)*0+ms.reduce((a,m)=>{const v=months[mkey(pl.client,m)];return a+(v?.paid?num(v.got||pl.fee):0)},0));
+ const docs=ex.flatMap(({s,e})=>(e.docs||[]).map(d=>({...d,label:e.type+(e.desc?' – '+e.desc:'')+' · '+fmt(e.date||s.date)})));
+ return {cur,exp,kind,docs,c,prof,mode,tax,g,intra,lines,sub,reimb,cgst,sgst,igst,round,total,received,balance:Math.max(0,r2(total-received)),jobIds:jobs.map(s=>s.id),monthKeys:pl?ms.map(m=>mkey(pl.client,m)):[]};
+}
+/* exchange rate for a bill in another currency: that day's rate, which you can change (for example to your bank's rate) */
+let bfxFor='';
+function bfxShow(x){$('#bfxrow').classList.toggle('hide',!x.exp);if(!x.exp)return;$('#bfxl').textContent=`Exchange rate on the bill date (1 ${x.cur} in INR)`;const r=num($('#bfx').value);$('#bfxh').textContent=r?`${x.cur} ${fmtIn(x.total,x.cur)} ≈ ₹${inr(x.total*r)}`:'Getting the rate… you can also type it.';
+ const want=x.cur+'|'+($('#bdate').value||today());if(bfxFor!==want&&!$('#bfx').dataset.t){bfxFor=want;fxGet(x.cur,$('#bdate').value||today()).then(v=>{if(bfxFor!==want||$('#bfx').dataset.t)return;$('#bfx').value=v?String(v):'';if(!v)$('#bfxh').textContent='Couldn’t get the rate (offline?). Type it from your bank or Google.';else bfxShow(bbuild())})}}
+function bcalc(){
+ const rk=$('#bkind').value==='reimb',ex=curOf($('#bclient').value)!=='INR';$('#btypel').classList.toggle('hide',rk||ex);$('#bgstl').classList.toggle('hide',rk||ex||$('#btype').value!=='tax');
+ const x=bbuild();bState=x;bfxShow(x);$('#bdocsl').classList.toggle('hide',!x.docs.filter(isImg).length);
+ const rows=[...(x.kind==='reimb'?[]:[['Subtotal',x.sub]]),...(x.tax?(x.intra?[[`CGST ${x.g/2}%`,x.cgst],[`SGST ${x.g/2}%`,x.sgst]]:[[`IGST ${x.g}%`,x.igst]]):[]),...(x.reimb?[['Reimbursable expenses',x.reimb]]:[]),...(x.round?[['Round off',x.round]]:[]),['Total',x.total],...(x.received?[['Less: already received',-x.received],['Balance due',x.balance]]:[])];
+ $('#bsum').innerHTML=`<table>${rows.map(([l,v])=>`<tr><td>${esc(l)}</td><td class="n">${esc(fmtIn(Math.abs(v),x.cur))}${v<0?' −':''}</td></tr>`).join('')}</table>${x.exp?`<p class="hint">Export of services: no GST.${B().gstReg?(B().lut?' The bill shows your LUT number.':' Add your LUT ARN in Settings › Bank and payment terms.'):''}</p>`:''}${x.tax&&!B().gstin?'<p class="owe">Add your GSTIN in Settings before sending a tax invoice.</p>':''}`;
+ const ns=needState(x);$('#bstbox').classList.toggle('hide',!ns);if(ns){$('#bstt').textContent=`State of ${x.c}`;if(!$('#bstsel').options.length)$('#bstsel').innerHTML='<option value="">Choose the state</option>'+Object.values(GST_STATES).filter(n=>n!=='Other Territory').sort().map(n=>`<option>${esc(n)}</option>`).join('');$('#bstsel').value=''}
+ $('#bgo').disabled=!x.lines.length;
+}
+const needState=x=>x.tax&&!stCode(x.prof?.gstin,x.prof?.state);
+$('#bstsel').addEventListener('change',async()=>{const v=$('#bstsel').value,c=$('#bclient').value,p=profOf(c);if(!v)return;
+ const on=new Set([...document.querySelectorAll('#bjobs input:checked')].map(i=>i.dataset.m||i.dataset.j));
+ if(await commit({prof:p?{id:p.id,base:{state:p.state},mine:{state:v}}:(id=>({id,mine:{id,name:c,state:v}}))(uid())})){bpicks();btick(k=>on.has(k));toast(`State of ${c} saved: ${v}`)}});
+let logoCache=null;
+async function logoData(){
+ if(logoCache!==null)return logoCache;
+ try{
+  if(!await fs.exists(at('')+'/logo.png'))return logoCache='';
+  const b64=await fs.readFile(at('')+'/logo.png','base64');
+  const img=new Image();await new Promise((ok,no)=>{img.onload=ok;img.onerror=no;img.src='data:image/png;base64,'+b64});
+  const s=360,k=Math.min(s/img.width,s/img.height),c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
+  c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+  return logoCache={url:c.toDataURL('image/png'),w:c.width,h:c.height};
+ }catch(e){return logoCache=''}
+}
+function stamp(doc,t){if(!t)return;try{const W=doc.internal.pageSize.getWidth(),H=doc.internal.pageSize.getHeight();doc.saveGraphicsState();doc.setGState(new doc.GState({opacity:.14}));doc.setFont('helvetica','bold');doc.setFontSize(t.length>6?78:110);doc.setTextColor(200,30,30);doc.text(t,W/2,H/2,{align:'center',angle:35});doc.restoreGraphicsState()}catch(e){}}
+function hexRgb(h){const m=/^#?([0-9a-f]{6})$/i.exec(h||'');const n=parseInt(m?m[1]:'4DB6C4',16);return [n>>16&255,n>>8&255,n&255]}

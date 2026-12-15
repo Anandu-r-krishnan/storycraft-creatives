@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>StoryCraft Creatives</title>
+<meta name="claude:search" content="StoryCraft Creatives, a videography job tracker and billing app for the Mac. Log shoot-and-edit or edit-only jobs, who shot and edited them, staff pay, reel editing stages and deliveries. Keep client profiles with address, GSTIN and PAN, a default payment type per client, and create bills or GST tax invoices as detailed or summary PDFs. Data lives in a Google Drive folder shared between Macs. Record reimbursable travel and stay expenses, and any number of part payments and advances from clients or to staff. Works offline with a local copy that syncs to Google Drive. Attach receipts to expenses, raise separate reimbursement bills, and pay staff with payment vouchers, all in a clean sidebar layout. A dashboard charts monthly income, expenses and net profit over the last 12 months, with business expenses like rent and software. Works like a studio job book with invoicing.">
+<script type="application/json" id="claude-artifacts-manifest">{"permissions":["full-access"]}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem("pp.theme")||"dark"}catch(e){}</script>
+<style>
+@@css/app.css@@
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+@@html/pages.html@@
+@@html/dialogs.html@@
+<script>
+@@js/00-core.js@@
+@@js/01-offline.js@@
+@@js/02-drive.js@@
+@@js/03-setup.js@@
+@@js/04-view.js@@
+@@js/05-revisions.js@@
+@@js/06-job-form.js@@
+@@js/07-settings.js@@
+@@js/08-client-report.js@@
+@@js/09-client-profiles.js@@
+@@js/10-client-statement.js@@
+@@js/11-app-lock.js@@
+@@js/12-storage.js@@
+@@js/13-delete.js@@
+@@js/14-restore.js@@
+@@js/15-zip-export-import.js@@
+@@js/16-excel.js@@
+@@js/17-leads-excel.js@@
+@@js/18-search.js@@
+@@js/19-collect.js@@
+@@js/20-profit.js@@
+@@js/21-tax-summary.js@@
+@@js/22-tds.js@@
+@@js/23-cash-book.js@@
+@@js/24-import-export.js@@
+@@js/25-accounts-for-ca.js@@
+@@js/26-ask.js@@
+@@js/27-employees.js@@
+@@js/28-business.js@@
+@@js/29-currencies-bills.js@@
+@@js/30-signature-bill-save.js@@
+@@js/31-leads.js@@
+@@js/32-client-page.js@@
+@@js/33-bills-to-pay.js@@
+@@js/34-quotations.js@@
+@@js/35-gstr1.js@@
+@@js/36-receipts.js@@
+@@js/37-expense-documents.js@@
+@@js/38-staff-payments.js@@
+@@js/39-dashboard.js@@
+@@js/40-job-actions-start.js@@
+</script>
+<!-- PDF libraries, built in so bills and receipts work offline: jsPDF 2.5.1 and jsPDF-AutoTable 3.8.2 (MIT) -->
+@@lib/jspdf.html@@
+@@lib/jspdf-autotable.html@@
+@@lib/qrcode.html@@
+</body>
+</html>

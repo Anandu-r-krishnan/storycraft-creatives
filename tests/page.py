@@ -1,7 +1,9 @@
 """Writes the app page for tests: the pretend desktop first, and window.__t to reach the app's own functions."""
 import os, re, shutil, sys
 out = sys.argv[1]; here = os.path.dirname(os.path.abspath(__file__))
-s = open(os.path.join(here, '..', 'src', 'index.html'), encoding='utf-8').read()
+sys.path.insert(0, os.path.join(here, '..', 'tools'))
+from join import join
+s = join()
 ids = re.findall(r' id="([^"$]+)"', s[:s.index('<script>\n{')]); dup = sorted({i for i in ids if ids.count(i) > 1})
 if dup: sys.exit('The same id is used twice: ' + ', '.join(dup))
 i = s.index('<script>\n{'); j = s.index('</script>', i); k = s.rindex('}', i, j)

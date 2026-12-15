@@ -1,0 +1,13 @@
+/* ---------- TDS credit: tax clients deducted, by financial year and client ---------- */
+const tdsRows=fy=>receipts.filter(r=>num(r.tds)>0&&(!fy||fyOf(r.date)===fy)).map(r=>{const p=profOf(r.client);return {r,fy:fyOf(r.date),client:r.client||'',pan:p?.pan||'',tan:p?.tan||'',tds:toInr(r.tds,r.cur,r.fx),got:toInr(r.amount,r.cur,r.fx)}}).sort((a,b)=>(b.r.date||'').localeCompare(a.r.date||''));
+const fyName=f=>`20${f.slice(0,2)}-${f.slice(3)}`;
+function drawTds(){
+ if(!$('#tdsum'))return;const fy=$('#txfy').value,rows=tdsRows(fy),tot=r2(rows.reduce((a,x)=>a+x.tds,0));
+ $('#tdsum').innerHTML=[['TDS credit',inr(tot)],['Receipts with TDS',rows.length],['Clients',new Set(rows.map(x=>x.client.toLowerCase())).size]].map(([l,v])=>`<div><span>${esc(l)}</span><b>${esc(v)}</b></div>`).join('');
+ const by=new Map();for(const x of rows){const k=x.fy+'|'+x.client.toLowerCase(),o=by.get(k)||{...x,n:0,tds:0,got:0};o.n++;o.tds=r2(o.tds+x.tds);o.got=r2(o.got+x.got);by.set(k,o)}
+ $('#tdcl').innerHTML=rows.length?`<table><thead><tr><th>Client</th>${fy?'':'<th>Year</th>'}<th>PAN</th><th>TAN</th><th class="n">Receipts</th><th class="n">TDS credit</th></tr></thead><tbody>${[...by.values()].sort((a,b)=>b.fy.localeCompare(a.fy)||b.tds-a.tds).map(o=>`<tr><td>${esc(o.client)}</td>${fy?'':`<td>${esc(fyName(o.fy))}</td>`}<td>${esc(o.pan)}</td><td>${esc(o.tan)}</td><td class="n">${o.n}</td><td class="n">${esc(inr(o.tds))}</td></tr>`).join('')}</tbody></table>`:'<p class="hint">No TDS recorded yet. Enter it in the TDS box when you record a receipt.</p>';
+ $('#tdls').innerHTML=rows.length?`<table><thead><tr><th>Date</th><th>Receipt</th><th>Client</th><th class="n">Received</th><th class="n">TDS</th><th class="n">TDS %</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${esc(fmt(x.r.date))}</td><td>${esc(x.r.no||'')}</td><td>${esc(x.client)}</td><td class="n">${esc(inr(x.got))}</td><td class="n">${esc(inr(x.tds))}</td><td class="n">${x.got+x.tds?(x.tds/(x.got+x.tds)*100).toFixed(1):'0'}%</td></tr>`).join('')}</tbody></table>`:''}
+$('#tdx').addEventListener('click',async()=>{try{const rows=tdsRows($('#txfy').value);if(!rows.length){toast('No TDS recorded yet.');return}
+ await ieSave(`TDS credit FY ${fyName($('#txfy').value)} ${today()}.xlsx`,[{name:'TDS credit',w:[13,12,26,13,13,14,14],head:1,last:rows.length+1,rows:[xhead(['Date','Receipt no','Client','PAN','TAN','Received','TDS credit']),...rows.map(x=>[{d:x.r.date},x.r.no||'',x.client,x.pan,x.tan,x.got,x.tds]),[],['','','Total','','','',{b:r2(rows.reduce((a,x)=>a+x.tds,0))}]]}]);
+ toast('Exported to Documents › Spreadsheets on this Mac')}catch(err){toast('Could not export: '+err.message)}});
+

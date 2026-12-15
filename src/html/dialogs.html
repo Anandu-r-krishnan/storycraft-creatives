@@ -1,0 +1,603 @@
+<dialog id="dlg">
+ <form id="frm">
+  <h3 id="ft">New job</h3>
+  <div class="row">
+   <label>Work<select id="fwork"><option value="shoot">Shoot + edit</option><option value="shootonly">Shoot only (no editing)</option><option value="edit">Edit only (client gives footage)</option></select></label>
+   <label><span id="fdl">Shoot date</span><input id="fdate" type="date" required></label>
+  </div>
+  <div class="row">
+   <label>Client<select id="fcsel" required></select><input id="fclient" list="clients" placeholder="New client name" class="hide"></label>
+   <label>Project (optional)<input id="fproj" placeholder="e.g. Wedding teaser"></label>
+  </div>
+  <div class="row3">
+   <label>Billing<select id="fbill"><option value="fixed">Fixed amount</option><option value="reel">Per reel / item</option><option value="day">Per day</option><option value="monthly">Monthly plan</option></select></label>
+   <label class="br"><span id="fratel">Rate per reel</span><input id="frate" inputmode="decimal" placeholder="e.g. 300"></label>
+   <label class="bd">Days<input id="fdays" type="number" min="0" step="0.5" value="1"></label>
+  </div>
+  <div class="row3 bx"><label>Reels or items included (optional)<input id="fincl" type="number" min="0" placeholder="e.g. 5"></label><label>Each extra one<input id="fextra" inputmode="decimal" placeholder="e.g. 2000"></label><p class="hint" id="fxh">For packages like 10,000 a day for 5 reels, then 2,000 per extra reel.</p></div>
+  <label class="chk hide" id="fuserow"><input type="checkbox" id="fuse" checked> Use client's default payment: <span id="fusetext"></span></label>
+  <label class="hide" id="fwhichl">Charge this job as<select id="fwhich"><option value="1"></option><option value="2"></option></select></label>
+  <p class="hint hide" id="fmhint">Covered by this client's monthly plan. Track the payment under Monthly clients.</p>
+  <div class="row">
+   <label>Location<input id="floc"></label>
+   </div>
+   <div class="row"><label>Footage and project files kept on<input id="ffoot" list="footl" placeholder="e.g. Samsung T7 #2 › 2026/Nila"></label><label>Folder or link (optional)<input id="ffootp" placeholder="e.g. Drive link or path on the disk"></label>
+   <label id="famtl">Amount (client pays)<input id="famt" placeholder="e.g. 1200"></label>
+  </div>
+  <p class="hint" id="fcurh"></p>
+  <div class="row3 hide" id="fpayrow">
+   <label>Receipt status<select id="fpay"><option>Unpaid</option><option>Advance paid</option><option>Paid</option></select></label>
+   <label>Amount received<input id="fgot" placeholder="e.g. 500"></label>
+   <label>Last payment on<input id="fpaid" type="date"></label>
+  </div>
+  <div id="fbal" class="paysum"></div>
+   <div class="row hide" id="fremrow"><label>Remind me<select id="fremind"><option value="">In “Due soon”, a few days ahead</option><option value="0">On the day</option><option value="1">1 day before</option><option value="2">2 days before</option><option value="3">3 days before</option><option value="7">1 week before</option><option value="14">2 weeks before</option><option value="30">1 month before</option></select></label><p class="hint">This job is in the future. It shows on the calendar, and you get a reminder in Due soon and when you open the app.</p></div>
+   <div class="row3"><label>Delivery due<input id="fdue" type="date"></label><label>Delivered to client on<input id="fdone" type="date"></label><p class="hint" id="fdoneh">Fills in when every reel is delivered.</p></div>
+   <p class="hint" id="fpayh"></p>
+   <label class="chk" id="fadvrow"><input type="checkbox" id="fadv"> Amount or advance received now (opens Record receipt after saving)</label>
+   <fieldset id="fsshoot"><legend>Shoot</legend>
+   <div class="row3">
+    <label>Shot by<select id="fby" class="ppl"></select></label>
+    <label class="s-on">Pay<select id="fsb"><option value="fixed">Fixed fee</option><option value="reel">Per reel</option><option value="day">Per day</option><option value="dayreel">Per day + per reel</option><option value="salary">Monthly salary</option></select></label>
+    <label class="s-on s-nosal">Fee paid<select id="fspaid"><option>No</option><option>Yes</option></select></label>
+   </div>
+   <div class="row3 s-on s-nosal">
+    <label class="s-rate"><span class="s-rl">Rate per reel</span><input id="fsr" inputmode="decimal" placeholder="e.g. 100"></label>
+    <label class="s-days">Days<input id="fsd" type="number" min="0" step="0.5" value="1"></label>
+    <label class="s-rate2">Rate per reel<input id="fsr2" inputmode="decimal" placeholder="e.g. 500"></label>
+    <label>Shoot fee<input id="fsfee" placeholder="e.g. 300"></label>
+   </div>
+   <p class="hint s-on s-sal">Covered by this employee's monthly salary.</p>
+  </fieldset>
+  <fieldset id="fsedit"><legend>Editing</legend>
+   <div class="row3">
+    <label>Edited by<select id="feby" class="ppl"></select></label>
+    <label class="e-on">Pay<select id="feb"><option value="fixed">Fixed fee</option><option value="reel">Per reel</option><option value="day">Per day</option><option value="dayreel">Per day + per reel</option><option value="salary">Monthly salary</option></select></label>
+    <label class="e-on e-nosal">Fee paid<select id="fepaid"><option>No</option><option>Yes</option></select></label>
+   </div>
+   <div class="row3 e-on e-nosal">
+    <label class="e-rate"><span class="e-rl">Rate per reel</span><input id="fer" inputmode="decimal" placeholder="e.g. 100"></label>
+    <label class="e-days">Days<input id="fed" type="number" min="0" step="0.5" value="1"></label>
+    <label class="e-rate2">Rate per reel<input id="fer2" inputmode="decimal" placeholder="e.g. 500"></label>
+    <label>Edit fee<input id="fefee" placeholder="e.g. 300"></label>
+   </div>
+   <p class="hint e-on e-sal">Covered by this employee's monthly salary.</p>
+  </fieldset>
+  <fieldset><legend>Reels, carousels, slides and photos</legend>
+  <div class="addl">
+   <label>Add<input id="gn" type="number" min="1" max="200" value="1"></label>
+   <label>Type<select id="gk"></select></label>
+   <label>Languages (optional)<input id="gl" placeholder="e.g. English, Hindi, Tamil, or just 3"></label>
+   <button type="button" id="gadd">+ Add</button>
+  </div>
+  <p class="hint" id="ginfo" aria-live="polite"></p>
+  <div class="bulk" id="bulk">
+   <div class="bulkh"><label>Select<select id="bsel"></select></label><b id="bcount" aria-live="polite"></b></div>
+   <div class="bulkf" id="bulkf">
+    <label>Type<select id="bk"></select></label>
+    <label>Stage<select id="bst"><option value="">No change</option><option value="todo">To edit</option><option value="editing">Editing</option><option value="completed">Completed</option><option value="delivered">Delivered</option></select></label>
+    <label>Due date<input id="itdue" type="date"></label>
+    <label>Delivered on<input id="itdel" type="date"></label>
+    <div class="bulkb"><button type="button" id="bapply" class="primary">Apply to selected</button><button type="button" id="bclr">Clear their dates</button><button type="button" id="brm" class="danger">Remove selected</button></div>
+   </div>
+  </div>
+  <label style="max-width:160px">Total items<input id="fn" type="number" min="0" max="200" value="1"></label>
+  <div class="rr rh" aria-hidden="true"><span></span><span>Type</span><span>Name</span><span>Stage</span><span>Due (if different)</span><span>Delivered</span><span></span></div><div class="rl" id="rows"></div>
+  </fieldset>
+  <fieldset><legend>Reimbursable expenses</legend>
+   <div class="rl" id="exps"></div>
+   <div><button type="button" id="expadd">+ Add expense</button></div>
+   <p class="hint">Travel, stay and similar costs the client pays back at actual. They're added to bills without GST.</p>
+  </fieldset>
+  <label>Notes<textarea id="fnotes" rows="3"></textarea></label>
+  <label class="chk"><input type="checkbox" id="fnrep"> Show these notes in the client report</label>
+  <div class="fa">
+   <button type="button" class="close">Cancel</button>
+   <button type="submit" class="primary">Save</button>
+  </div>
+ </form>
+</dialog>
+
+<dialog id="sdlg">
+ <form id="sfrm">
+  <h3>Settings</h3>
+  <div class="sets"><nav id="snav" aria-label="Settings sections"></nav><div class="spans">
+  <fieldset data-sp="biz"><legend>Business details</legend>
+<div class="row"><label>Business name (shown on PDF reports)<input id="sbiz"></label><label>Your name on this Mac<input id="sme" placeholder="e.g. Ajai"></label></div><p class="hint">Your name is shown to the other Mac when you change a job.</p>   <div class="row"><label>Legal name on bills<input id="s_legal" placeholder="e.g. Storycraft – Creative Agency"></label><label>Phone<input id="s_phone"></label></div>
+   <label>Address<textarea id="s_address" rows="2"></textarea></label>
+   <div class="row3"><label>State<input id="s_state" list="stlist" placeholder="e.g. Kerala"></label><label>Email<input id="s_email"></label><label>PAN<input id="s_pan" maxlength="10"></label></div>
+  </fieldset>
+  <fieldset data-sp="brand"><legend>Logo and signature</legend>
+<div class="hd"><span id="slogo"></span><button type="button" id="slogob">Choose logo</button></div>
+   <div class="hd"><span id="ssig" class="hint">No signature yet</span><span class="acts"><button type="button" id="ssigb">Add signature</button><button type="button" id="ssigx" class="hide">Remove</button></span></div>
+   <p class="hint">A PNG of your signature (transparent background works best) is placed at “Authorised signatory” on bills and receipts. It’s stored encrypted with a password, which you type each time a bill or receipt is made.</p>
+   <input id="ssigf" type="file" accept="image/png,image/jpeg" hidden>
+   <input id="slogof" type="file" accept="image/png,image/jpeg" hidden>
+  </fieldset>
+  <fieldset data-sp="look"><legend>Appearance</legend>
+   <p class="hint">Choose how the app looks on this Mac. Auto follows your Mac’s light or dark setting.</p>
+   <div class="fil" id="themes"><button type="button" data-th="dark">Dark</button><button type="button" data-th="light">Light</button><button type="button" data-th="auto">Auto</button></div>
+  </fieldset>
+  <fieldset data-sp="bank"><legend>Bank and UPI</legend>
+   <div class="row"><label>Account name<input id="s_bankName"></label><label>Account number<input id="s_accNo"></label></div>
+   <div class="row3"><label>Bank<input id="s_bank"></label><label>IFSC<input id="s_ifsc"></label><label>UPI ID<input id="s_upi"></label></div>
+   <div class="row"><label>SWIFT / BIC code (for clients abroad)<input id="s_swift" placeholder="e.g. DBSSINBB"></label><label>LUT ARN (export of services without GST)<input id="s_lut" placeholder="Only if GST registered"></label></div>
+<label class="chk"><input type="checkbox" id="s_upiQr"> Print a UPI QR code for the amount due on bills (needs your UPI ID)</label>
+  </fieldset>
+  <fieldset data-sp="bills"><legend>Bill numbers and terms</legend>
+<div class="row3"><label>Bill number prefix<input id="s_prefix"></label><label>First bill number<input id="s_start" type="number" min="1"></label><label>Header colour<input id="s_color" type="color"></label></div><label class="chk"><input type="checkbox" id="s_fyNum"> Number bills by financial year, e.g. SC/26-27/001 (restarts every April)</label><label>Payment terms (one per line)<textarea id="s_terms" rows="3"></textarea></label>
+  </fieldset>
+  <fieldset data-sp="quotes"><legend>Quotations</legend>
+<div class="row3"><label>Quotation prefix<input id="s_quotePrefix"></label><label>Quotes valid for (days)<input id="s_quoteValid" type="number" min="1"></label><label>Usual advance (%)<input id="s_quoteAdv" type="number" min="0" max="100"></label></div>
+  </fieldset>
+  <fieldset data-sp="tax"><legend>GST and TDS</legend>
+   <label class="chk"><input type="checkbox" id="s_gstReg"> I'm registered for GST (new bills default to Tax invoice, and GST on bills counts in what clients owe)</label>
+   <div class="row3"><label>Your GSTIN<input id="s_gstin" maxlength="15"></label><label>GST rate %<input id="s_gstRate" inputmode="decimal"></label><label>SAC code<input id="s_sac"></label></div>
+   <p class="hint">Tax invoices use CGST + SGST when you and the client are in the same state, and IGST when not. SAC 998383 covers photography and videography; check it with your accountant.</p>
+  
+<label>TDS rate clients usually deduct (%)<input id="s_tdsRate" inputmode="decimal"></label>
+  </fieldset>
+  <fieldset data-sp="plans"><legend>Bill days and monthly plans</legend>
+<div class="row"><label>When the monthly bill is made<select id="s_planBill"><option value="none">No reminder</option><option value="start">In advance, on the 1st of the month</option><option value="end">At month end, on the last day</option></select></label><label>Monthly plan income counts in<select id="s_planIncome"><option value="plan">The plan month</option><option value="received">The month it’s received</option></select></label></div><label>When other work is billed (per reel, per day or fixed)<select id="s_jobBill"><option value="done">As soon as the job is delivered</option><option value="end">At month end, on the last day</option><option value="after">After the month ends, on the 1st of the next month</option><option value="none">No reminder</option></select></label><p class="hint">From that day the work shows in Reminders and on the calendar until you create its bill. It is never counted as overdue before it is billed. You can choose a different day for any client in their profile.</p>
+  </fieldset>
+  <fieldset data-sp="due"><legend>Deadlines</legend>
+<div class="row"><label>Delivery due (days after shoot)<input id="s_dueDays" type="number" min="0"></label><label>“Due soon” looks ahead (days)<input id="s_soonDays" type="number" min="1"></label></div>
+  </fieldset>
+  <fieldset data-sp="items"><legend>Items in a new job</legend>
+<label>Item types in jobs (one per line)<textarea id="s_itemTypes" rows="6" placeholder="Reel&#10;Carousel&#10;Story"></textarea></label><div><b style="font-size:13px">A new job starts with</b><input type="hidden" id="s_newItems"><div id="defs" style="display:grid;gap:8px;margin-top:8px"></div>
+    <p class="hint" style="margin:6px 0">Leave the list empty to start with no items. You can always change them in the job.</p><button type="button" class="sm" id="defadd">+ Add a line</button></div>
+  </fieldset>
+  <fieldset data-sp="revs"><legend>Revisions</legend>
+    <label class="chk"><input type="checkbox" id="s_revOn"> Track revisions on each reel</label>
+    <label>Free revisions per reel (later ones are marked chargeable)<input id="s_revFree" type="number" min="0"></label>
+    <label class="chk"><input type="checkbox" id="s_revInBills"> Show revisions on detailed bills (e.g. “Reel 1, 3 revisions, 1 chargeable”)</label>
+    <label class="chk"><input type="checkbox" id="s_revInReport"> Include a revision summary in client reports</label>
+   
+  </fieldset>
+  <fieldset data-sp="lexps"><legend>Expense lists</legend>
+<p class="hint">One item per line. These fill the drop-down lists across the app.</p><div class="row"><label>Reimbursable expense types<textarea id="s_expTypes" rows="8"></textarea></label><label>Business expense categories<textarea id="s_costCats" rows="8"></textarea></label></div>
+  </fieldset>
+  <fieldset data-sp="lpay"><legend>Payment modes</legend>
+<p class="hint">One item per line. These fill the drop-down lists across the app.</p><label>Payment modes<textarea id="s_payModes" rows="7"></textarea></label>
+  </fieldset>
+  <fieldset data-sp="lsrcs"><legend>Lead sources</legend>
+<p class="hint">One item per line. These fill the drop-down lists across the app.</p><label>Lead sources<textarea id="s_leadSources" rows="8"></textarea></label>
+  </fieldset>
+  <fieldset data-sp="lock"><legend>App lock (this Mac)</legend>
+    <p class="hint" id="lockh">Ask for a PIN when the app opens and after it sits idle. A simple lock against prying eyes; your data in Google Drive is not encrypted by it.</p>
+    <div class="row3"><label>New PIN (4 to 8 digits)<input id="lpin" type="password" inputmode="numeric" autocomplete="new-password" maxlength="8"></label><label>Lock after idle (minutes)<input id="s_lockMins" type="number" min="1"></label><div class="acts" style="align-self:end"><button type="button" id="lset">Set PIN</button><button type="button" id="lrm">Remove PIN</button></div></div>
+   
+  </fieldset>
+  <fieldset data-sp="drive"><legend id="sdleg">Data in Google Drive</legend>
+   <p class="path" id="spath"></p>
+   <p class="hint" id="smaconly"></p>
+   <div class="acts"><button type="button" id="sopen">Show in Finder</button><button type="button" id="sfold">Change folder</button><button type="button" id="stodrive" class="hide">Move my data to Google Drive</button></div>
+  </fieldset>
+  <fieldset data-sp="store"><legend>Storage on this Mac</legend>
+    <label class="chk"><input type="checkbox" id="s_fullPhotos"> Keep expense photos at full quality (uses much more Google Drive space)</label>
+    <p class="hint">On this Mac, everything is kept in one folder: <b>Data</b> (working copy and changes waiting to sync), <b>Documents</b> (bills, receipts, statements, reports, vouchers), <b>Attachments</b> (expense documents and full-size photos), <b>Backups</b> (one per day for the last month and one per month, overwritten so they never pile up) and <b>Settings</b> (a copy of your settings).</p>
+    <div class="acts" id="stfold"><button type="button" data-lf="">Data</button><button type="button" data-lf="Documents">Documents</button><button type="button" data-lf="Attachments">Attachments</button><button type="button" data-lf="backups">Backups</button><button type="button" data-lf="settings">Settings</button><button type="button" id="strest">Restore settings from this Mac</button></div>
+    <div class="acts"><button type="button" id="rsopen">Restore jobs, bills and payments…</button></div>
+    <div class="acts"><button type="button" id="stchk">Check storage use</button><button type="button" id="stcsv">Export spreadsheet (CSV)</button><button type="button" id="stlogo">Shrink logo</button><button type="button" id="stbak">Clean up old backups</button><button type="button" id="stdel">Delete unwanted data…</button><button type="button" id="stloc">Show this Mac’s copy</button></div>
+    <div id="stout"></div>
+   
+  </fieldset>
+  <fieldset data-sp="exp"><legend>Export and import</legend>
+   <p class="hint">Export makes one file with all your data, settings, logo, signature, bills, receipts and attachments. Import it in this app on another Mac or under another Google account to carry everything over. Records already there are kept; only missing ones are added.</p>
+   <div class="acts"><button type="button" id="sexp">Export everything</button><button type="button" id="simp">Import an export or backup file</button></div>
+  
+  </fieldset>
+  <fieldset data-sp="ca"><legend>Accounts for your CA</legend>
+<p class="hint">Makes one file for a financial year, month or any dates: sales, credit notes, money received, TDS, expenses, staff payments, balances and a day book, with copies of the documents for audit.</p><div class="acts"><button type="button" class="primary" id="sca">Make accounts file…</button></div>
+  </fieldset>
+  </div></div>
+  <div class="fa"><button type="button" class="close">Cancel</button><button type="submit" class="primary">Save settings</button></div>
+ </form>
+</dialog>
+
+<dialog id="rdlg">
+ <form id="rfrm">
+  <h3>Client report</h3>
+  <label>Client<select id="rclient" required></select></label>
+  <div class="chips" id="presets">
+   <button type="button" data-p="this">This month</button><button type="button" data-p="last">Last month</button><button type="button" data-p="year">This year</button><button type="button" data-p="all">All time</button>
+  </div>
+  <div class="row">
+   <label>From<input id="rfrom" type="date" required></label>
+   <label>To<input id="rto" type="date" required></label>
+  </div>
+  <label class="chk"><input type="checkbox" id="rpay"> Include amounts and payments</label>
+  <label class="chk"><input type="checkbox" id="rrev"> Include a revision summary</label>
+  <p class="hint" id="rinfo"></p>
+  <div class="fa"><button type="button" class="close">Cancel</button><button type="button" id="rprev">Preview</button><button type="submit" class="primary" id="rgo">Create PDF</button></div>
+ </form>
+</dialog>
+
+<dialog id="cadlg">
+ <form id="cafrm">
+  <h3>Accounts for your CA</h3>
+  <p class="hint">One file with sales, credit notes, money received, TDS, expenses, staff payments, balances and a day book for the period. Send it to your accountant to enter in their accounting software.</p>
+  <div class="chips" id="capre"><button type="button" data-p="fy">This financial year</button><button type="button" data-p="lfy">Last financial year</button><button type="button" data-p="q">Last quarter</button><button type="button" data-p="this">This month</button><button type="button" data-p="last">Last month</button></div>
+  <div class="row"><label>From<input id="cafrom" type="date" required></label><label>To<input id="cato" type="date" required></label></div>
+  <label class="chk"><input type="checkbox" id="cadocs" checked> Include copies of the bills, receipts, staff vouchers and expense documents (for audit)</label>
+  <p class="hint" id="cainfo"></p>
+  <p class="hint">With copies you get a .zip with the Excel workbook, a summary PDF and the documents in folders. Without, only the Excel workbook. Saved in Documents › Accounts for CA on this Mac.</p>
+  <div class="fa"><button type="button" class="close">Cancel</button><button type="submit" class="primary" id="cago">Create accounts file</button></div>
+ </form>
+</dialog>
+
+<dialog id="leadsdlg" class="wide">
+ <div class="pad">
+  <div class="hd"><h3>Leads</h3><span class="acts"><button type="button" id="limp" title="Excel (.xlsx) or CSV">Import from Excel</button><button type="button" id="lexp">Export to Excel</button><button type="button" id="lblank" title="An Excel sheet with the right columns to fill in">Blank sheet</button><button type="button" class="primary" id="lnew">+ New lead</button></span></div>
+  <div class="stats" id="lstats"></div>
+  <div class="bar"><input id="lq" type="search" placeholder="Search name, phone, what they want, source" aria-label="Search leads"><label class="chk"><input type="checkbox" id="llost"> Show lost leads</label></div>
+  <div class="board" id="lboard"></div>
+  <section class="card team" id="lsrc"></section>
+  <div class="fa"><button type="button" class="close">Close</button></div>
+ </div>
+</dialog>
+<dialog id="leaddlg" class="wide">
+ <form id="leadfrm">
+  <h3 id="leadt">New lead</h3>
+  <fieldset><legend>Who</legend>
+   <div class="row"><label>Name<input id="l_name" required placeholder="Person or company"></label><label>Contact person (optional)<input id="l_contact"></label></div>
+   <div class="row3"><label>Phone<input id="l_phone" type="tel"></label><label>Email<input id="l_email" type="email"></label><label>City / country<input id="l_city"></label></div>
+  </fieldset>
+  <fieldset><legend>Enquiry</legend>
+   <div class="row3"><label>Source<select id="l_source"></select></label><label>Stage<select id="l_stage"></select></label><label>Enquiry date<input id="l_date" type="date"></label></div>
+   <label>What they want<input id="l_need" placeholder="e.g. Wedding film, 4 reels a month, YouTube editing"></label>
+   <div class="row3"><label>Expected value<input id="l_value" inputmode="decimal" placeholder="e.g. 45000"></label><label>Currency<select id="l_cur"></select></label><label>Shoot / event date (optional)<input id="l_event" type="date"></label></div>
+   <label id="l_lostl" class="hide">Why it was lost<input id="l_lost" placeholder="e.g. Budget, chose someone else, no reply"></label>
+  </fieldset>
+  <fieldset><legend>Follow-up</legend>
+   <div class="row"><label>Follow up on<input id="l_follow" type="date"></label><label>What to do<input id="l_fnote" placeholder="e.g. Send quotation, call back"></label></div>
+   <p class="hint">Follow-ups show in Due soon and on the calendar.</p>
+  </fieldset>
+  <label>Notes<textarea id="l_notes" rows="2"></textarea></label>
+  <div id="lhist"></div>
+  <div class="fa"><button type="button" class="danger" id="ldel" hidden>Delete lead</button><button type="button" id="lquo" hidden>Make quotation</button><button type="button" id="lwon" hidden>Won: make client</button><span style="flex:1"></span><button type="button" class="close">Cancel</button><button class="primary">Save lead</button></div>
+ </form>
+</dialog>
+<dialog id="kdlg" style="width:min(400px,96vw)"><form id="kfrm">
+  <h3>Your own type</h3>
+  <label>Type name<input id="kname" maxlength="40" placeholder="e.g. Story, Poster, Thumbnail"></label>
+  <p class="hint">Leave it empty to use Other. It stays in the list once a job uses it; to keep the list short, edit it in Settings.</p>
+  <div class="fa"><button type="button" class="close">Cancel</button><button type="submit" class="primary">Use this type</button></div>
+</form></dialog>
+<dialog id="tdlg">
+ <form id="tfrm">
+  <h3 id="tt">Log contact</h3>
+  <div class="row"><label>Date<input id="t_date" type="date"></label><label>How<select id="t_type"><option>Call</option><option>WhatsApp</option><option>Email</option><option>Meeting</option><option>Instagram</option><option>Other</option></select></label></div>
+  <label>What was said<textarea id="t_note" rows="3" placeholder="e.g. Sent rates; they will confirm after talking to the family"></textarea></label>
+  <div class="row"><label>Next follow-up (optional)<input id="t_next" type="date"></label><label>Next step<input id="t_nnote" placeholder="e.g. Call to confirm"></label></div>
+  <div class="fa"><button type="button" class="close">Cancel</button><button class="primary">Save</button></div>
+ </form>
+</dialog>
+<dialog id="cdlg" class="wide">
+ <div class="pad">
+  <div class="hd"><h3>Clients</h3><button type="button" class="primary" id="cnew">+ New client</button></div>
+  <input id="cq" type="search" placeholder="Search name, contact, GSTIN, PAN, city" aria-label="Search clients">
+  <ul class="emps clist" id="clist"></ul>
+  <div class="fa"><button type="button" class="close">Close</button></div>
+ </div>
+</dialog>
+
+<dialog id="pdlg" class="wide">
+ <form id="pfrm">
+  <h3 id="pt">New client</h3>
+  <p class="hint">Nothing here is required. Fill in what you have.</p>
+  <fieldset><legend>Basic details</legend>
+   <div class="row"><label>Client name<input id="c_name"></label><label>Contact person<input id="c_contact"></label></div>
+   <div class="row"><label>Phone<input id="c_phone" type="tel"></label><label>Email<input id="c_email" type="email"></label></div>
+  </fieldset>
+  <fieldset><legend>Address</legend>
+   <label>Address<textarea id="c_address" rows="2"></textarea></label>
+   <div class="row3"><label>City<input id="c_city"></label><label>State<input id="c_state" list="stlist" placeholder="e.g. Kerala"></label><label>PIN code<input id="c_pin" inputmode="numeric"></label></div>
+   <label>Country<input id="c_country" placeholder="India"></label>
+  </fieldset>
+  <fieldset><legend>Compliance</legend>
+   <label>Legal / billing name<input id="c_billName" placeholder="As it should appear on bills"></label>
+   <div class="row"><label>GSTIN<input id="c_gstin" maxlength="15" placeholder="e.g. 32ABCDE1234F1Z5"></label><label>PAN<input id="c_pan" maxlength="10" placeholder="e.g. ABCDE1234F"></label></div>
+   <div class="row3"><label>TAN<input id="c_tan"></label><label>CIN / LLPIN<input id="c_cin"></label><label>Udyam (MSME) no.<input id="c_udyam"></label></div>
+   <p class="hint owe" id="cwarn"></p>
+  </fieldset>
+  <fieldset><legend>Currency</legend>
+   <label>Currency for this client<select id="c_cur"></select></label>
+   <p class="hint" id="c_curh">Rupees unless you choose another. This client’s jobs, bills and receipts are in this currency; Dashboard totals are converted to INR at that day’s rate.</p>
+  </fieldset>
+  <fieldset><legend>Default payment</legend>
+   <div class="row3">
+    <label>Billing type<select id="c_bill"><option value="">None</option><option value="fixed">Fixed amount</option><option value="reel">Per reel / item</option><option value="day">Per day</option><option value="monthly">Monthly plan</option></select></label>
+    <label id="c_ratel"><span id="c_ratet">Rate per reel</span><input id="c_rate" inputmode="decimal"></label>
+    <label class="c_tier">Reels included<input id="c_incl" type="number" min="0" placeholder="optional"></label>
+    <label class="c_tier">Each extra reel<input id="c_extra" inputmode="decimal" placeholder="optional"></label>
+    <label id="c_feel">Monthly fee<input id="c_fee" inputmode="decimal"></label>
+    <label id="c_froml">Plan starts<input id="c_from" type="month"></label>
+    <label id="c_tol">Plan ends (optional)<input id="c_to" type="month"></label>
+   </div>
+   <div id="c_pausel" class="hide" style="display:grid;gap:8px"><b style="font-size:13px">Paused months</b><div class="addrow"><input id="c_pm" type="month" aria-label="Month to pause"><button type="button" id="c_pbtn">Pause this month</button></div><input id="c_pause" type="hidden"><div class="chips" id="c_pchips"></div><p class="hint">Paused months aren’t charged and don’t show as due. Leave “Plan ends” empty while the plan is running.</p></div>
+   <div class="row" id="c_invl"><label>When the monthly bill is made<select id="c_invWhen"></select></label><label id="c_invDayl">Day (1–31)<input id="c_invDay" type="number" min="1" max="31" placeholder="e.g. 25"></label></div>
+   <div class="row3" id="c_two"><label>Second billing type (optional)<select id="c_bill2"></select></label>
+    <label id="c_rate2l"><span id="c_rate2t">Rate per reel</span><input id="c_rate2" inputmode="decimal"></label>
+    <label class="c_tier2">Reels included<input id="c_incl2" type="number" min="0" placeholder="optional"></label>
+    <label class="c_tier2">Each extra reel<input id="c_extra2" inputmode="decimal" placeholder="optional"></label></div>
+   <p class="hint" id="c_twoh">For a client with both, such as a monthly plan and some reels charged per reel: choose Monthly plan as the billing type above and Per reel here. You pick which one applies on each job. A changed rate applies to new jobs.</p>
+   <div class="row"><label><span id="c_jobWhent">When the bill is made</span><select id="c_jobWhen"></select></label><label id="c_jobDayl">Day (1–31)<input id="c_jobDay" type="number" min="1" max="31" placeholder="e.g. 5"></label></div>
+   <label>Payment due in (days after the bill)<input id="c_terms" type="number" min="0" placeholder="e.g. 15"></label>
+   <p class="hint">New jobs for this client use this payment. You can still set a separate payment on any job.</p>
+   <p class="hint" id="c_hist"></p>
+  </fieldset>
+  <label class="chk" id="c_revl"><input type="checkbox" id="c_revs"> Track reel revisions for this client</label>
+  <label>Notes<textarea id="c_notes" rows="2"></textarea></label>
+  <div class="fa"><button type="button" id="pdel" hidden>Delete client</button><button type="button" class="close">Cancel</button><button type="submit" class="primary">Save client</button></div>
+ </form>
+</dialog>
+
+<dialog id="ldlg" class="wide">
+ <div class="pad">
+  <div class="hd"><h3>Bills</h3><button type="button" class="primary" id="bnew">+ New bill</button></div>
+  <ul class="emps clist" id="ilist"></ul>
+  <div class="fa"><button type="button" class="close">Close</button></div>
+ </div>
+</dialog>
+
+<dialog id="bdlg" class="wide">
+ <form id="bfrm">
+  <h3>New bill</h3>
+  <div class="bdraft hide" id="bdraft"><span></span><button type="button" id="bskip">Skip this one</button></div>
+  <div class="row">
+   <label>Client<select id="bclient"></select></label>
+   <label>Layout<select id="bmode"><option value="detail">Detailed (each job and its reels)</option><option value="summary">Summary (totals only)</option><option value="amount">Amount only (no item counts)</option></select></label>
+  </div>
+  <label class="chk"><input type="checkbox" id="bshow" checked> Show the reels delivered on the bill</label>
+  <label>Bill for<select id="bkind"><option value="all">Services and reimbursable expenses</option><option value="services">Services only</option><option value="reimb">Reimbursement only (separate expense bill)</option></select></label>
+  <div class="chips" id="bpre"><button type="button" data-p="this">This month</button><button type="button" data-p="last">Last month</button><button type="button" data-p="next" title="Bill a monthly plan in advance">Next month</button><button type="button" data-p="year">This year</button><button type="button" data-p="all">All time</button></div>
+  <div class="row"><label>From<input id="bfrom" type="date"></label><label>To<input id="bto" type="date"></label></div>
+  <div id="bjobs" class="picks"></div>
+  <div class="row3"><label>Bill number<input id="bno"></label><label>Bill date<input id="bdate" type="date"></label><label>Due date<input id="bdue" type="date"></label></div>
+  <div class="row">
+   <label id="btypel">Bill type<select id="btype"><option value="invoice">Invoice (no GST)</option><option value="tax">Tax invoice (GST)</option></select></label>
+   <label id="bgstl">GST rate %<input id="bgst" inputmode="decimal" value="18"></label>
+  </div>
+  <label>Notes on the bill<textarea id="bnotes" rows="2"></textarea></label>
+  <label class="chk hide" id="bdocsl"><input type="checkbox" id="bdocs" checked> Attach receipt images to the bill PDF</label>
+  <div class="row hide" id="bfxrow"><label><span id="bfxl">Exchange rate on the bill date (1 USD in INR)</span><input id="bfx" inputmode="decimal" placeholder="e.g. 92.40"></label><p class="hint" id="bfxh" style="align-self:end"></p></div>
+  <div id="bstbox" class="hide"><label><span id="bstt">Client’s state</span><select id="bstsel"></select></label><p class="hint">Needed for a tax invoice: it decides between CGST + SGST and IGST. It is saved in the client’s profile.</p></div>
+  <div class="bsum" id="bsum"></div>
+  <div class="fa"><button type="button" class="close">Cancel</button><button type="button" id="bprev">Preview</button><button type="submit" class="primary" id="bgo">Create bill (PDF)</button></div>
+ </form>
+</dialog>
+
+<dialog id="pldlg" class="wide">
+ <div class="pad">
+  <div class="hd"><h3>Amount received</h3><button type="button" class="primary" id="rcnew">+ Record receipt</button></div>
+  <ul class="emps clist" id="rclist"></ul>
+  <div class="fa"><button type="button" class="close">Close</button></div>
+ </div>
+</dialog>
+
+<dialog id="srdlg" class="wide">
+ <div class="pad">
+  <div class="hd"><h3>Search everything</h3></div>
+  <div class="bar"><input id="srq" type="search" placeholder="Name, bill or receipt number, amount, place, phone, project" aria-label="Search everything" autocomplete="off"></div>
+  <p class="hint" id="srhint">Finds clients, jobs, bills, receipts, quotations, leads, expenses and staff payments. Press ⌘K any time to open this.</p>
+  <ul class="emps clist" id="srlist"></ul>
+ </div>
+</dialog>
+<dialog id="colldlg" class="wide">
+ <div class="pad">
+  <div class="hd"><h3>Collect payments</h3></div>
+  <section class="sec"><h4>Clients who owe you</h4><p class="hint">Longest overdue first. Send a reminder by WhatsApp or email in one click; the message lists what is due with your UPI and bank details, and the date is kept here. Work that is still waiting for its bill is left out of the message.</p>
+  <div class="paysum" id="cpsum"></div>
+  <div class="scroll" id="cpage"></div>
+  <ul class="emps clist" id="cplist"></ul></section>
+  <section class="sec"><h4>Receipts not matched to bills or jobs</h4>
+  <p class="hint">Money received that is not yet set against a bill, job or plan month. Receipts you imported from a sheet start here. “Match” ticks the oldest dues first; change the ticks if needed, then save.</p>
+  <ul class="emps clist" id="cpun"></ul></section>
+ </div>
+</dialog>
+<dialog id="pfdlg" class="wide">
+ <div class="pad">
+  <div class="hd"><h3>Profit</h3><span class="acts"><select id="pffy" aria-label="Financial year"></select></span></div>
+  <p class="hint">What each client earns you: the job and plan fees (with expenses charged to the client), minus the staff fees and expenses on those jobs. Salaries and business expenses come off at the bottom. Fees are counted by job date, not by when they are paid.</p>
+  <div class="paysum" id="pfsum"></div>
+  <section class="sec"><h4>By client</h4><div class="scroll" id="pftab"></div></section>
+ </div>
+</dialog>
+<dialog id="txdlg" class="wide">
+ <div class="pad">
+  <div class="hd"><h3>Tax summary</h3><span class="acts"><select id="txfy" aria-label="Financial year"></select></span></div>
+  <section class="sec"><h4>GST by month</h4>
+  <p class="hint">GST you charged on bills, less credit notes. Type the GST you paid on your own purchases (input credit) for each month to see what is left to pay.</p>
+  <div class="scroll" id="txgst"></div></section>
+  <section class="sec"><h4>Income tax, rough estimate</h4>
+  <p class="hint">A guide only, not tax advice. Profit is taken from the Profit page; set the rate your CA suggests. Advance tax is due only if the tax left after TDS is ₹10,000 or more.</p>
+  <div class="row3"><label>Tax rate on profit (%)<input id="txrate" inputmode="decimal" placeholder="e.g. 20"></label></div>
+  <div class="paysum" id="txsum"></div>
+  <div class="scroll" id="txadv"></div></section>
+  <section class="sec"><div class="hd"><h4>TDS credit</h4><span class="acts"><button type="button" id="tdx">Export to Excel</button></span></div>
+  <p class="hint">Tax your clients deducted before paying you, from the receipts you entered, for the year chosen above. It is credit against your income tax: claim it in your return and check it against Form 26AS. Ask a client for the TDS certificate (Form 16A) if the amount is missing there.</p>
+  <div class="paysum" id="tdsum"></div>
+  <div class="scroll" id="tdcl"></div>
+  <h4 style="margin:16px 0 6px">Every receipt with TDS</h4>
+  <div class="scroll" id="tdls"></div></section>
+ </div>
+</dialog>
+<dialog id="iedlg" class="wide">
+ <div class="pad">
+  <div class="hd"><h3>Import and export</h3></div>
+  <p class="hint">Take each part of your records out as an Excel sheet, or bring a sheet in. Exports are saved in Documents › Spreadsheets on this Mac. For an import, a blank sheet shows the columns to fill in; rows already in the app are never doubled.</p>
+  <ul class="emps clist" id="ielist"></ul>
+ </div>
+</dialog>
+<dialog id="pidlg" class="wide">
+ <div class="pad">
+  <div class="hd"><h3>Amount paid</h3><button type="button" class="primary" id="pinew">Pay staff</button></div>
+  <p class="hint">Everything you have paid out: staff, job expenses and business bills, by the date it was paid. Staff payments can be opened as a voucher or salary slip again.</p>
+  <div class="bar"><select id="pimon" aria-label="Month"></select><select id="picat" aria-label="Type of payment"></select><input id="piq" type="search" placeholder="Search name or details" aria-label="Search"></div>
+  <div class="paysum" id="pisum"></div>
+  <ul class="emps clist" id="pilist"></ul>
+  <div class="fa"><button type="button" class="close">Close</button></div>
+ </div>
+</dialog>
+
+<dialog id="rmdlg" class="wide">
+ <div class="pad">
+  <div class="hd"><h3>Reminders</h3></div>
+  <section class="sec"><h4>Bills to create</h4><p class="hint">Work that is not on a bill yet, one entry per client. Set the bill day for each client in their profile, or for everyone in Settings › Bill days.</p>
+  <div class="paysum" id="rmsum"></div>
+  <div class="acts hide" id="rmall"><button type="button" class="primary" id="rmgo"></button><span class="hint">Each bill is filled in for you. Check it, change it if needed, and create it. The next one opens by itself.</span></div>
+  <ul class="emps clist" id="rmlist"></ul></section>
+ </div>
+</dialog>
+
+<dialog id="cbdlg" class="wide">
+ <div class="pad">
+  <div class="hd"><h3>Cash &amp; bank</h3><span class="acts"><button type="button" id="cbx">Export to Excel</button></span></div>
+  <p class="hint">Every receipt and payment by the date it happened, with a running balance. The account comes from the payment mode: Cash, or Bank and UPI for everything else. Entries with no payment mode are listed as Not specified.</p>
+  <section class="sec"><h4>Opening balances</h4>
+   <div class="row3"><label>Cash in hand<input id="cbo_cash" inputmode="decimal" placeholder="0"></label><label>Bank and UPI<input id="cbo_bank" inputmode="decimal" placeholder="0"></label><label>Count entries from<input id="cbo_from" type="date"></label></div>
+   <p class="hint">Type what you had on the date above. Leave the date empty to count everything from the start.</p></section>
+  <div class="bar"><select id="cbacc" aria-label="Account"></select><select id="cbmon" aria-label="Month"></select><input id="cbq" type="search" placeholder="Search name or details" aria-label="Search"></div>
+  <div class="paysum" id="cbsum"></div>
+  <section class="sec"><h4>Book</h4><div id="cbtab"></div></section>
+  <div class="fa"><button type="button" class="close">Close</button></div>
+ </div>
+</dialog>
+
+<dialog id="rcdlg" class="wide">
+ <form id="rcfrm">
+  <h3>Record receipt</h3>
+  <div class="row"><label>Client<select id="rcclient"></select></label><label>Receipt date<input id="rcdate" type="date"></label></div>
+  <div class="row3"><label>Amount received (lower it for a part payment)<input id="rcamt" inputmode="decimal" placeholder="e.g. 5000"></label><label>TDS (on value before GST) <button type="button" class="sm ghost" id="rctdsb" style="min-height:24px;padding:0 6px">Apply %</button><input id="rctds" inputmode="decimal" placeholder="0"></label><label>Mode<select id="rcmode"><option>UPI</option><option>Bank transfer</option><option>Cash</option><option>Cheque</option><option>Card</option><option>Other</option></select></label><label>Reference (UTR, cheque no.)<input id="rcref"></label></div>
+  <div class="row hide" id="rcfxrow"><label><span id="rcfxl">Exchange rate on the receipt date (1 USD in INR)</span><input id="rcfx" inputmode="decimal" placeholder="e.g. 92.40"></label><p class="hint" id="rcfxh" style="align-self:end"></p></div>
+  <p class="hint" id="rchint">Tick what this receipt is for, or type an amount against each job, bill month or expense. Typing only the amount received fills the oldest items first. Anything extra is kept as client credit or as an advance on a job.</p><p class="hide"> The amount fills in from your selection; lower it for an advance or part payment, and record the rest later in as many payments as needed. Leave everything unticked to record a general advance on a job.</p>
+  <div id="rcitems" class="picks tall"></div>
+  <div id="rccrrow" class="hide"><label class="chk"><input type="checkbox" id="rcusecr"> <span id="rccrtxt"></span></label></div>
+  <label id="rcadvrow" class="hide">Extra amount goes to<select id="rcadv"></select></label>
+  <div id="rcsum" class="paysum"></div>
+  <p class="hint"><button type="button" class="sm" id="rcfull">Pay the ticked items in full</button></p>
+  <p class="hint" id="rcinfo"></p>
+  <div class="row"><label>Receipt number<input id="rcno"></label><label>Note on the receipt<input id="rcnote"></label></div>
+  <label class="chk"><input type="checkbox" id="rcpdf" checked> Create a receipt PDF for the client</label>
+  <div class="fa"><button type="button" class="close">Cancel</button><button type="submit" class="primary" id="rcgo">Save receipt</button></div>
+ </form>
+</dialog>
+
+<dialog id="exdlg"><form id="exfrm"><h3>What to include</h3><p class="hint" id="exsub"></p>
+ <label class="chk" id="exvarl"><input type="checkbox" id="exvar"> Show job fees as one line of variable pay</label>
+ <label class="chk"><input type="checkbox" id="exwork"> Add a page with the work done (jobs, shoots, deliveries)</label>
+ <label class="chk"><input type="checkbox" id="exatt"> Add attendance details (present, leave, half days, week off)</label>
+ <p class="hint">Asked every time. Leave all three empty for the plain document.</p>
+ <div class="fa"><button type="button" class="close">Cancel</button><button type="submit" class="primary">Continue</button></div></form></dialog>
+<dialog id="spdlg" class="wide">
+ <form id="spfrm">
+  <h3>Pay staff</h3>
+  <div class="row"><label>Employee<select id="spname"></select></label><label>Payment date<input id="spdate" type="date"></label></div>
+  <p class="hint">Unpaid shoot fees, editing fees and salary months for this person. Pay part of it now by typing it under Part payment; the rest stays due and you can pay it in later instalments.</p>
+  <div id="spitems" class="picks tall"></div>
+  <div class="hd"><b style="font-size:13px">Bonuses and deductions</b><span class="acts"><button type="button" class="sm" id="spadvg" title="Money you give now and take back from later pay">Advance given</button><button type="button" class="sm" id="spadvr">Recover advance</button><button type="button" class="sm" id="spadd">+ Add a line</button></span></div>
+  <p class="hint" id="spadvh" hidden></p>
+  <div id="spadjs" style="display:grid;gap:8px"></div>
+  <p class="hint">Add as many as you need: festival bonus, overtime, travel allowance, advance taken back, loss or damage…</p>
+  <div class="row3"><label>Mode<select id="spmode"><option>UPI</option><option>Bank transfer</option><option>Cash</option><option>Cheque</option><option>Other</option></select></label><label>Reference<input id="spref"></label><label>Voucher number<input id="spno"></label></div>
+  <label>Note<input id="spnote"></label>
+  <label>Part payment (leave empty to pay the final amount in full)<input id="spamt" inputmode="decimal"></label>
+  <div id="spsum" class="paysum"></div>
+  <p class="hint" id="spinfo"></p>
+  <label>Document to create<select id="spdoc"><option value="voucher">Payment voucher</option><option value="slip">Salary slip</option><option value="">None</option></select></label>
+  <p class="hint">To use a salary slip for someone every time, choose it under Employees, where you can also add their designation, PAN and bank account.</p>
+  <div class="fa"><button type="button" class="close">Cancel</button><button type="submit" class="primary" id="spgo">Save payment</button></div>
+ </form>
+</dialog>
+
+<dialog id="xdlg">
+ <form id="xfrm">
+  <h3>Business expense</h3>
+  <p class="hint">Costs not tied to one job, such as rent, equipment or software. Job travel and stay go on the job itself.</p>
+  <label id="xwhenl">When is it paid<select id="xwhen"><option value="now">Paid already</option><option value="later">Pay later (adds it to Bills to pay)</option></select></label>
+  <div class="row"><label><span id="xdatel">Date</span><input id="xdate" type="date" required></label><label>Category<select id="xcat"></select></label></div>
+  <div class="row hide" id="xlater"><label>To whom (vendor or person)<input id="xvend" list="pbvl" placeholder="e.g. Landlord, Adobe"></label><label>Pay by (due date)<input id="xdue" type="date"></label></div>
+  <label>Details<input id="xdesc" placeholder="e.g. Adobe subscription"></label>
+  <div class="er" id="xdocs" data-docs="[]" style="grid-template-columns:1fr;border:0;padding:0"><div class="edocs"><label class="attach"><input type="file" class="efile" multiple accept="image/*,application/pdf" hidden>📎 Attach bill, invoice or receipt</label><span class="dl"></span></div></div>
+  <div id="xsum" class="paysum"></div>
+  <div class="row"><label><span id="xamtl">Amount</span><input id="xamt" inputmode="decimal" required></label><label id="xmodel">Paid by<select id="xmode"><option>UPI</option><option>Bank transfer</option><option>Cash</option><option>Card</option><option>Other</option></select></label></div>
+  <div class="fa"><button type="button" class="close">Cancel</button><button type="submit" class="primary">Save expense</button></div>
+ </form>
+</dialog>
+<dialog id="pvdlg" class="pv"><div class="pad"><div class="hd"><h3 id="pvt">Preview</h3></div><p id="pvmsg" style="margin:6px 0 2px">The PDF is open in the <b>Preview</b> app. Check it there; you can print from Preview with ⌘P.</p><iframe id="pvf" title="Document preview" class="hide"></iframe><p class="hint" id="pvh"></p><div class="fa"><button type="button" class="close">Back</button><button type="button" id="pvprint">Open again</button><button type="button" class="primary" id="pvsave">Save PDF</button></div></div></dialog>
+<dialog id="cpdlg" class="wide"><div class="pad"><div class="hd"><h3 id="cpt">Client</h3><span class="acts" id="cpacts"></span></div><div id="cpbody"></div><div class="fa"><button type="button" class="close">Close</button></div></div></dialog>
+<dialog id="pbdlg" class="wide"><div class="pad"><div class="hd"><h3>Bills to pay</h3><button type="button" class="primary" id="pbnew">+ Add bill</button></div><p class="hint" id="pbsum"></p><ul class="emps clist" id="pblist"></ul><div class="fa"><button type="button" class="close">Close</button></div></div></dialog>
+<dialog id="pbfdlg"><form id="pbfrm"><h3 id="pbft">Add a bill to pay</h3>
+ <div class="row"><label>From (vendor or person)<input id="pbv" list="pbvl" required placeholder="e.g. Landlord, Adobe, Rahul"></label><label>Category<select id="pbcat"></select></label></div>
+ <label>Details<input id="pbdesc" placeholder="e.g. Studio rent for January"></label>
+ <div class="row3"><label>Amount<input id="pbamt" inputmode="decimal" required></label><label>Bill date<input id="pbdate" type="date"></label><label>Due date<input id="pbdue" type="date" required></label></div>
+ <div class="row"><label>Repeats<select id="pbrep"><option value="">Doesn’t repeat</option><option value="1">Every month</option><option value="3">Every 3 months</option><option value="12">Every year</option></select></label><label>Bill or invoice number (optional)<input id="pbno"></label></div>
+ <div class="er" id="pbdocs" data-docs="[]" style="grid-template-columns:1fr;border:0;padding:0"><div class="edocs"><label class="attach"><input type="file" class="efile" multiple accept="image/*,application/pdf" hidden>📎 Attach the bill</label><span class="dl"></span></div></div>
+ <div class="fa"><button type="button" class="close">Cancel</button><button type="submit" class="primary">Save bill</button></div>
+</form></dialog><datalist id="pbvl"></datalist>
+<dialog id="qdlg" class="wide"><div class="pad"><div class="hd"><h3>Quotations</h3><button type="button" class="primary" id="qnew">+ New quotation</button></div><ul class="emps clist" id="qlist"></ul><div class="fa"><button type="button" class="close">Close</button></div></div></dialog>
+<dialog id="qfdlg" class="wide"><form id="qfrm"><h3 id="qft">New quotation</h3>
+ <div class="row"><label>Client<input id="qclient" list="clients" required placeholder="Client name"></label><label>Project<input id="qproj" placeholder="e.g. Wedding film"></label></div>
+ <div class="row3"><label>Quote number<input id="qno"></label><label>Date<input id="qdate" type="date"></label><label>Valid till<input id="qvalid" type="date"></label></div>
+ <fieldset><legend>Items</legend><div class="rl" id="qitems"></div><div><button type="button" id="qadd">+ Add item</button></div></fieldset>
+ <div class="row3"><label>Advance to confirm (%)<input id="qadv" type="number" min="0" max="100"></label><label>Status<select id="qstatus"><option>Draft</option><option>Sent</option><option>Accepted</option><option>Declined</option></select></label><label class="chk" style="align-self:end"><input type="checkbox" id="qgst"> Add GST</label></div>
+ <label>Notes and inclusions<textarea id="qnotes" rows="3" placeholder="e.g. 2 reels of 60 seconds, 2 revisions included"></textarea></label>
+ <div class="total"><span>Total</span><b id="qtotal">0.00</b></div>
+ <div class="fa"><button type="button" class="close">Cancel</button><button type="button" id="qprev">Preview</button><button type="submit" class="primary">Save quotation</button></div>
+</form></dialog>
+<dialog id="edlg" class="wide"><div class="pad"><div class="hd"><h3>Employees</h3><button type="button" class="primary" id="eaddb">+ Add employee</button></div>
+ <p class="hint">Each person can have a day rate, a reel rate, a job rate and a monthly salary at the same time. On each job you pick which one to use, or per day + per reel together.</p>
+ <ul class="emps" id="emps"></ul>
+ <form id="efrm" class="hide"><fieldset><legend id="eleg">Employee</legend>
+  <div class="row3"><label>Salary type<select id="esb"><option value="">Fixed monthly salary</option><option value="days">Per day present (from the attendance register)</option><option value="div">Monthly salary divided by working days, × days present</option></select></label><label>Weekly off (for working days)<select id="ewo"><option value="sun">Sunday</option><option value="satsun">Saturday and Sunday</option><option value="none">None</option></select></label><label>Paid leaves a year<input id="epl" inputmode="decimal" placeholder="e.g. 12"></label><label>Overtime on holidays<select id="eotp"><option value="">Pay it (one extra day's pay per day worked)</option><option value="no">Do not pay</option></select></label></div>
+  <div class="row3"><label>Name<input id="enew" autocomplete="off"></label><label><span id="esall">Monthly salary (optional)</span><input id="esal" inputmode="decimal" placeholder="e.g. 20000"></label><label id="efroml">Salary starts<input id="efrom" type="month"></label></div>
+  <div class="row3"><label>Rate per day<input id="eday" inputmode="decimal" placeholder="e.g. 3000"></label><label>Rate per reel<input id="ereel" inputmode="decimal" placeholder="e.g. 500"></label><label>Rate per job<input id="efix" inputmode="decimal" placeholder="e.g. 2500"></label></div>
+  <div class="row3"><label>Document when paid<select id="edoc"><option value="voucher">Payment voucher</option><option value="slip">Salary slip</option></select></label><label>Designation<input id="edes" placeholder="e.g. Video editor"></label><label>Employee ID<input id="eeid"></label></div>
+  <div class="row3"><label>Job fees (per reel, per day, per job) are due<select id="epay"><option value="">When the job is done</option><option value="month">Once a month, on a fixed day</option><option value="sal">Together with the salary, on the salary pay day</option></select></label><label id="epaydl">Pay day of the month (the month after the work)<input id="epayd" type="number" min="1" max="28" placeholder="e.g. 5"></label></div>
+  <p class="hint">With a pay day, work done in a month falls due on that day of the next month, and shows in Due soon then. “Together with the salary” also makes each salary month fall due on that day, so job fees and salary are paid in one go.</p>
+  <div class="row3"><label>PAN<input id="epan" maxlength="10"></label><label>Bank account<input id="ebank" placeholder="e.g. SBI, ending 1234"></label><label>PF / UAN number<input id="euan"></label></div>
+  <p class="hint">These details are printed on salary slips. All are optional.</p>
+  <p class="hint">Leave a rate empty if it doesn’t apply. When you change a rate or salary later, you’re asked from when it applies, so older jobs keep the rate they were done at.</p>
+  <div id="ehist"></div>
+  <div class="fa"><button type="button" id="edel" hidden>Remove employee</button><button type="button" id="ecan">Cancel</button><button type="submit" class="primary">Save employee</button></div>
+ </fieldset></form>
+ <div class="fa"><button type="button" class="close">Close</button></div>
+</div></dialog>
+<dialog id="scdlg"><form id="scfrm"><h3 id="sct"></h3><p class="hint" id="scx"></p><div id="sco" style="display:grid;gap:8px"></div><p class="hint owe hide" id="scw"></p><label id="scdl"><span id="scdt">From</span><input id="scd"></label><div class="fa"><button type="button" class="close">Cancel</button><button type="submit" class="primary">Apply</button></div></form></dialog>
+<div id="lock" hidden><form id="lfrm" class="pad"><img id="lmark" alt="" style="width:64px;height:64px;border-radius:14px;margin:0 auto"><h3>StoryCraft Creatives</h3><p class="hint">Enter your PIN to continue.</p><input id="lin" type="password" inputmode="numeric" autocomplete="off" maxlength="8" aria-label="PIN"><button type="submit" class="primary">Unlock</button><button type="button" class="ghost sm" id="lforgot">Forgot PIN</button><p class="hint owe" id="lerr"></p></form></div>
+<dialog id="rvdlg"><form id="rvfrm"><h3 id="rvt">Revisions</h3><ul class="rvl" id="rvlist"></ul>
+ <fieldset><legend>Add a revision</legend><div class="row"><label>Requested on<input id="rvreq" type="date"></label><label>Done by<select id="rvby"></select></label></div><label>Client’s feedback (optional)<textarea id="rvnote" rows="2" placeholder="e.g. change music, shorten intro"></textarea></label><label>Delivered on (leave empty while it’s pending)<input id="rvdone" type="date"></label></fieldset>
+ <div class="fa"><button type="button" class="close">Close</button><button type="submit" class="primary">Add revision</button></div></form></dialog>
+<dialog id="pwdlg"><form id="pwfrm"><h3 id="pwt">Password</h3><p class="hint" id="pwx"></p>
+ <label><span id="pwl">Password</span><input id="pw1" type="password" autocomplete="off"></label>
+ <label id="pw2l">Type it again<input id="pw2" type="password" autocomplete="off"></label>
+ <p class="hint owe" id="pwerr"></p>
+ <div class="fa"><button type="button" class="close">Cancel</button><button type="button" id="pwskip">Without signature</button><button type="submit" class="primary" id="pwok">OK</button></div></form></dialog>
+<dialog id="rsdlg" class="wide"><div class="pad"><div class="hd"><h3>Restore from a backup</h3></div>
+ <label>Backup<select id="rssel"></select></label>
+ <div id="rsinfo"></div>
+ <div id="rsmiss" class="picks tall hide"></div>
+ <p class="hint" id="rshint"></p>
+ <div class="acts"><button type="button" class="primary" id="rsgo">Bring back selected</button><button type="button" id="rsall">Go back to this backup completely…</button></div>
+ <div class="fa"><button type="button" class="close">Close</button></div>
+</div></dialog>
+<dialog id="deldlg" class="wide"><div class="pad"><div class="hd"><h3>Delete unwanted data</h3></div>
+ <div class="fil" role="group" aria-label="What to delete"><button type="button" data-dt="files" aria-pressed="true">Files</button><button type="button" data-dt="recs" aria-pressed="false">Old records</button></div>
+ <div id="delfiles" style="display:grid;gap:10px;margin-top:10px">
+  <div class="row"><label>Where<select id="delwhere"><option value="mac">This Mac</option><option value="drive">Google Drive</option></select></label><label>Files older than<input id="delold" type="date"></label></div>
+  <div class="acts"><button type="button" id="delsel">Select files older than that date</button><button type="button" id="delnone">Clear selection</button></div>
+  <div id="dellist" class="picks tall"></div>
+  <p class="hint" id="delsum">Your data file, logo and signature are never listed. Deleted files go to the Bin (Google Drive files to Drive’s trash), so you can still get them back for a while. Bills and receipts can be recreated from their records with View.</p>
+  <div class="acts"><button type="button" class="primary" id="delgo">Move selected files to the Bin</button></div>
+ </div>
+ <div id="delrecs" class="hide" style="display:grid;gap:10px;margin-top:10px">
+  <label>Delete records dated before<input id="drbefore" type="date"></label>
+  <div id="drlist" style="display:grid;gap:6px"></div>
+  <p class="hint">Before anything is deleted, a full copy of your data is saved on this Mac in Backups › Before deleting. Bill and receipt numbers keep counting on. Bills and receipts are tax records: keep them for at least 6 years.</p>
+  <div class="acts"><button type="button" class="primary" id="drgo">Delete the ticked records</button></div>
+ </div>
+ <div class="fa"><button type="button" class="close">Close</button></div></div></dialog>
+<datalist id="stlist"></datalist>
+<div id="toast" role="status"></div>
+
