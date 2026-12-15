@@ -128,9 +128,14 @@ label{display:grid;gap:5px;font-size:13px;font-weight:600;color:var(--ink)}
 fieldset{border:1px solid var(--line);border-radius:10px;padding:14px;margin:0;display:grid;gap:12px;background:light-dark(#fbfbfc,#1b1e24)}
 legend{font-size:13px;font-weight:700;padding:0 6px}
 .rl{display:grid;gap:8px}
-.rr{display:grid;grid-template-columns:minmax(0,1fr) 110px 150px 150px 40px;gap:8px;align-items:center}
+.rr{display:grid;grid-template-columns:20px 104px minmax(0,1fr) 98px 138px 138px 34px;gap:8px;align-items:center}
+#dlg{width:min(900px,96vw);max-width:96vw}#dlg form{max-width:none}
+.rr .rsel{width:18px;height:18px;min-height:0;margin:0;padding:0}.rr.sel{background:var(--soft);border-radius:8px}
+.addl{display:grid;grid-template-columns:80px 130px minmax(0,1fr) auto;gap:8px;align-items:end}
+.bulk{border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:grid;gap:10px}.bulkh{display:flex;gap:12px;align-items:end}.bulkh b{padding-bottom:10px;font-size:13px}
+.bulkf{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;align-items:end}.bulkb{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px}
 .rr.rh{font-size:11px;font-weight:600;color:var(--mute);text-transform:uppercase}.rr input.late{border-color:var(--bad)}
-@media(max-width:560px){.rr{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 40px}.rr .rname{grid-column:1/-1}}
+@media(max-width:820px){.rr{grid-template-columns:20px minmax(0,1fr) minmax(0,1fr) 36px}.rr .rname{grid-column:3/-1}.rr .rstage{grid-column:2/3}.rr .rdue{grid-column:3/-1}.rr .rdate{grid-column:2/4}.rr.rh{display:none}.addl,.bulkf{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
 .rr button,.er>button{padding:0;font-size:18px;color:var(--mute)}
 .er{display:grid;grid-template-columns:130px minmax(0,1fr) 145px 105px 40px;gap:8px;align-items:center;padding-bottom:8px;border-bottom:1px dashed var(--line)}
 @media(max-width:640px){.er{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 40px}.er .edesc{grid-column:1/-1}}
@@ -451,7 +456,7 @@ legend{color:var(--brand-ink);text-transform:uppercase;font-size:11px;letter-spa
    <label>Project (optional)<input id="fproj" placeholder="e.g. Wedding teaser"></label>
   </div>
   <div class="row3">
-   <label>Billing<select id="fbill"><option value="fixed">Fixed amount</option><option value="reel">Per reel</option><option value="day">Per day</option><option value="monthly">Monthly plan</option></select></label>
+   <label>Billing<select id="fbill"><option value="fixed">Fixed amount</option><option value="reel">Per reel / item</option><option value="day">Per day</option><option value="monthly">Monthly plan</option></select></label>
    <label class="br"><span id="fratel">Rate per reel</span><input id="frate" inputmode="decimal" placeholder="e.g. 300"></label>
    <label class="bd">Days<input id="fdays" type="number" min="0" step="0.5" value="1"></label>
   </div>
@@ -502,11 +507,27 @@ legend{color:var(--brand-ink);text-transform:uppercase;font-size:11px;letter-spa
    </div>
    <p class="hint e-on e-sal">Covered by this employee's monthly salary.</p>
   </fieldset>
-  <div class="row" style="align-items:end">
-   <label>Number of reels<input id="fn" type="number" min="0" max="50" value="1"></label>
-   <p class="hint">For each reel, set To edit or Editing, its own due date if it differs from the job, and the delivered date when the final goes out.</p>
+  <fieldset><legend>Reels, carousels, slides and photos</legend>
+  <div class="addl">
+   <label>Add<input id="gn" type="number" min="1" max="200" value="1"></label>
+   <label>Type<select id="gk"></select></label>
+   <label>Languages (optional)<input id="gl" placeholder="e.g. English, Hindi, Tamil, or just 3"></label>
+   <button type="button" id="gadd">+ Add</button>
   </div>
-  <div class="rr rh" aria-hidden="true"><span>Reel</span><span>Stage</span><span>Due (if different)</span><span>Delivered</span><span></span></div><div class="rl" id="rows"></div>
+  <p class="hint" id="ginfo" aria-live="polite"></p>
+  <div class="bulk" id="bulk">
+   <div class="bulkh"><label>Select<select id="bsel"></select></label><b id="bcount" aria-live="polite"></b></div>
+   <div class="bulkf" id="bulkf">
+    <label>Type<select id="bk"></select></label>
+    <label>Stage<select id="bst"><option value="">No change</option><option value="todo">To edit</option><option value="editing">Editing</option></select></label>
+    <label>Due date<input id="itdue" type="date"></label>
+    <label>Delivered on<input id="itdel" type="date"></label>
+    <div class="bulkb"><button type="button" id="bapply" class="primary">Apply to selected</button><button type="button" id="bclr">Clear their dates</button><button type="button" id="brm" class="danger">Remove selected</button></div>
+   </div>
+  </div>
+  <label style="max-width:160px">Total items<input id="fn" type="number" min="0" max="200" value="1"></label>
+  <div class="rr rh" aria-hidden="true"><span></span><span>Type</span><span>Name</span><span>Stage</span><span>Due (if different)</span><span>Delivered</span><span></span></div><div class="rl" id="rows"></div>
+  </fieldset>
   <fieldset><legend>Reimbursable expenses</legend>
    <div class="rl" id="exps"></div>
    <div><button type="button" id="expadd">+ Add expense</button></div>
@@ -683,7 +704,7 @@ legend{color:var(--brand-ink);text-transform:uppercase;font-size:11px;letter-spa
   </fieldset>
   <fieldset><legend>Default payment</legend>
    <div class="row3">
-    <label>Billing type<select id="c_bill"><option value="">None</option><option value="fixed">Fixed amount</option><option value="reel">Per reel</option><option value="day">Per day</option><option value="monthly">Monthly plan</option></select></label>
+    <label>Billing type<select id="c_bill"><option value="">None</option><option value="fixed">Fixed amount</option><option value="reel">Per reel / item</option><option value="day">Per day</option><option value="monthly">Monthly plan</option></select></label>
     <label id="c_ratel"><span id="c_ratet">Rate per reel</span><input id="c_rate" inputmode="decimal"></label>
     <label class="c_tier">Reels included<input id="c_incl" type="number" min="0" placeholder="optional"></label>
     <label class="c_tier">Each extra reel<input id="c_extra" inputmode="decimal" placeholder="optional"></label>
@@ -1320,7 +1341,7 @@ function dueItems(){
  for(const s of shoots){
   if(!isDone(s)&&(s.date||'')<=t){const open=(s.reels||[]).filter(r=>!r.delivered),own=open.some(r=>r.due),groups={};
    if(!open.length||!own){const du=dueOf(s);if(du)groups[du]=open}else for(const r of open)(groups[reelDue(s,r)]=groups[reelDue(s,r)]||[]).push(r);
-   for(const[du,rs]of Object.entries(groups)){if(du>lim)continue;const l=daysBetween(du,t),who=own?rs.map(r=>r.name).join(', ')+': ':'';out.push({p:l>0?0:1,d:du,tone:l>0?'bad':'warn',t:nm(s),s:`${who}${l>0?`delivery ${l} day${l===1?'':'s'} late`:l===0?'delivery due today':`delivery due ${fmt(du)}`}${!own&&rs.length?` · ${rs.length} reel${rs.length===1?'':'s'} to go`:''}`.replace(/^d/,'D'),act:`<button type="button" data-dj="${esc(s.id)}">Open job</button>`})}}
+   for(const[du,rs]of Object.entries(groups)){if(du>lim)continue;const l=daysBetween(du,t),who=own?(rs.length>4?itemSum(rs)+langSum(rs):rs.map(r=>r.name).join(', '))+': ':'';out.push({p:l>0?0:1,d:du,tone:l>0?'bad':'warn',t:nm(s),s:`${who}${l>0?`delivery ${l} day${l===1?'':'s'} late`:l===0?'delivery due today':`delivery due ${fmt(du)}`}${!own&&rs.length?` · ${rs.length} ${itemWord(rs)} to go`:''}`.replace(/^d/,'D'),act:`<button type="button" data-dj="${esc(s.id)}">Open job</button>`})}}
   if(revOnFor(s.client))for(const r of s.reels||[])(r.revs||[]).forEach((v,i)=>{if(!v.done)out.push({p:1,d:v.req||'',tone:'warn',t:nm(s),s:`${r.name}: revision ${i+1} pending${v.note?' · '+v.note:''}`,act:`<button type="button" data-dj="${esc(s.id)}">Open job</button>`})});
   if((s.date||'')>t&&(s.date<=lim||remAt(s)&&remAt(s)<=t))out.push({p:2,d:s.date,tone:remAt(s)&&remAt(s)<=t?'warn':'',t:nm(s),s:`${isEdit(s)?'Editing starts':'Shoot'} ${fmt(s.date)}${staffShot(s)?' · '+shotOf(s):''}${s.location?' · '+s.location:''}`,act:`<button type="button" data-dj="${esc(s.id)}">Open job</button>`});
  }
@@ -1467,10 +1488,10 @@ function render(){
      <div class="tags">${curOf(s.client)!=='INR'?`<span class="pay">${curOf(s.client)}</span>`:''}${isMonthly(s)?'<span class="pay mon">Monthly plan</span>':`<span class="pay ${payCls[p]||'unpaid'}">${esc(p)}</span>`}${bills.map(b=>`<span class="pay bill">${b.kind==='reimb'?'Reimb. ':'Billed '}${esc(b.no)}</span>`).join('')}</div></div>
     <dl class="facts">${facts.map(([k,v,o])=>`<div><dt>${k}</dt><dd${o?` class="${o==='late'||o==='soon'?o:'owe'}"`:''}>${esc(v)}</dd></div>`).join('')}</dl>
     ${ph.length?`<div class="phist"><b>Amount received</b>${ph.map((x,i)=>`<span>${i+1}. ${esc(x.d?fmt(x.d):'Earlier')} · ₹${esc(inr(x.a))} · ${esc(x.t)}</span>`).join('')}</div>`:''}
-    <div class="progrow"><div class="prog"><i style="width:${r.length?Math.round(d/r.length*100):0}%"></i></div><span class="pl">${d} of ${r.length} reel${r.length===1?'':'s'} delivered</span></div>
+    <div class="progrow"><div class="prog"><i style="width:${r.length?Math.round(d/r.length*100):0}%"></i></div><span class="pl">${d} of ${r.length} ${itemWord(r)} delivered${oneKind(r)?'':` (${itemSum(r)})`}</span></div>
     ${r.length?`<ul class="reels">${r.map(x=>`<li><span class="rn">${esc(x.name)}${x.paid?'<span class="rp">paid</span>':num(x.paidAmt)?`<span class="rp part">part paid ${esc(x.paidAmt)}</span>`:''}</span>${!x.delivered&&x.due?`<span class="${x.due<today()?'owe':'hint'}">due ${esc(fmt(x.due))}</span>`:''}${x.delivered?`<span class="done">Delivered ${esc(fmt(x.delivered))}</span>`:x.stage==='editing'?`<span><span class="edit">Editing</span> <button data-a="deliver" data-r="${esc(x.id)}">Delivered today</button></span>`:`<span><span class="pend">To edit</span> <button data-a="editing" data-r="${esc(x.id)}">Start editing</button> <button data-a="deliver" data-r="${esc(x.id)}">Delivered today</button></span>`}${revHtml(x,s)}</li>`).join('')}</ul>`:''}
     ${s.notes?`<p class="notes">${esc(s.notes)}</p>`:''}
-    <div class="sa"><button data-a="edit">Edit</button>${jobDue(s)?'<button data-a="receipt">Record receipt</button>':''}${owe?`<button data-a="staffpay" data-n="${esc(owe)}">Pay ${esc(owe)}</button>`:''}<button data-a="del" class="danger">${armed===s.id?'Tap again to delete':'Delete'}</button></div>
+    <div class="sa"><button data-a="edit">Edit</button><button data-a="dup">Duplicate</button>${jobDue(s)?'<button data-a="receipt">Record receipt</button>':''}${owe?`<button data-a="staffpay" data-n="${esc(owe)}">Pay ${esc(owe)}</button>`:''}<button data-a="del" class="danger">${armed===s.id?'Tap again to delete':'Delete'}</button></div>
    </div></article>`}).join('');
 }
 
@@ -1487,14 +1508,63 @@ $('#rvfrm').addEventListener('submit',async e=>{e.preventDefault();await saveRev
 $('#rvlist').addEventListener('click',e=>{const d=e.target.closest('[data-rd]'),x=e.target.closest('[data-rx]');if(d)saveRevs(l=>{l[+d.dataset.rd].done=today()});if(x)saveRevs(l=>l.splice(+x.dataset.rx,1))});
 
 /* ---------- job form ---------- */
-function rowHtml(r){return `<div class="rr" data-id="${esc(r.id)}"><input class="rname" aria-label="Reel name" value="${esc(r.name)}"><select class="rstage" aria-label="Stage"><option value="">To edit</option><option value="editing"${r.stage==='editing'?' selected':''}>Editing</option></select><input class="rdue" type="date" aria-label="Due on" title="Leave empty to use the job’s delivery due date" value="${esc(r.due||'')}"><input class="rdate" type="date" aria-label="Delivered on" value="${esc(r.delivered||'')}"><button type="button" class="rdel" aria-label="Remove reel">×</button></div>`}
+/* what a job delivers: reels, carousels, slides or photos. Items saved before 1.0.10 have no kind and are reels */
+const KINDS={reel:['Reel','reels'],carousel:['Carousel','carousels'],slide:['Slide','slides'],photo:['Photo','photos']};
+const kindOf=r=>KINDS[r?.kind]?r.kind:'reel';
+const kindOpts=k=>Object.entries(KINDS).map(([v,n])=>`<option value="${v}"${v===k?' selected':''}>${n[0]}</option>`).join('');
+const oneKind=rs=>{const k=new Set((rs||[]).map(kindOf));return k.size===1?[...k][0]:k.size?'':'reel'};
+/* "reels" when they are all reels, "items" when mixed */
+const itemWord=(rs,n=(rs||[]).length)=>{const k=oneKind(rs);return k?(n===1?KINDS[k][0].toLowerCase():KINDS[k][1]):(n===1?'item':'items')};
+const itemSum=rs=>Object.keys(KINDS).map(k=>{const l=(rs||[]).filter(r=>kindOf(r)===k);return l.length?l.length+' '+itemWord(l):''}).filter(Boolean).join(', ');
+const langSum=rs=>{const l=[...new Set((rs||[]).map(r=>r.lang).filter(Boolean))];return l.length>1?` in ${l.length} languages`:''};
+const AUTON=/^(Reel|Carousel|Slide|Photo)(?= \d+( · .*)?$)/;
+function rowHtml(r){return `<div class="rr" data-id="${esc(r.id)}" data-lang="${esc(r.lang||'')}"><input type="checkbox" class="rsel" aria-label="Select ${esc(r.name)}"><select class="rkind" aria-label="Type">${kindOpts(kindOf(r))}</select><input class="rname" aria-label="Item name" value="${esc(r.name)}"><select class="rstage" aria-label="Stage"><option value="">To edit</option><option value="editing"${r.stage==='editing'?' selected':''}>Editing</option></select><input class="rdue" type="date" aria-label="Due on" title="Leave empty to use the job’s delivery due date" value="${esc(r.due||'')}"><input class="rdate" type="date" aria-label="Delivered on" value="${esc(r.delivered||'')}"><button type="button" class="rdel" aria-label="Remove item">×</button></div>`}
 function expRow(x){return `<div class="er" data-id="${esc(x.id)}" data-docs="${esc(JSON.stringify(x.docs||[]))}"><select class="etype" aria-label="Expense type">${optList('expTypes',x.type)}</select><input class="edesc" aria-label="Details" placeholder="Details, e.g. Kochi to Munnar" value="${esc(x.desc||'')}"><input class="edate" type="date" aria-label="Date" value="${esc(x.date||'')}"><input class="eamt" inputmode="decimal" aria-label="Amount" placeholder="Amount" value="${esc(x.amount||'')}"><button type="button" class="edel" aria-label="Remove expense">×</button><div class="edocs"><span class="dl"></span><label class="attach">+ Attach bill / receipt<input type="file" class="efile" multiple accept="image/*,application/pdf" hidden></label></div></div>`}
 function setExps(l){$('#exps').innerHTML=l.map(expRow).join('');[...document.querySelectorAll('#exps .er')].forEach((e,i)=>{e.querySelector('.etype').value=l[i].type||'Travel';docChips(e)})}
 function readExps(){const old=new Map((formBase?.expenses||[]).map(x=>[x.id,x]));return [...document.querySelectorAll('#exps .er')].map(e=>({...(old.get(e.dataset.id)||{}),id:e.dataset.id,type:e.querySelector('.etype').value,desc:e.querySelector('.edesc').value.trim(),date:e.querySelector('.edate').value,amount:e.querySelector('.eamt').value.trim(),docs:JSON.parse(e.dataset.docs||'[]')})).filter(x=>num(x.amount)||x.desc||x.docs.length)}
 $('#expadd').addEventListener('click',()=>{const l=readExps();l.push({id:uid(),type:'Travel',date:$('#fdate').value,docs:[]});setExps(l);const r=[...document.querySelectorAll('#exps .er')].pop();r&&r.querySelector('.edesc').focus()});
 $('#exps').addEventListener('click',e=>{if(e.target.closest('.edel'))e.target.closest('.er').remove()});
-function readRows(){return [...document.querySelectorAll('#rows .rr')].map(e=>{const old=(formBase?.reels||[]).find(r=>r.id===e.dataset.id)||{};return {...old,id:e.dataset.id,name:e.querySelector('.rname').value.trim()||'Reel',stage:e.querySelector('.rstage').value,due:e.querySelector('.rdue').value,delivered:e.querySelector('.rdate').value}})}
-function setRows(rs){$('#rows').innerHTML=rs.map(rowHtml).join('');$('#fn').value=rs.length}
+function readRows(){return [...document.querySelectorAll('#rows .rr')].map(e=>{const old=(formBase?.reels||[]).find(r=>r.id===e.dataset.id)||{};const kind=e.querySelector('.rkind').value;return {...old,...(old.id&&!old.kind&&kind==='reel'?{}:{kind}),...(e.dataset.lang?{lang:e.dataset.lang}:{}),id:e.dataset.id,name:e.querySelector('.rname').value.trim()||KINDS[kind][0],stage:e.querySelector('.rstage').value,due:e.querySelector('.rdue').value,delivered:e.querySelector('.rdate').value}})}
+function setRows(rs){$('#rows').innerHTML=rs.map(rowHtml).join('');rowsChanged()}
+let rowsAuto=false; /* true while a new job still has only its untouched starting reel */
+const rowEls=()=>[...document.querySelectorAll('#rows .rr')],selRows=()=>rowEls().filter(e=>e.querySelector('.rsel').checked);
+function rowsChanged(){
+ const rs=readRows(),ks=[...new Set(rs.map(kindOf))],ls=[...new Set(rs.map(r=>r.lang).filter(Boolean))];
+ $('#fn').value=rs.length;$('#bulk').classList.toggle('hide',rs.length<2);
+ $('#bsel').innerHTML='<option value="">Choose…</option><option value="all">All</option><option value="none">None</option><option value="open">Not delivered</option>'+(ks.length>1?ks.map(k=>`<option value="k:${k}">All ${KINDS[k][1]}</option>`).join(''):'')+ls.map(l=>`<option value="l:${esc(l)}">All ${esc(l)}</option>`).join('');
+ selChanged();
+}
+function selChanged(){const n=selRows().length;rowEls().forEach(e=>e.classList.toggle('sel',e.querySelector('.rsel').checked));
+ $('#bcount').textContent=n?n+' selected':'Tick items below, or pick a group, to change them together';$('#bulkf').classList.toggle('hide',!n)}
+const itemNo=(rs,k)=>rs.reduce((a,r)=>{const m=kindOf(r)===k&&/^[A-Za-z]+ (\d+)/.exec(r.name||'');return m?Math.max(a,+m[1]):a},0)+1;
+const genLangs=()=>{const v=$('#gl').value.trim();if(/^\d+$/.test(v))return +v>1?Array.from({length:Math.min(50,+v)},(_,i)=>'Language '+(i+1)):[];return [...new Set(v.split(',').map(x=>x.trim()).filter(Boolean))]};
+function genInfo(){const n=Math.max(0,Math.floor(+$('#gn').value||0)),k=$('#gk').value,w=c=>c===1?KINDS[k][0].toLowerCase():KINDS[k][1],l=genLangs();
+ $('#ginfo').textContent=l.length?`${n} ${w(n)} × ${l.length} language${l.length===1?'':'s'} = ${n*l.length} ${w(n*l.length)}`:'For one set in several languages, type the languages: 5 slides in 3 languages adds 15 slides.'}
+$('#gk').innerHTML=kindOpts('reel');$('#bk').innerHTML='<option value="">No change</option>'+kindOpts('');
+['#gn','#gl','#gk'].forEach(id=>$(id).addEventListener('input',genInfo));genInfo();
+['#gn','#gl'].forEach(id=>$(id).addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#gadd').click()}}));
+$('#gadd').addEventListener('click',()=>{
+ const n=Math.floor(+$('#gn').value||0),k=$('#gk').value,l=genLangs(),rs=rowsAuto?[]:readRows(),tot=n*(l.length||1);
+ if(n<1){toast('Enter how many to add');return}
+ if(rs.length+tot>200){toast('A job can have up to 200 items');return}
+ const st=itemNo(rs,k),add=[];
+ for(const g of l.length?l:[''])for(let i=0;i<n;i++)add.push({id:uid(),kind:k,name:`${KINDS[k][0]} ${st+i}${g?' · '+g:''}`,...(g?{lang:g}:{}),delivered:''});
+ rowsAuto=false;setRows([...rs,...add]);calc();sync();$('#gn').value=1;$('#gl').value='';genInfo();toast('Added '+itemSum(add)+langSum(add));
+});
+function setKind(e,k){const i=e.querySelector('.rname');i.value=i.value.replace(AUTON,KINDS[k][0]);e.querySelector('.rkind').value=k}
+$('#rows').addEventListener('input',()=>{rowsAuto=false});
+$('#rows').addEventListener('change',e=>{rowsAuto=false;const r=e.target.closest('.rr');if(e.target.matches('.rsel'))return selChanged();if(e.target.matches('.rkind')){const sel=selRows();setKind(r,e.target.value);const keep=new Set(sel.map(x=>x.dataset.id));rowsChanged();rowEls().forEach(x=>x.querySelector('.rsel').checked=keep.has(x.dataset.id));selChanged()}});
+$('#bsel').addEventListener('change',()=>{const v=$('#bsel').value;if(!v)return;rowEls().forEach(e=>{e.querySelector('.rsel').checked=v==='all'||(v==='open'&&!e.querySelector('.rdate').value)||v==='k:'+e.querySelector('.rkind').value||(v.startsWith('l:')&&v.slice(2)===e.dataset.lang)});$('#bsel').value='';selChanged()});
+$('#bapply').addEventListener('click',()=>{
+ const l=selRows(),k=$('#bk').value,st=$('#bst').value,du=$('#itdue').value,dl=$('#itdel').value;
+ if(!k&&!st&&!du&&!dl){toast('Choose a type, stage or date to apply');return}
+ rowsAuto=false;for(const e of l){if(k)setKind(e,k);if(st)e.querySelector('.rstage').value=st==='todo'?'':st;if(du)e.querySelector('.rdue').value=du;if(dl)e.querySelector('.rdate').value=dl}
+ bulkReset();toast(`Applied to ${l.length} item${l.length===1?'':'s'}. Save the job to keep it.`);
+ const ids=new Set(l.map(e=>e.dataset.id));rowsChanged();rowEls().forEach(e=>e.querySelector('.rsel').checked=ids.has(e.dataset.id));selChanged();
+});
+function bulkReset(){for(const id of ['#bk','#bst','#itdue','#itdel'])$(id).value=''}
+$('#bclr').addEventListener('click',()=>{rowsAuto=false;const l=selRows();for(const e of l){e.querySelector('.rdue').value='';e.querySelector('.rdate').value=''}toast(`Due and delivered dates cleared on ${l.length} item${l.length===1?'':'s'}`)});
+$('#brm').addEventListener('click',()=>{rowsAuto=false;selRows().forEach(e=>e.remove());rowsChanged();calc();sync()});
 function sync(){
  const ed=$('#fwork').value==='edit';
  $('#fsshoot').classList.toggle('hide',ed);
@@ -1527,7 +1597,7 @@ function openForm(s){
  $('#fpay').value=s?payOf(s):'Unpaid';$('#fgot').value=s?.got||'';$('#fpaid').value=s?.paidOn||'';
  $('#fby').value=s&&staffShot(s)?shotOf(s):'Me';$('#fsfee').value=s?.shootFee||'';$('#fspaid').value=s?.shootPaid?'Yes':'No';$('#fsb').value=s?basis(s,'shoot'):'fixed';$('#fsr').value=s?.shootRate||'';$('#fsr2').value=s?.shootReelRate||'';$('#fsd').value=s?.shootDays||1;
  $('#feby').value=s?editOf(s):'Me';$('#fefee').value=s?.editFee||'';$('#fepaid').value=s?.editPaid?'Yes':'No';$('#feb').value=s?basis(s,'edit'):'fixed';$('#fer').value=s?.editRate||'';$('#fer2').value=s?.editReelRate||'';$('#fed').value=s?.editDays||1;
- setRows(s?(s.reels||[]):[{id:uid(),name:'Reel 1',delivered:''}]);setExps(s?.expenses||[]);
+ bulkReset();$('#gn').value=1;$('#gl').value='';genInfo();setRows(s?(s.reels||[]):[{id:uid(),kind:'reel',name:'Reel 1',delivered:''}]);rowsAuto=!s;setExps(s?.expenses||[]);
  $('#fdue').value=s?dueOf(s):addDays(today(),B().dueDays);$('#fdue').dataset.t=s?.due?'1':'';$('#fdone').value=s?.doneOn||'';$('#fadv').checked=false;
  $('#fpayh').textContent=s&&jobTotal(s)?`Received ${inr(num(s.got))} of ${inr(jobTotal(s))}. Payments are recorded with Record receipt, so each one gets a receipt.`:'';
  $('#fuse').checked=!s?.custom;useDefault(!s);fcurSync();$('#dlg').showModal();
@@ -1547,6 +1617,15 @@ function calc(){const b=$('#fbill').value,r=num($('#frate').value),n=readRows().
  if(!r||(b!=='reel'&&b!=='day'))return;const q=b==='reel'?n:(+$('#fdays').value||0);$('#famt').value=String(r2(r*q+(b==='day'?x:0)));if(b==='day')$('#fxh').textContent=x?`${n-num($('#fincl').value)} extra reel${n-num($('#fincl').value)===1?'':'s'}: +${inr(x)}`:'For packages like 10,000 a day for 5 reels, then 2,000 per extra reel.'}
 ['#fwork','#fby','#feby','#fbill','#fsb','#feb'].forEach(id=>$(id).addEventListener('change',sync));
 ['#fsr','#fsd','#fer','#fed','#fsr2','#fer2'].forEach(id=>$(id).addEventListener('input',sync));
+/* a copy opens as a new, unsaved job: same client, work, rates and items, without payments, bills, dates, revisions or expenses */
+function dupJob(s){
+ if(!ready)return openForm();
+ const c=JSON.parse(JSON.stringify(s));
+ Object.assign(c,{date:today(),due:'',doneOn:'',pay:'Unpaid',got:'',paidOn:'',shootPaid:false,editPaid:false,footPath:'',expenses:[],reels:(s.reels||[]).map(r=>({id:uid(),kind:kindOf(r),name:r.name,...(r.lang?{lang:r.lang}:{}),stage:'',due:'',delivered:''}))});
+ delete c.remind;openForm(c);editId=null;formBase=null;
+ $('#ft').textContent='New job (copy of '+(s.project||s.client)+')';$('#fpayh').textContent='';
+ toast('Check the date and details, then save the copy');
+}
 /* fill an employee's rates (as at the job date) into the job form */
 const SF={shoot:['#fby','#fsb','#fsr','#fsr2','#fsfee'],edit:['#feby','#feb','#fer','#fer2','#fefee']};
 function fillStaff(k,force){const[w,b,r,r2e,f]=SF[k],n=$(w).value;if(n==='Me'||n==='Client'){sync();return}
@@ -1568,11 +1647,11 @@ $('#fdate').addEventListener('change',fremSync);
 $('#fdate').addEventListener('change',()=>{if(!$('#fdue').dataset.t)$('#fdue').value=addDays($('#fdate').value,B().dueDays)});
 
 $('#fn').addEventListener('change',()=>{
- const n=Math.max(0,Math.min(50,+$('#fn').value||0)),rs=readRows();
- while(rs.length<n)rs.push({id:uid(),name:'Reel '+(rs.length+1),delivered:''});
+ const n=Math.max(0,Math.min(200,Math.floor(+$('#fn').value||0))),rs=readRows(),k=rs.length?kindOf(rs[rs.length-1]):'reel';rowsAuto=false;
+ while(rs.length<n)rs.push({id:uid(),kind:k,name:KINDS[k][0]+' '+itemNo(rs,k),delivered:''});
  setRows(rs.slice(0,n));calc();sync();
 });
-$('#rows').addEventListener('click',e=>{if(e.target.closest('.rdel')){e.target.closest('.rr').remove();$('#fn').value=readRows().length;calc();sync()}});
+$('#rows').addEventListener('click',e=>{if(e.target.closest('.rdel')){const keep=new Set(selRows().map(x=>x.dataset.id));e.target.closest('.rr').remove();rowsAuto=false;rowsChanged();rowEls().forEach(x=>x.querySelector('.rsel').checked=keep.has(x.dataset.id));selChanged();calc();sync()}});
 document.querySelectorAll('dialog .close').forEach(b=>b.addEventListener('click',()=>b.closest('dialog').close()));
 function payFields(k,who,b,r,r2e,d,f,pd2){const on=who!=='Me',v=on?$(b).value:'fixed',sal=v==='salary';return {[k+'Basis']:v,[k+'Rate']:on&&['reel','day','dayreel'].includes(v)?$(r).value.trim():'',[k+'ReelRate']:on&&v==='dayreel'?$(r2e).value.trim():'',[k+'Days']:on&&(v==='day'||v==='dayreel')?$(d).value:'',[k+'Fee']:on&&!sal?$(f).value.trim():'',[k+'Paid']:on&&!sal&&$(pd2).value==='Yes'}}
 $('#frm').addEventListener('submit',async e=>{
@@ -1653,12 +1732,12 @@ function buildPdf(client,from,to,list,withPay,withRev){
  const box=[['Jobs',list.length],['Reels',reels.length],['Delivered',done],['Pending',reels.length-done]];
  box.forEach(([l,v],i)=>{const x=40+i*((W-80)/4);doc.setDrawColor(227,228,232);doc.roundedRect(x,134+dy,(W-80)/4-8,52,6,6);doc.setTextColor(21,22,26);doc.setFont('helvetica','bold');doc.setFontSize(18);doc.text(String(v),x+10,158+dy);doc.setFont('helvetica','normal');doc.setFontSize(9.5);doc.setTextColor(90);doc.text(l,x+10,176+dy)});
  const head={fillColor:[21,22,26],textColor:255,fontStyle:'bold'},st={fontSize:9.5,cellPadding:5};
- doc.autoTable({startY:206+dy,head:[['Date','Project','Work','Location','Reels','Delivered','Pending']],
+ doc.autoTable({startY:206+dy,head:[['Date','Project','Work','Location','Items','Delivered','Pending']],
   body:list.map(s=>{const r=s.reels||[],d=r.filter(x=>x.delivered).length;return [fmt(s.date),s.project||'-',isEdit(s)?'Editing (your footage)':'Shoot + edit',s.location||'-',r.length,d,r.length-d].map(T)}),
   headStyles:head,styles:st,margin:{left:40,right:40}});
  doc.setFont('helvetica','bold');doc.setFontSize(12);doc.setTextColor(21,22,26);
- let y=doc.lastAutoTable.finalY+26;doc.text('Reel deliveries',40,y);
- doc.autoTable({startY:y+8,head:[['Job date','Project','Reel','Status','Delivered on']],
+ let y=doc.lastAutoTable.finalY+26;doc.text('Deliveries',40,y);
+ doc.autoTable({startY:y+8,head:[['Job date','Project','Item','Status','Delivered on']],
   body:list.flatMap(s=>(s.reels||[]).map(r=>[fmt(s.date),s.project||'-',r.name,r.delivered?'Delivered':r.stage==='editing'?'In editing':'To be edited',r.delivered?fmt(r.delivered):'-'].map(T))),
   headStyles:head,styles:st,margin:{left:40,right:40},
   didParseCell:c=>{if(c.section==='body'&&c.column.index===3)c.cell.styles.textColor=c.cell.raw==='Delivered'?[29,122,70]:[224,50,43]}});
@@ -1671,8 +1750,8 @@ function buildPdf(client,from,to,list,withPay,withRev){
   const tot=rv.reduce((a,x)=>a+x.c.n,0),ch=rv.reduce((a,x)=>a+x.c.charge,0),pend=rv.reduce((a,x)=>a+x.c.pend,0),free=num(B().revFree);
   y=doc.lastAutoTable.finalY+26;if(y>doc.internal.pageSize.getHeight()-120){doc.addPage();y=50}
   doc.setFont('helvetica','bold');doc.setFontSize(12);doc.setTextColor(21,22,26);doc.text('Revisions',40,y);
-  doc.setFont('helvetica','normal');doc.setFontSize(9.5);doc.setTextColor(90);doc.text(T(`${tot} revision${tot===1?'':'s'} on ${rv.length} reel${rv.length===1?'':'s'}${pend?` · ${pend} in progress`:''} · ${free} free per reel${ch?` · ${ch} beyond the free limit`:''}`),40,y+14);
-  doc.autoTable({startY:y+22,head:[['Reel','Job','Revisions','Requested on','Latest feedback','Last delivered']],
+  doc.setFont('helvetica','normal');doc.setFontSize(9.5);doc.setTextColor(90);doc.text(T(`${tot} revision${tot===1?'':'s'} on ${rv.length} ${itemWord(rv.map(x=>x.r))}${pend?` · ${pend} in progress`:''} · ${free} free per reel${ch?` · ${ch} beyond the free limit`:''}`),40,y+14);
+  doc.autoTable({startY:y+22,head:[['Item','Job','Revisions','Requested on','Latest feedback','Last delivered']],
    body:rv.map(({s,r,c})=>{const l=r.revs[r.revs.length-1],dn=r.revs.filter(v=>v.done).map(v=>v.done).sort().pop();return [r.name,(s.project||fmt(s.date)),`${c.n}${c.charge?` (${c.charge} extra)`:''}${c.pend?' · 1 in progress':''}`,r.revs.map(v=>fmt(v.req)).join(', '),l?.note||'-',dn?fmt(dn):'-'].map(T)}),
    headStyles:head,styles:st,margin:{left:40,right:40},columnStyles:{4:{cellWidth:150}}});
  }
@@ -2178,26 +2257,26 @@ function bbuild(){
  const c=$('#bclient').value,prof=profOf(c),pl=planOf(c),mode=$('#bmode').value,kind=$('#bkind').value,cur=curOf(c),exp=cur!=='INR',tax=kind!=='reimb'&&!exp&&$('#btype').value==='tax',b=B();
  const jobs=[...document.querySelectorAll('#bjobs [data-j]:checked')].map(e=>shoots.find(s=>s.id===e.dataset.j)).filter(Boolean);
  const ms=[...document.querySelectorAll('#bjobs [data-m]:checked')].map(e=>e.dataset.m);
- const reelTxt=s=>(s.reels||[]).map(x=>x.name+(x.delivered?' (delivered '+fmt(x.delivered)+')':'')+(B().revInBills&&revOnFor(s.client)&&(x.revs||[]).length?revWords(x):'')).join(', ');
+ const reelTxt=s=>(s.reels||[]).length>8&&(s.reels||[]).some(r=>kindOf(r)!=='reel')&&!(B().revInBills&&revOnFor(s.client))?itemSum(s.reels)+langSum(s.reels):(s.reels||[]).map(x=>x.name+(x.delivered?' (delivered '+fmt(x.delivered)+')':'')+(B().revInBills&&revOnFor(s.client)&&(x.revs||[]).length?revWords(x):'')).join(', ');
  const monthReels=m=>shoots.filter(s=>(s.client||'').trim().toLowerCase()===c.toLowerCase()).flatMap(s=>s.reels||[]).filter(r=>(r.delivered||'').startsWith(m));
  let lines=[];
  if(kind==='reimb'){}
  else if(mode==='detail'){
-  for(const m of ms){const rs=monthReels(m);lines.push({desc:'Monthly plan – '+mLabel(m),detail:rs.length?`${rs.length} reel${rs.length===1?'':'s'} delivered: `+rs.map(r=>r.name+' ('+fmt(r.delivered)+')').join(', '):'',qty:1,unit:'month',rate:feeAt(pl,m),amount:feeAt(pl,m)})}
+  for(const m of ms){const rs=monthReels(m);lines.push({desc:'Monthly plan – '+mLabel(m),detail:rs.length?`${rs.length} ${itemWord(rs)} delivered: `+rs.map(r=>r.name+' ('+fmt(r.delivered)+')').join(', '):'',qty:1,unit:'month',rate:feeAt(pl,m),amount:feeAt(pl,m)})}
   for(const s of jobs){
    if(isMonthly(s))continue;
    const bl=bill(s),q=bl==='reel'?(s.reels||[]).length:bl==='day'?(num(s.days)||1):1,amt=num(s.amount);
    lines.push({desc:(s.project?s.project+' – ':'')+(isEdit(s)?'Video editing (client footage)':'Videography – shoot and edit'),
     detail:[fmt(s.date)+(s.location?', '+s.location:''),reelTxt(s)].filter(Boolean).join(' · '),
-    qty:q,unit:bl==='reel'?'reel':bl==='day'?'day':'job',rate:bl==='reel'||bl==='day'?num(s.rate):amt,amount:amt});
+    qty:q,unit:bl==='reel'?itemWord(s.reels,1):bl==='day'?'day':'job',rate:bl==='reel'||bl==='day'?num(s.rate):amt,amount:amt});
    const xr=bl==='day'||bl==='fixed'?tierExtra(s.incl,s.extra,(s.reels||[]).length):0;
    if(xr>0.009){const L=lines[lines.length-1],nx=(s.reels||[]).length-num(s.incl);L.amount=r2(amt-xr);if(bl==='fixed')L.rate=L.amount;L.detail+=` · package covers ${num(s.incl)} reel${num(s.incl)===1?'':'s'}`;lines.push({desc:'Additional reels',detail:`${nx} reel${nx===1?'':'s'} beyond the ${num(s.incl)} included`,qty:nx,unit:'reel',rate:num(s.extra),amount:xr})}
   }
  }else{
-  if(ms.length)lines.push({desc:'Monthly plan',detail:ms.map(mLabel).join(', ')+` · ${ms.reduce((a,m)=>a+monthReels(m).length,0)} reels delivered`,qty:ms.length,unit:'month',rate:feeAt(pl,ms[ms.length-1]),amount:r2(ms.reduce((a,m)=>a+feeAt(pl,m),0))});
+  if(ms.length)lines.push({desc:'Monthly plan',detail:ms.map(mLabel).join(', ')+(rs=>` · ${rs.length} ${itemWord(rs)} delivered`)(ms.flatMap(monthReels)),qty:ms.length,unit:'month',rate:feeAt(pl,ms[ms.length-1]),amount:r2(ms.reduce((a,m)=>a+feeAt(pl,m),0))});
   const sj=jobs.filter(s=>!isMonthly(s));
-  if(sj.length){const n=sj.flatMap(s=>s.reels||[]).length,amt=sj.reduce((a,s)=>a+num(s.amount),0);
-   lines.push({desc:'Videography and editing services',detail:`${fmt($('#bfrom').value)} to ${fmt($('#bto').value)} · ${jobs.length} job${jobs.length===1?'':'s'} · ${n} reel${n===1?'':'s'}`,qty:1,unit:'lot',rate:amt,amount:amt})}
+  if(sj.length){const ar=sj.flatMap(s=>s.reels||[]),amt=sj.reduce((a,s)=>a+num(s.amount),0);
+   lines.push({desc:'Videography and editing services',detail:`${fmt($('#bfrom').value)} to ${fmt($('#bto').value)} · ${jobs.length} job${jobs.length===1?'':'s'} · ${ar.length} ${itemWord(ar)}`,qty:1,unit:'lot',rate:amt,amount:amt})}
  }
  const ex=kind==='services'?[]:jobs.flatMap(s=>(s.expenses||[]).filter(e=>num(e.amount)).map(e=>({s,e})));
  if(mode==='detail')ex.forEach(({s,e})=>lines.push({desc:'Reimbursement – '+e.type,detail:[e.desc,fmt(e.date||s.date),s.project].filter(Boolean).join(' · '),qty:1,unit:'item',rate:num(e.amount),amount:num(e.amount),reimb:true}));
@@ -3125,8 +3204,9 @@ $('#list').addEventListener('click',async e=>{
  const s=shoots.find(x=>x.id===b.closest('.shoot').dataset.id);if(!s)return;
  const a=b.dataset.a;
  if(a==='edit')return openForm(s);
+ if(a==='dup')return dupJob(s);
  const up=m=>commit({id:s.id,base:s,mine:m});
- if(a==='deliver'){const rs=s.reels.map(r=>r.id===b.dataset.r?{...r,delivered:today()}:r);if(await up({...s,reels:rs,doneOn:s.doneOn||(rs.every(r=>r.delivered)?today():'')}))toast(rs.every(r=>r.delivered)?'All reels delivered':'Marked delivered')}
+ if(a==='deliver'){const rs=s.reels.map(r=>r.id===b.dataset.r?{...r,delivered:today()}:r);if(await up({...s,reels:rs,doneOn:s.doneOn||(rs.every(r=>r.delivered)?today():'')}))toast(rs.every(r=>r.delivered)?'Everything delivered':'Marked delivered')}
  if(a==='editing'&&await up({...s,reels:s.reels.map(r=>r.id===b.dataset.r?{...r,stage:'editing'}:r)}))toast('Editing started');
  if(a==='staffpay')return openStaffPay(b.dataset.n);
  if(a==='revs')return openRevs(s,b.dataset.r);

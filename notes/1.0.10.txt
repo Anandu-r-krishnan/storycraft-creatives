@@ -1,0 +1,3 @@
+Jobs can hold reels, carousels, slides and photos. Add many at once, and in several languages: 5 slides in English, Hindi and Tamil adds 15 slides.
+Select several items (or a whole type or language) and set their type, stage, due date or delivered date together.
+Duplicate a job: the copy keeps the client, work, rates and items, without payments, expenses or delivery dates.
