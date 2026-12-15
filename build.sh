@@ -10,6 +10,8 @@ cd "$(dirname "$0")"
 ROOT=$PWD
 VERSION=$(tr -d ' \n' < VERSION)
 SHELL_VERSION=$(tr -d ' \n' < mac/SHELL_VERSION)
+# oldest Mac shell that can run this web bundle (new shell calls are feature-checked in the page)
+MIN_SHELL=$(tr -d ' \n' < mac/MIN_SHELL 2>/dev/null || echo 1)
 REPO=$(tr -d ' \n' < REPO)
 DIST=$ROOT/dist
 TOOLS=$DIST/.tools
@@ -86,7 +88,7 @@ case "${1:-all}" in
     (cd "$DIST/mac/$APP.app/Contents/Resources/web" && COPYFILE_DISABLE=1 zip -qrX "$OUT/mac-web-bundle.zip" .)
     SHA=$(shasum -a 256 "$OUT/mac-web-bundle.zip" | cut -d' ' -f1)
     NOTES=$( [ -f "notes/$VERSION.txt" ] && cat "notes/$VERSION.txt" || echo "" )
-    /usr/bin/python3 - "$OUT/update.json" "$VERSION" "$SHA" "$SHELL_VERSION" "$NOTES" <<'PY'
+    /usr/bin/python3 - "$OUT/update.json" "$VERSION" "$SHA" "${MIN_SHELL:-1}" "$NOTES" <<'PY'
 import json, sys
 out, v, sha, shell, notes = sys.argv[1:6]
 json.dump({"version": v, "minShell": int(shell), "notes": notes.strip(),

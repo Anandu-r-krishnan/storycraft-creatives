@@ -33,7 +33,9 @@ notes/<version>.txt     release notes shown in the Mac update prompt
    - Open **Applications**, **right-click** (or Control-click) **StoryCraft Creatives** → **Open** → **Open**.
    - If macOS only offers **Done** / **Move to Bin**: click **Done**, open **System Settings → Privacy & Security**, scroll down to *“StoryCraft Creatives” was blocked…* and click **Open Anyway**, then **Open Anyway** again and enter your Mac password.
    After that it opens normally with a double-click.
-3. Google Drive for desktop must be installed and signed in, as before.
+3. Google Drive for desktop is optional. With it, every change is saved in Google Drive with automatic online backups. Without it, choose **Keep data on this Mac only** on the first screen; you can move the data to Google Drive later in **Settings → Where your data is kept**.
+
+To move everything to another Mac or Google account: **Settings → Export and import → Export everything** makes one zip in Downloads; open the app there and use **Import an export or backup file**.
 
 Both Macs that share the Drive folder should use this app (not the older Claude version): it saves `shoots.json` in place, which keeps the same file in Google Drive so the phone app keeps access to it.
 
@@ -84,6 +86,7 @@ git add -A && git commit -m "Release 1.0.1" && git tag v1.0.1 && git push && git
 Then on GitHub: **Releases → Draft a new release** → tag `v1.0.1` → drag in all four files from `dist/release-1.0.1/` (`StoryCraft-Creatives-1.0.1.dmg`, `mac-web-bundle.zip`, `update.json`, `update.json.sig`) → **Publish release**.
 
 - The web app updates within a few minutes (Actions tab shows *Publish web app*). Phones get it the next time the app is opened online.
+- `mac/SHELL_VERSION` is the native app's version (2 since 1.0.2, which added deleting files to the Bin). `mac/MIN_SHELL` is the oldest native app a web update still runs on; keep it at 1 unless the page truly needs the newer app, so older Macs still get updates.
 - Macs ask *Update to version 1.0.1?* a few seconds after the app opens, and again every 4 hours while it stays open and after the Mac wakes from sleep (or at any time: **StoryCraft Creatives → Check for Updates…**). To change the 4 hours: `defaults write com.storycraft.creatives SCCheckHours -float 2`. Before installing, the app checks the Ed25519 signature and the file's SHA-256, and copies the Mac's data (and the Drive `shoots.json`) to `~/Library/Application Support/StoryCraft Creatives/Backups/Before updates/`.
 - **Roll back**: **StoryCraft Creatives → Roll Back to an Earlier Version…** The app stays on that version until you choose Check for Updates. Data is not changed by a rollback.
 - If `mac/main.swift` changed, also raise the number in `mac/SHELL_VERSION`: older Mac apps then tell the user to download the new DMG instead of updating themselves.

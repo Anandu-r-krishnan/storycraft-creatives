@@ -152,6 +152,11 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
                 try writeInPlace(d, to: to)
             } else { try fm.copyItem(atPath: from, toPath: to) }
             return true
+        case "remove":
+            // move to the Bin (Google Drive files go to Drive's trash), so a mistake can be undone
+            let p = expand(s(0))
+            guard fm.fileExists(atPath: p) else { return true }
+            try fm.trashItem(at: URL(fileURLWithPath: p), resultingItemURL: nil); return true
         case "openPath":
             let p = expand(s(0))
             guard fm.fileExists(atPath: p) else { throw DeskError.msg("Not found: " + s(0)) }

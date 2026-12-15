@@ -187,6 +187,7 @@
     writeFile: (p, d, e) => write(norm(p), toBytes(d, e || 'utf8')),
     mkdir: p => side(norm(p)).mkdir(norm(p)),
     stat: p => side(norm(p)).stat(norm(p)),
+    rm: p => remove(norm(p)),
     async copyFile(a, b) { await write(norm(b), await read(norm(a))) },
     async rename(a, b) {
       a = norm(a); b = norm(b);

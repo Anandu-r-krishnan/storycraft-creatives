@@ -11,7 +11,12 @@
     mkdir: p => call('mkdir', p),
     stat: p => call('stat', p),
     rename: (a, b) => call('rename', a, b),
-    copyFile: (a, b) => call('copyFile', a, b)
+    copyFile: (a, b) => call('copyFile', a, b),
+    // moves the file to the Bin; needs the Mac app from version 1.0.2 (shell 2)
+    rm: async p => {
+      try { return await call('remove', p); }
+      catch (e) { if (/Unknown call/.test(String(e && e.message || e))) throw new Error('Deleting files needs the newer Mac app. Download the StoryCraft Creatives DMG from the GitHub Releases page and install it once.'); throw e; }
+    }
   };
   const desk = {
     platform: 'mac',
