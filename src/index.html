@@ -1632,16 +1632,18 @@ function dueItems(){
  for(const c of clients()){const it=owedItems(c);if(!it.length)continue;const terms=+profOf(c)?.terms||0,due=it.filter(x=>addDays(x.date,terms)<=lim);if(!due.length)continue;
   const amt=r2(due.reduce((a,x)=>a+x.amt,0)),l=daysBetween(addDays(due[0].date,terms),t);
   out.push({p:3,d:due[0].date,tone:l>0?'bad':'',t:c,s:`${cmoney(amt,c)} to collect${l>0?` · oldest ${l} day${l===1?'':'s'} overdue`:''}`,act:`<button type="button" data-rm="${esc(c)}">Remind</button><button type="button" data-dr="${esc(c)}">Record receipt</button>`})}
- for(const r of invRemind())if(r.d<=lim){const l=daysBetween(r.d,t);out.push({p:l>0?0:2,d:r.d,tone:l>0?'bad':l===0?'warn':'',t:r.client+' (monthly plan)',s:`Raise the invoice for ${mLabel(r.m)}${r.adv?' (in advance)':''} · ${cmoney(r.fee,r.client)} · ${l>0?`${l} day${l===1?'':'s'} late`:l===0?'today':fmt(r.d)}`,act:`<button type="button" data-bm="${esc(r.client+'|'+r.m)}">Create bill</button>`})}
+ for(const r of invRemind())if(r.d<=lim){const l=daysBetween(r.d,t);out.push({inv:1,p:l>0?0:2,d:r.d,tone:l>0?'bad':l===0?'warn':'',t:r.client+' (monthly plan)',s:`Raise the invoice for ${mLabel(r.m)}${r.adv?' (in advance)':''} · ${cmoney(r.fee,r.client)} · ${l>0?`${l} day${l===1?'':'s'} late`:l===0?'today':fmt(r.d)}`,act:`<button type="button" data-bm="${esc(r.client+'|'+r.m)}">Create bill</button>`})}
  for(const x of pbOpen()){if(x.due>lim)continue;const l=daysBetween(x.due,t);out.push({p:l>0?0:3,d:x.due,tone:l>0?'bad':x.due===t?'warn':'',t:x.vendor+' (bill to pay)',s:`₹${inr(pbLeft(x))}${pbPaid(x)?' left of ₹'+inr(x.amount):''}${x.desc?' · '+x.desc:''} · ${l>0?`${l} day${l===1?'':'s'} overdue`:l===0?'due today':'due '+fmt(x.due)}`,act:`<button type="button" data-pbp="${esc(x.id)}">Pay</button>`})}
  for(const f of followItems(lim)){const l=daysBetween(f.d,t);out.push({p:l>0?0:2,d:f.d,tone:l>0?'bad':l===0?'warn':'',t:f.t+(f.lead?' (lead)':''),s:`Follow up${f.note?': '+f.note:''} · ${l>0?`${l} day${l===1?'':'s'} late`:l===0?'today':fmt(f.d)}`,act:f.lead?`<button type="button" data-dl="${esc(f.lead)}">Open lead</button>`:`<button type="button" data-tl="${esc(f.client)}">Log contact</button><button type="button" data-cpg="${esc(f.client)}">Client page</button>`})}
  for(const n of names()){const d=staffDue(n).filter(x=>!x.due||x.due<=lim),a=r2(d.reduce((x,y)=>x+y.amt,0)),dd=d.map(x=>x.due).filter(Boolean).sort()[0]||'';if(a>0.009)out.push({p:dd&&dd<t?0:4,d:dd,tone:dd&&dd<t?'bad':'',t:n,s:`₹${inr(a)} to pay · ${d.length} item${d.length===1?'':'s'}${dd?' · due '+fmt(dd):''}`,act:`<button type="button" data-ds="${esc(n)}">Pay</button>`})}
  return out.sort((a,b)=>a.p-b.p||(a.d||'').localeCompare(b.d||''));
 }
+let dueTab='soon';
 function drawDue(sel){
  const e=$(sel);if(!e||!ready){if(e)e.hidden=true;return}
- const it=dueItems();e.hidden=false;
- e.innerHTML=`<div class="ch"><h2>Due soon <button type="button" class="sm ghost" data-peek title="Click to look 1 to 7 days ahead, or later. This is only for now and goes back when you refresh.">${esc(soonWords())}${peek==null?'':' · peek'} ⟳</button></h2>${it.length>6?`<button type="button" class="sm ghost" data-dall>${dueAll?'Show less':'Show all '+it.length}</button>`:''}</div>${it.length?`<ul class="led duel">${(dueAll?it:it.slice(0,6)).map(x=>`<li class="${x.tone||''}"><span><b>${esc(x.t)}</b><small>${esc(x.s)}</small></span><span class="amt">${x.act}</span></li>`).join('')}</ul>`:`<p class="hint">Nothing due ${peek==='all'?'later':'in the '+esc(soonWords())}.</p>`}`;
+ const all=dueItems(),rem=all.filter(x=>x.inv),soon=all.filter(x=>!x.inv),it=dueTab==='rem'?rem:soon;e.hidden=false;
+ const tabs=`<span class="dtabs"><button type="button" class="sm ${dueTab==='rem'?'ghost':'primary'}" data-dtab="soon" aria-pressed="${dueTab!=='rem'}">Due soon (${soon.length})</button> <button type="button" class="sm ${dueTab==='rem'?'primary':'ghost'}" data-dtab="rem" aria-pressed="${dueTab==='rem'}">Reminders: bills to raise (${rem.length})</button></span>`;
+ e.innerHTML=`<div class="ch"><h2>${tabs}${dueTab==='rem'?'':` <button type="button" class="sm ghost" data-peek title="Click to look 1 to 7 days ahead, or later. This is only for now and goes back when you refresh.">${esc(soonWords())}${peek==null?'':' · peek'} ⟳</button>`}</h2>${it.length>6?`<button type="button" class="sm ghost" data-dall>${dueAll?'Show less':'Show all '+it.length}</button>`:''}</div>${it.length?`<ul class="led duel">${(dueAll?it:it.slice(0,6)).map(x=>`<li class="${x.tone||''}"><span><b>${esc(x.t)}</b><small>${esc(x.s)}</small></span><span class="amt">${x.act}</span></li>`).join('')}</ul>`:`<p class="hint">${dueTab==='rem'?'No monthly plan bills waiting to be raised.':'Nothing due '+(peek==='all'?'later':'in the '+esc(soonWords()))+'.'}</p>`}`;
 }
 let calOn=false,calM=null;
 function drawCal(){const e=$('#cal');e.hidden=!calOn;if(!calOn)return;if(!calM)calM=today().slice(0,7);
@@ -1660,6 +1662,7 @@ function openJob(id){openJobs.add(id);owedOpen=false;setFilter('all');$('#q').va
 function showClientJobs(c){owedOpen=false;setFilter('all');$('#q').value=c;resetJF();showView('jobs');render()}
 async function dueClick(e){
  const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.dtab){dueTab=b.dataset.dtab;dueAll=false;render();return}
  if(b.hasAttribute('data-dall')){dueAll=!dueAll;render();return}
  if(b.hasAttribute('data-peek')){const ring=[1,2,3,4,5,6,7,'all'];peek=ring[(ring.indexOf(peek==null?soonN():peek)+1)%ring.length];render();return}
  if(b.id==='owedx'){owedOpen=false;setFilter('all');render();return}

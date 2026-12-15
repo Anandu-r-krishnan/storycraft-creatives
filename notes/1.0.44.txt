@@ -1,0 +1,3 @@
+The Due list now has two tabs: "Due soon" and "Reminders: bills to raise".
+Monthly plan bills that still need to be created moved out of Due soon into the Reminders tab. Each row has a Create bill button that opens the bill for that month, and shows how many days late it is.
+Due soon now shows only deliveries, money to collect, bills to pay, follow-ups and staff pay.
