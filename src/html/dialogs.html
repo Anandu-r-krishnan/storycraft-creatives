@@ -142,7 +142,7 @@
    <div class="opt"><span>Light or dark</span><div class="fil" id="themes"><button type="button" data-th="dark">Dark</button><button type="button" data-th="light">Light</button><button type="button" data-th="auto">Auto</button></div></div>
    <div class="opt"><span>Colour</span><div class="fil" id="accs"><button type="button" data-ac="">Teal</button><button type="button" data-ac="blue">Blue</button><button type="button" data-ac="violet">Violet</button><button type="button" data-ac="pink">Pink</button><button type="button" data-ac="green">Green</button><button type="button" data-ac="grey">Grey</button></div></div>
    <div class="opt"><span>Text size</span><div class="fil" id="sizes"><button type="button" data-sz="small">Small</button><button type="button" data-sz="">Normal</button><button type="button" data-sz="large">Large</button><button type="button" data-sz="larger">Larger</button></div></div>
-   <p class="hint">Auto follows your Mac’s light or dark setting.</p>
+   <p class="hint">Auto follows your Mac’s light or dark setting. In a small window the text grows less, so that everything still fits.</p>
    <b class="sub">On all your Macs</b>
    <label class="chk"><input type="checkbox" id="s_paise"> Always show paise: ₹12,000.00 and not ₹12,000. PDFs always show them.</label>
    <label>A week in the calendar starts on<select id="s_weekStart"><option value="mon">Monday</option><option value="sun">Sunday</option></select></label>
@@ -178,19 +178,23 @@
    <p class="hint">How your bills, quotations and credit notes look. Receipts, statements, vouchers and salary slips get the same top of the page, colour and font. A bill keeps the look it had when you made it.</p>
    <div class="lay"><div class="layo">
     <div><b class="sub">Start from a ready-made look</b><div class="fil" id="looks"><button type="button" data-look="classic">Classic</button><button type="button" data-look="modern">Modern</button><button type="button" data-look="minimal">Minimal</button><button type="button" data-look="elegant">Elegant</button><button type="button" data-look="compact">Compact</button></div></div>
+    <div class="lgrid">
     <div class="row3"><label>Top of the page<select id="s_lHead"><option value="plain">Plain</option><option value="band">Band in your colour</option><option value="line">Line below</option></select></label><label>Colour<input id="s_color" type="color"></label><label>Font<select id="s_lFont"><option value="helvetica">Helvetica</option><option value="times">Times</option></select></label></div>
     <div class="row3"><label>Logo<select id="s_lLogo"><option value="left">On the left</option><option value="center">In the middle</option><option value="right">On the right</option><option value="name">Business name, no logo</option><option value="none">No logo</option></select></label><label>Size of the logo<select id="s_lLogoH"><option value="small">Small</option><option value="normal">Normal</option><option value="large">Large</option></select></label><label>Size of the text<select id="s_lSize"><option value="small">Small</option><option value="normal">Normal</option><option value="large">Large</option></select></label></div>
     <div class="row3"><label>Table<select id="s_lTable"><option value="grid">With all lines</option><option value="rows">Lines between rows</option><option value="stripes">Striped rows</option><option value="plain">Light, no colour</option></select></label><label>On the left<select id="s_lFirst"><option value="from">Your details</option><option value="to">The client’s details</option></select></label><label>Colour of client reports<input id="s_repColor" type="color"></label></div>
+    </div>
     <div class="ordg ord3"><div><b class="sub">Your details</b><input type="hidden" id="s_lMine"><div data-ord="lMine"></div></div><div><b class="sub">The client’s details</b><input type="hidden" id="s_lTheirs"><div data-ord="lTheirs"></div></div><div><b class="sub">Columns</b><input type="hidden" id="s_lCols"><div data-ord="lCols"></div></div></div>
     <div><b class="sub">Below the table, in this order</b><input type="hidden" id="s_lBlocks"><div data-ord="lBlocks"></div></div>
     <label class="chk"><input type="checkbox" id="s_lSign"> Place for a signature on bills without GST too</label>
     <label class="chk"><input type="checkbox" id="s_lFootOn"> Small line at the bottom of every page</label>
     <details class="fold" id="lwords"><summary><b>Change the words</b><span class="hint">titles, headings, closing line</span></summary><div class="fmb">
      <p class="hint">Leave a box empty to use the words you see in it.</p>
+     <div class="lgrid">
      <div class="row3"><label>Title of a bill without GST<input id="s_lTitle" placeholder="INVOICE"></label><label>Title of a quotation<input id="s_lQTitle" placeholder="QUOTATION"></label><label>Title of a reimbursement bill<input id="s_lRTitle" placeholder="REIMBURSEMENT BILL"></label></div>
      <div class="row3"><label>Before the bill number<input id="s_lNoT" placeholder="Invoice no"></label><label>Above your details<input id="s_lFromT" placeholder="From"></label><label>Above the client’s details<input id="s_lToT" placeholder="Bill to"></label></div>
      <div class="row3"><label>Heading of the work<input id="s_lDescT" placeholder="Description"></label><label>Bank details<input id="s_lBankT" placeholder="Bank details"></label><label>Payment terms<input id="s_lTermsT" placeholder="Payment terms"></label></div>
      <div class="row3"><label>Notes<input id="s_lNotesT" placeholder="Notes"></label><label>Below the signature<input id="s_lSignT" placeholder="Authorised signatory"></label></div>
+     </div>
      <label>Closing line<input id="s_lThanks" placeholder="Thank you for choosing {business}!"></label>
      <label>Small line at the bottom<input id="s_lFoot" placeholder="This is a computer-generated invoice."></label>
      <p class="hint">{business}, {client} and {number} in these two lines are filled in on each bill.</p>

@@ -117,7 +117,7 @@ function applyAlloc(rc,sign){
 function receiptPdf(rc,logo){
  const b={...LDEF,...rc.from},doc=pdfDoc(b),W=doc.internal.pageSize.getWidth(),H=doc.internal.pageSize.getHeight(),p=rc.to||{},tc=hexRgb(b.color),tint=pdfTint(b);
  const ink=()=>doc.setTextColor(21,22,26),grey=()=>doc.setTextColor(95);
- let y=pdfTop(doc,b,logo,{title:'PAYMENT RECEIPT',size:22,y:52,h:86,ry:72,end:124,biz:rc.biz,rows:[{l:'Receipt no',v:T(rc.no)},{l:'Date',v:T(fmt(rc.date))}]});doc.setFont('helvetica','bold');doc.setFontSize(9);doc.setTextColor(...tc);doc.text('RECEIVED FROM',40,y);doc.text('RECEIVED BY',W/2+10,y);
+ let y=pdfTop(doc,b,logo,{title:'PAYMENT RECEIPT',size:22,y:52,h:86,ry:72,end:124,biz:rc.biz,rows:[{l:'Receipt no',v:T(rc.no)},{l:'Date',v:T(fmt(rc.date))}]});doc.setFont('helvetica','bold');doc.setFontSize(9);doc.setTextColor(...inkCol(tc));doc.text('RECEIVED FROM',40,y);doc.text('RECEIVED BY',W/2+10,y);
  doc.setFontSize(10);ink();doc.text(T(p.billName||p.name||rc.client),40,y+15);doc.text(T(b.legal||rc.biz),W/2+10,y+15);
  doc.setFont('helvetica','normal');grey();[p.gstin&&'GSTIN: '+p.gstin,p.pan&&'PAN: '+p.pan].filter(Boolean).forEach((l,i)=>doc.text(T(l),40,y+29+i*13));[b.gstin&&'GSTIN: '+b.gstin,b.pan&&'PAN: '+b.pan].filter(Boolean).forEach((l,i)=>doc.text(T(l),W/2+10,y+29+i*13));
  y+=70;doc.setFillColor(...tint);doc.roundedRect(40,y,W-80,62,6,6,'F');
@@ -127,7 +127,7 @@ function receiptPdf(rc,logo){
  doc.text(T(`Paid by ${rc.mode}${rc.ref?' · Ref: '+rc.ref:''}`),W-56,y+26,{align:'right'});
  y+=82;
  const rows=itemRuns(rc.allocs||[],a=>a.label||'Advance',a=>[a.k,a.j,num(a.amt)].join('|')).map(({x:a,label,items})=>[T(label+(items.length>1?` (${items.length} × ${fm(a.amt)})`:'')),T(a.jobLabel||''),fm(r2(items.reduce((t,i)=>t+num(i.amt),0)))]);
- doc.autoTable({startY:y,head:[['Payment towards','Job','Amount']],body:rows,margin:{left:40,right:40},styles:{fontSize:9.5,cellPadding:6},headStyles:{fillColor:tc,textColor:headInk(tc),fontStyle:'bold'},columnStyles:{2:{halign:'right',cellWidth:90}},didParseCell:c=>{if(c.section==='head'&&c.column.index===2)c.cell.styles.halign='right'},
+ doc.autoTable({startY:y,head:[['Payment towards','Job','Amount']],body:rows,margin:{left:40,right:40},styles:{fontSize:9.5,cellPadding:6},headStyles:headCol(b,tc),columnStyles:{2:{halign:'right',cellWidth:90}},didParseCell:c=>{if(c.section==='head'&&c.column.index===2)c.cell.styles.halign='right'},
   foot:[['Total received','',fm(rc.amount)]],footStyles:{fillColor:tint,textColor:[21,22,26],fontStyle:'bold',halign:'right'}});
  y=doc.lastAutoTable.finalY+20;doc.setFontSize(10);ink();
  if(rc.balance!=null){doc.setFont('helvetica','bold');doc.text(T(`Balance still due from ${rc.client}: ${K} ${fm(rc.balance)}`),40,y);y+=18}

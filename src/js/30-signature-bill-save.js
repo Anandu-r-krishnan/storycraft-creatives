@@ -37,6 +37,8 @@ function sigDraw(doc,x,y,maxW,maxH){if(!pdfSig)return;const k=Math.min(maxW/pdfS
 function invoicePdf(inv,logo,imgs){
  const b={...LDEF,...inv.from},doc=pdfDoc(b),W=doc.internal.pageSize.getWidth(),H=doc.internal.pageSize.getHeight(),p=inv.to||{},tc=hexRgb(b.color),z={small:.9,large:1.12}[b.lSize]||1,quote=inv.kind==='quote',cn=inv.kind==='cn',rb=inv.kind==='reimb',must=inv.tax&&!quote;
  const ink=()=>doc.setTextColor(21,22,26),grey=()=>doc.setTextColor(95),font=(s,n)=>{doc.setFont('helvetica',s);doc.setFontSize(n*z)},own=(k,std)=>(b[k]||'').trim()||std,word=(k,std)=>T(own(k,std)),say=t=>T(fillIn(t,{business:inv.biz,client:inv.client,number:inv.no})),has=k=>{const s=new Set(ordOn(k,b[k]));return x=>s.has(x)};
+ /* every text with its right edge, to see later what is still free beside the texts */
+ const page=()=>doc.getNumberOfPages(),spots=[],plain=doc.text;doc.text=function(t,x,y,o,...a){const s=doc.getFontSize();[].concat(t).forEach((q,i)=>{const w=doc.getTextWidth(String(q));spots.push({p:page(),y:y+i*s*1.15,s,r:x+(o?.align==='right'?0:o?.align==='center'?w/2:w)})});return plain.call(this,t,x,y,o,...a)};
  let y=pdfTop(doc,b,logo,{title:quote?word('lQTitle','QUOTATION'):cn?'CREDIT NOTE':rb?word('lRTitle','REIMBURSEMENT BILL'):inv.tax?'TAX INVOICE':word('lTitle','INVOICE'),size:22,y:52,h:86,ry:72,end:118,z,cut:!!inv.cancelled,biz:inv.biz,
   rows:[[quote?'Quote no':cn?'Credit note no':rb?'Bill no':own('lNoT','Invoice no'),inv.no],['Date',fmt(inv.date)],...(inv.ref?[['Against invoice',inv.ref]]:[]),...(inv.due?[[quote?'Valid till':'Due date',fmt(inv.due)]]:[])].map(([l,v])=>({l:T(l),v:T(v)}))});
  const block=(x,title,lines)=>{font('bold',9);doc.setTextColor(...inkCol(tc));doc.text(title.toUpperCase(),x,y);let yy=y+15*z;font('normal',10);
@@ -56,7 +58,7 @@ function invoicePdf(inv,logo,imgs){
  doc.autoTable({startY:y,body:rows,theme:'plain',margin:{left:W/2+20,right:40},styles:{fontSize:10*z,cellPadding:4*z},columnStyles:{1:{halign:'right'}},
   didParseCell:c=>{if(/^Total|^Balance/.test(c.row.raw[0])){c.cell.styles.fontStyle='bold';if(b.lTable==='plain'){c.cell.styles.lineWidth={top:1};c.cell.styles.lineColor=tc}else c.cell.styles.fillColor=tint}}});
  y=doc.lastAutoTable.finalY+16;
- const page=()=>doc.getNumberOfPages(),need=n=>{if(y+n>H-60){doc.addPage();y=50}};
+ const need=n=>{if(y+n>H-60){doc.addPage();y=50}};
  /* the QR code stands at the right. Texts beside it are narrower, so nothing runs into it */
  const due=quote?r2(inv.total*num(inv.adv)/100):inv.received?inv.balance:inv.total;let qr=null;const wide=()=>W-80-(qr&&qr.p===page()&&y<qr.y?qr.w:0);
  const code=()=>{if(K==='INR'&&!cn&&!inv.cancelled&&b.upiQr&&b.upi&&due>0.009&&window.qrcode)try{need(130);const q=qrcode(0,'M');q.addData(`upi://pay?pa=${encodeURIComponent(b.upi)}&pn=${encodeURIComponent(b.legal||inv.biz)}&am=${due.toFixed(2)}&cu=INR&tn=${encodeURIComponent(inv.no)}`);q.make();const n=q.getModuleCount(),sz=104,c=sz/n,x0=W-40-sz;doc.setFillColor(21,22,26);for(let r=0;r<n;r++)for(let k=0;k<n;k++)if(q.isDark(r,k))doc.rect(x0+k*c,y+r*c,c,c,'F');
@@ -79,9 +81,12 @@ function invoicePdf(inv,logo,imgs){
  /* the closing words and the signature stand below the QR code, never on it */
  const sign=inv.tax||!!b.lSign||(pdfSig&&!inv.draft&&!quote);
  if(qr?.p===page()&&y<qr.y&&sign)y=qr.y;
- if((last||sign)&&y+(sign?50:10)>H-36){doc.addPage();y=50}
+ /* sy: where the signature starts. No room for it below the texts: then at the bottom of this page beside them, if that place is free. Only otherwise on a new page */
+ let sy=y;const own1=T('For '+(b.legal||inv.biz)),own2=word('lSignT','Authorised signatory');
+ if(sign&&y+50>H-36&&(!last||y+10<=H-36)){font('normal',9.5);const s=H-86,x=W-52-Math.max(130,doc.getTextWidth(own1),doc.getTextWidth(own2));if((qr?.p!==page()||s>=qr.y)&&!spots.some(t=>t.p===page()&&t.r>x&&t.y>s-8))sy=s}
+ if((last||sign)&&sy===y&&y+(sign?50:10)>H-36){doc.addPage();y=sy=50}
  if(last){font('bolditalic',11);ink();const t=thanks(),w=sign?W/2-20:wide();doc.text(doc.getTextWidth(t)>w?doc.splitTextToSize(t,w):t,40,y+6)}
- if(sign){ink();font('normal',9.5);doc.text(T('For '+(b.legal||inv.biz)),W-40,y+6,{align:'right'});if(!inv.draft&&!quote)sigDraw(doc,W-40,y+10,130,28);doc.text(word('lSignT','Authorised signatory'),W-40,y+46,{align:'right'})}
+ if(sign){ink();font('normal',9.5);doc.text(own1,W-40,sy+6,{align:'right'});if(!inv.draft&&!quote)sigDraw(doc,W-40,sy+10,130,28);doc.text(own2,W-40,sy+46,{align:'right'})}
  for(const im of imgs||[]){doc.addPage();doc.setFont('helvetica','bold');doc.setFontSize(11);ink();doc.text(T('Supporting document: '+im.label),40,50);const s=Math.min((W-80)/im.w,(H-130)/im.h);doc.addImage(im.url,'JPEG',40,64,im.w*s,im.h*s)}
  const pages=page(),foot=b.lFootOn?say(own('lFoot',`This is a computer-generated ${quote?'quotation':cn?'credit note':rb?'bill':'invoice'}.`)):'';
  for(let i=1;i<=pages;i++){doc.setPage(i);doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(150);const ft=`${T(inv.no)}${foot?' · '+foot:''}${pages>1?` · Page ${i} of ${pages}`:''}`;for(let n=8;n>5&&doc.getTextWidth(ft)>W-60;)doc.setFontSize(n-=.5);doc.text(ft,W/2,H-24,{align:'center'});if(inv.cancelled){const x=W/2-doc.getTextWidth(ft)/2;doc.setDrawColor(150);doc.setLineWidth(.7);doc.line(x,H-26.7,x+doc.getTextWidth(T(inv.no)),H-26.7)}stamp(doc,inv.draft?'DRAFT':inv.cancelled?'CANCELLED':'')}

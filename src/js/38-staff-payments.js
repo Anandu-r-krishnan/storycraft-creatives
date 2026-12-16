@@ -131,7 +131,7 @@ function slipPdf(v,logo,o={}){
  if(o.var){const jf=ern.filter(x=>x[2]==='shoot'||x[2]==='edit');if(jf.length)ern=[...ern.filter(x=>!(x[2]==='shoot'||x[2]==='edit')),[`Variable pay (job fees, ${jf.length} item${jf.length===1?'':'s'})`,r2(jf.reduce((a,x)=>a+x[1],0)),'var']]}
  for(const a of adjOf(v))(a.amt<0?ded:ern).push([a.note||(a.amt<0?'Deduction':'Bonus / other'),Math.abs(a.amt)]);
  const S=l=>r2(l.reduce((a,x)=>a+x[1],0)),c=x=>x?[T(x[0]),inr(x[1])]:['',''];
- doc.autoTable({startY:doc.lastAutoTable.finalY+14,head:[['Earnings','Amount','Deductions','Amount']],body:Array.from({length:Math.max(ern.length,ded.length,1)},(_,i)=>[...c(ern[i]),...c(ded[i])]),foot:[['Total earnings',inr(S(ern)),'Total deductions',inr(S(ded))]],theme:'grid',showFoot:'lastPage',margin:{left:40,right:40},styles:{fontSize:9.5,cellPadding:6,lineColor:225,textColor:40},headStyles:{fillColor:tc,textColor:headInk(tc),fontStyle:'bold'},footStyles:{fillColor:tint,textColor:[21,22,26],fontStyle:'bold'},columnStyles:{1:{halign:'right',cellWidth:78},2:{cellWidth:140},3:{halign:'right',cellWidth:78}},didParseCell:d=>{if(d.section!=='body'&&d.column.index%2)d.cell.styles.halign='right'}});
+ doc.autoTable({startY:doc.lastAutoTable.finalY+14,head:[['Earnings','Amount','Deductions','Amount']],body:Array.from({length:Math.max(ern.length,ded.length,1)},(_,i)=>[...c(ern[i]),...c(ded[i])]),foot:[['Total earnings',inr(S(ern)),'Total deductions',inr(S(ded))]],theme:'grid',showFoot:'lastPage',margin:{left:40,right:40},styles:{fontSize:9.5,cellPadding:6,lineColor:225,textColor:40},headStyles:headCol(b,tc),footStyles:{fillColor:tint,textColor:[21,22,26],fontStyle:'bold'},columnStyles:{1:{halign:'right',cellWidth:78},2:{cellWidth:140},3:{halign:'right',cellWidth:78}},didParseCell:d=>{if(d.section!=='body'&&d.column.index%2)d.cell.styles.halign='right'}});
  y=doc.lastAutoTable.finalY+14;if(y>H-190){doc.addPage();y=50}
  doc.setFillColor(...tint);doc.roundedRect(40,y,W-80,54,6,6,'F');doc.setFont('helvetica','bold');doc.setFontSize(16);ink();doc.text('Net pay: INR '+inr(v.amount),56,y+24);
  doc.setFont('helvetica','normal');doc.setFontSize(9.5);grey();doc.text(doc.splitTextToSize(T(amountWords(v.amount)),W-120)[0],56,y+41);y+=74;
@@ -152,11 +152,11 @@ const exAny=o=>!!(o&&(o.var||o.work||o.att));
 function workPages(doc,v,o,tc){
  const H=doc.internal.pageSize.getHeight(),ms=new Set(spMonths(v));
  for(const x of v.items||[])if(x.j){const s=shoots.find(y=>y.id===x.j);if(s?.date)ms.add(mOf(s.date))}
- const mk=attOf(v.name),head={fillColor:tc,textColor:headInk(tc),fontStyle:'bold'},st={fontSize:9,cellPadding:4},tb=(y,h,b,w)=>{doc.autoTable({startY:y,head:[h],body:b,headStyles:head,styles:st,margin:{left:40,right:40},...(w?{tableWidth:w}:{})});return doc.lastAutoTable.finalY};
+ const mk=attOf(v.name),head=headCol(v.from,tc),st={fontSize:9,cellPadding:4},tb=(y,h,b,w)=>{doc.autoTable({startY:y,head:[h],body:b,headStyles:head,styles:st,margin:{left:40,right:40},...(w?{tableWidth:w}:{})});return doc.lastAutoTable.finalY};
  doc.addPage();let y=50;doc.setFont('helvetica','bold');doc.setFontSize(15);doc.setTextColor(21,22,26);doc.text(T((o.work&&o.att?'Work and attendance':o.work?'Work done':'Attendance')+' · '+v.name),40,y);y+=12;
  for(const m of [...ms].sort()){
   const e=empDays(v.name,m),s=e.sum;if(y>H-140){doc.addPage();y=50}y+=18;
-  doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setTextColor(...tc);doc.text(T(mLabel(m)),40,y);
+  doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setTextColor(...inkCol(tc));doc.text(T(mLabel(m)),40,y);
   if(o.att){doc.setFont('helvetica','normal');doc.setFontSize(9.5);doc.setTextColor(95);doc.text(T(`Present ${s.present} · Leave ${s.leave} · Half days ${s.half} · Week off ${s.off} · Holidays ${s.hol} · Overtime days ${s.ot} · Working days ${workDays(v.name,m)}`),40,y+14);y+=14;
    const dl=[...new Set([...Object.keys(mk).filter(d=>d.startsWith(m)),...Object.keys(e.days).filter(d=>e.days[d].some(x=>x.c==='ecs'))])].sort();
    if(dl.length)y=tb(y+8,['Date','Attendance'],dl.map(d=>[fmt(d),mk[d]?ATL[mk[d]]:'Present (shoot day)'].map(T)),300)}
@@ -169,7 +169,7 @@ const staffPdf=(v,logo,o={})=>{const d=v.doc==='slip'?slipPdf(v,logo,o):voucherP
 function voucherPdf(v,logo){
  const b={...LDEF,...v.from},doc=pdfDoc(b),W=doc.internal.pageSize.getWidth(),H=doc.internal.pageSize.getHeight(),tc=hexRgb(b.color),tint=pdfTint(b);
  const ink=()=>doc.setTextColor(21,22,26),grey=()=>doc.setTextColor(95);
- let y=pdfTop(doc,b,logo,{title:'PAYMENT VOUCHER',size:22,y:52,h:86,ry:72,end:124,biz:v.biz,rows:[{l:'Voucher no',v:T(v.no)},{l:'Date',v:T(fmt(v.date))}]});doc.setFont('helvetica','bold');doc.setFontSize(9);doc.setTextColor(...tc);doc.text('PAID TO',40,y);doc.text('PAID BY',W/2+10,y);
+ let y=pdfTop(doc,b,logo,{title:'PAYMENT VOUCHER',size:22,y:52,h:86,ry:72,end:124,biz:v.biz,rows:[{l:'Voucher no',v:T(v.no)},{l:'Date',v:T(fmt(v.date))}]});doc.setFont('helvetica','bold');doc.setFontSize(9);doc.setTextColor(...inkCol(tc));doc.text('PAID TO',40,y);doc.text('PAID BY',W/2+10,y);
  doc.setFontSize(10);ink();doc.text(T(v.name),40,y+15);doc.text(T(b.legal||v.biz),W/2+10,y+15);
  y+=44;doc.setFillColor(...tint);doc.roundedRect(40,y,W-80,62,6,6,'F');
  doc.setFont('helvetica','bold');doc.setFontSize(18);ink();doc.text('INR '+inr(v.amount),56,y+26);
@@ -177,7 +177,7 @@ function voucherPdf(v,logo){
  doc.text(T(`${v.mode}${v.ref?' · Ref: '+v.ref:''}`),W-56,y+26,{align:'right'});
  y+=82;
  const rows=v.items.map(x=>[T(x.label.split(' (part paid')[0]+(x.due&&x.amt<x.due-0.009?` (part payment, ${inr(r2(x.due-x.amt))} still due)`:'')),inr(x.amt)]);for(const a of adjOf(v))rows.push([T((a.amt<0?'Less: ':'Add: ')+(a.note||(a.amt>0?'Bonus / other':'Deduction'))),(a.amt<0?'-':'')+inr(Math.abs(a.amt))]);
- doc.autoTable({startY:y,head:[['Towards','Amount']],body:rows,margin:{left:40,right:40},styles:{fontSize:9.5,cellPadding:6},headStyles:{fillColor:tc,textColor:headInk(tc),fontStyle:'bold'},columnStyles:{1:{halign:'right',cellWidth:100}},didParseCell:c=>{if(c.section==='head'&&c.column.index===1)c.cell.styles.halign='right'},
+ doc.autoTable({startY:y,head:[['Towards','Amount']],body:rows,margin:{left:40,right:40},styles:{fontSize:9.5,cellPadding:6},headStyles:headCol(b,tc),columnStyles:{1:{halign:'right',cellWidth:100}},didParseCell:c=>{if(c.section==='head'&&c.column.index===1)c.cell.styles.halign='right'},
   foot:[['Total paid',inr(v.amount)]],footStyles:{fillColor:tint,textColor:[21,22,26],fontStyle:'bold',halign:'right'}});
  y=doc.lastAutoTable.finalY+20;
  if(v.owed!=null){doc.setFont('helvetica','bold');doc.setFontSize(10);ink();doc.text(T(`Balance still owed to ${v.name}: INR ${inr(v.owed)}`),40,y);y+=18}

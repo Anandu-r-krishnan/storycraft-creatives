@@ -190,7 +190,7 @@ input.nodate:not(:focus){background-image:url("data:image/svg+xml,%3Csvg xmlns='
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chips button{min-height:32px;font-size:13px;border-radius:999px}
 .chk{display:flex;gap:8px;align-items:center;font-weight:500}
-.chk input{width:18px;min-height:18px;accent-color:var(--brand)}
+.chk input{flex:none;width:18px;min-height:18px;accent-color:var(--brand)}
 .path{font-size:13px;color:var(--mute);overflow-wrap:anywhere;margin:0}
 .total{display:flex;justify-content:space-between;align-items:center;background:var(--soft);border-radius:10px;padding:12px 14px;font-weight:600}
 .total b{font-size:20px}
@@ -500,11 +500,11 @@ details.more{position:relative;display:inline-block}.clist .more>summary,.more>s
 @media(max-width:600px){.clist li.cli{flex-wrap:wrap;padding-bottom:10px}.clist li.cli::after{content:none}.clb{flex-basis:100%;padding-bottom:0}.clist .cli .cdue{white-space:normal;margin-left:8px}.cps .ta{text-align:start!important}}
 .hd>input[type=search]{flex:1 1 240px;width:auto}#bjobs .pick>span{display:block}.mnav h2{white-space:nowrap}
 /* the job form: the short part, and the rest under “More” */
-.fmb{display:grid;gap:14px}#fmore{border-top:1px solid var(--line);padding-top:12px}#fmore>summary{padding:4px 0}#fmore>summary b{font-size:15px}#fxs:empty,#fcurh:empty,#fpayh:empty,#fbal:empty{display:none}#fremrow{display:grid}
+.fmb{display:grid;gap:14px}#fmore{border-top:1px solid var(--line);padding-top:12px}#fmore>summary{padding:4px 0}#fmore>summary b{font-size:15px}#fshort:empty,#fxs:empty,#fcurh:empty,#fpayh:empty,#fbal:empty{display:none}#fremrow{display:grid}
 /* Money: what comes in, what goes out */
 .tgl{align-self:center;padding:0 4px 0 14px;margin-left:10px;border-left:1px solid var(--line);color:var(--mute);font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}.tgl:first-child{margin-left:0;padding-left:0;border-left:0}
 /* a window of middle width: two tiles in a row, the two lists below each other, no amount cut off */
-.led .amt{flex:none}.led li>span:first-child{min-width:0;overflow-wrap:anywhere}
+.led .amt{flex:none}.led li>span:first-child{min-width:0;overflow-wrap:anywhere}#pftab td:has(details[open]){min-width:270px}
 @media(max-width:1100px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.two{grid-template-columns:minmax(0,1fr);gap:0}}
 @media(min-width:601px) and (max-width:1100px){#dtable :is(th,td),#plans :is(th,td){padding-left:4px;padding-right:4px;font-size:12px}#dtable td{white-space:nowrap}#dtable th,#plans th{font-size:9.5px;letter-spacing:.03em}#plans .ta button{white-space:nowrap}}
 @media(min-width:861px){.clist li>.acts{flex:none;max-width:72%}}
@@ -515,6 +515,9 @@ details.more{position:relative;display:inline-block}.clist .more>summary,.more>s
  --btn:light-dark(color-mix(in srgb,var(--brand) 22%,#fff),color-mix(in srgb,var(--brand) 26%,#0b1014));--btn-h:light-dark(color-mix(in srgb,var(--brand) 34%,#fff),color-mix(in srgb,var(--brand) 36%,#0b1014));--btn-ink:light-dark(color-mix(in srgb,var(--brand) 40%,#000),color-mix(in srgb,var(--brand) 30%,#fff));--btn-line:light-dark(color-mix(in srgb,var(--brand) 55%,#fff),color-mix(in srgb,var(--brand) 50%,#0b1014))}
 :root[data-accent=blue]{--acc:100 162 244;--brand:#64a2f4}:root[data-accent=violet]{--acc:166 144 242;--brand:#a690f2}:root[data-accent=pink]{--acc:229 138 208;--brand:#e58ad0}:root[data-accent=green]{--acc:85 192 138;--brand:#55c08a}:root[data-accent=grey]{--acc:159 176 195;--brand:#9fb0c3}
 :root[data-size=small]{--z:.92;zoom:.92}:root[data-size=large]{--z:1.1;zoom:1.1}:root[data-size=larger]{--z:1.2;zoom:1.2}
+/* beside the menu a page needs about 980 points: in a smaller window the text grows less */
+@media(min-width:861px) and (max-width:1180px){:root[data-size=larger]{--z:1.1;zoom:1.1}}
+@media(min-width:861px) and (max-width:1080px){:root[data-size=large],:root[data-size=larger]{--z:1;zoom:1}}
 /* Settings: find a setting, lists with ticks and arrows, messages, the layout of a bill with its picture */
 .nb{white-space:nowrap}.snv{display:grid;gap:12px}#sfound{display:grid;gap:6px}
 :root #sfound button{display:grid;gap:1px;justify-items:start;justify-content:start;text-align:left;white-space:normal;width:100%;min-height:0;height:auto;padding:8px 10px;font-size:13px}#sfound b{font-weight:600}#sfound small{font-size:11.5px;font-weight:500;opacity:.8}
@@ -523,9 +526,14 @@ fieldset .sub{display:block;margin:4px 0 0;font-size:13px;font-weight:650;color:
 #accs button{display:inline-flex;gap:7px;align-items:center}#accs button::before{content:"";width:11px;height:11px;border-radius:50%;background:#4db6c4;box-shadow:0 0 0 1px rgba(0,0,0,.35)}#accs [data-ac=blue]::before{background:#64a2f4}#accs [data-ac=violet]::before{background:#a690f2}#accs [data-ac=pink]::before{background:#e58ad0}#accs [data-ac=green]::before{background:#55c08a}#accs [data-ac=grey]::before{background:#9fb0c3}
 .ordr{display:flex;gap:8px;align-items:center;justify-content:space-between;min-height:34px;border-bottom:1px solid var(--line);break-inside:avoid}.ordr:last-child{border-bottom:0}.ordr .chk{flex:1;font-weight:500;padding:4px 0}.ordr .chk input{flex:none}.ordr>span{display:flex;gap:4px;flex:none}
 :root .ordr button{min-height:26px;padding:0 8px;font-size:10px;line-height:1}.ordr button:disabled{opacity:.3;cursor:default}
-.ord2{columns:2;column-gap:28px}.ordg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 28px;align-items:start}.ord3{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 18px}
+/* at most 2 or 3 beside each other, fewer when there is less room */
+.ord2{columns:220px 2;column-gap:28px}.ordg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,max(220px,40%)),1fr));gap:16px 28px;align-items:start}.ord3{grid-template-columns:repeat(auto-fit,minmax(min(100%,max(125px,28%)),1fr));gap:16px 18px}
 .phs{display:flex;flex-wrap:wrap;gap:5px;margin:7px 0 0}:root .phs button{min-height:26px;padding:0 8px;font-size:12px}[data-msg] .fold{margin-top:8px}
 .msgx{white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0 0;padding:12px 14px;border-radius:10px;background:var(--soft);font:13px/1.5 Inter,system-ui,sans-serif}
-.lay{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:22px;align-items:start}.layo{display:grid;gap:14px}.layp{display:grid;gap:8px;position:sticky;top:8px}.layh{display:flex;gap:8px;align-items:center}.layh select{flex:1}
+/* the choices of the bill layout, with the picture beside them */
+.lay{display:grid;grid-template-columns:minmax(0,1fr) clamp(140px,38.7%,320px);gap:22px;align-items:start}.layo,.layp{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}.layp{gap:8px;position:sticky;top:8px}.layh{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.layh select{flex:1 1 130px;width:auto}#looks button{padding-inline:8px}
+.lgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,max(135px,28%)),1fr));gap:12px}.fmb .lgrid{grid-template-columns:repeat(auto-fit,minmax(min(100%,max(175px,40%)),1fr))}.lgrid .row3{display:contents}.lgrid label{align-content:end}
 #lpic{width:100%;height:auto;display:block;background:#fff;border:1px solid var(--line);border-radius:6px}
-@media(max-width:980px){.lay{grid-template-columns:minmax(0,1fr)}.layp{position:static;max-width:420px}}@media(max-width:700px){.ord2{columns:1}.ordg,.ord3{grid-template-columns:minmax(0,1fr)}}
+/* no room beside the choices: the picture stands above them */
+@media(max-width:700px),(min-width:861px) and (max-width:985px){.lay{grid-template-columns:minmax(0,1fr)}.layp{order:-1;position:static;max-width:230px}}
+@media(max-width:860px){:root:is([data-size=large],[data-size=larger]) .lay{grid-template-columns:minmax(0,1fr)}:root:is([data-size=large],[data-size=larger]) .layp{order:-1;position:static;max-width:230px}}

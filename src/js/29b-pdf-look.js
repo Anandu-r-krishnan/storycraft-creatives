@@ -14,8 +14,10 @@ const inkCol=tc=>lumOf(tc)>.5?deep(tc):tc;
 const bandCols=tc=>lumOf(tc)>.5?[tc,[21,22,26]]:[deep(tc),[255,255,255]];
 /* the light shade behind totals, and the text on the coloured line of a table */
 const pdfTint=b=>/^#?4db6c4$/i.test(b.color||'')?[240,248,249]:hexRgb(b.color).map(v=>Math.round(255-(255-v)*.09)),headInk=tc=>lumOf(tc)>.5?[21,22,26]:255;
+/* the coloured line at the top of a table: the same shade as the band, when there is one */
+const headCol=(b,tc)=>b.lHead==='band'?{fillColor:bandCols(tc)[0],textColor:bandCols(tc)[1],fontStyle:'bold'}:{fillColor:tc,textColor:headInk(tc),fontStyle:'bold'};
 /* the lines and fills of the table on a bill */
-function pdfTable(b,tc,z){const s={fontSize:9*z,cellPadding:6*z,valign:'top'},h={fillColor:b.lHead==='band'?bandCols(tc)[0]:tc,textColor:b.lHead==='band'?bandCols(tc)[1]:headInk(tc),fontStyle:'bold'};
+function pdfTable(b,tc,z){const s={fontSize:9*z,cellPadding:6*z,valign:'top'},h=headCol(b,tc);
  if(b.lTable==='stripes')return {theme:'striped',styles:s,headStyles:h};
  if(b.lTable==='rows')return {theme:'plain',styles:{...s,lineColor:[214,216,221],lineWidth:{bottom:.6}},headStyles:{...h,lineWidth:0}};
  if(b.lTable==='plain')return {theme:'plain',styles:{...s,lineColor:[226,228,232],lineWidth:{bottom:.5}},headStyles:{textColor:deep(tc),fontStyle:'bold',lineColor:tc,lineWidth:{bottom:1.4}}};
