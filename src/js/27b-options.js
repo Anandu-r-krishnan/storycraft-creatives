@@ -5,8 +5,8 @@ const LDEF={lFx:'1',lFxR:'1',lHead:'plain',lLogo:'left',lLogoH:'normal',lFont:'h
 /* choices about the app itself. No bill or receipt keeps them */
 const ADEF={billMode:'detail',billShow:'1',billDocs:'1',billDays:'',billNote:'',quoteNote:'',billOpen:'1',billSend:'1',rcPrefix:'RC-',pvPrefix:'PV-',cnPrefix:'CN-',rbPrefix:'RB-',
  mBill:'',mBillS:'',mCn:'',mRem:'',mRemS:'',mRem1:'',mRem2:'',mRem3:'',
- paise:'1',weekStart:'mon',startPage:'dash',menuPages:'',dashParts:'',dashTiles:'',dueOpen:'',jobTiles:'',jobFacts:'',jobSort:'added',jobOpen:'',planOpen:'',formParts:'',remKinds:'',soonKinds:'',dayMsg:'1'};
-const KINDN=[['bill','Bills to create'],['pay','Payments to collect'],['work','Work to deliver'],['shoot','Shoots and edits'],['rev','Revisions'],['pb','Bills to pay'],['staff','Staff to pay'],['fu','Follow-ups']];
+ paise:'1',weekStart:'mon',startPage:'dash',menuPages:'',dashParts:'',dashTiles:'',dueOpen:'',jobTiles:'',jobFacts:'',jobSort:'added',jobOpen:'',planOpen:'',formParts:'',remKinds:'',soonKinds:'',ntCalKinds:'',dayMsg:'1'};
+const KINDN=[['bill','Bills to create'],['pay','Payments to collect'],['work','Work to deliver'],['shoot','Shoots and edits'],['rev','Revisions'],['pb','Bills to pay'],['staff','Staff to pay'],['fu','Follow-ups'],['note','Reminders in Story Notes']];
 /* Lists with a tick for each line, and arrows when the order counts. Stored as 'a,-b,c' (- is off); empty is the standard: all in this order, without those marked off.
    l: [key, name, 'off' at first or 'lock' for always on]. fix: the order can't be changed */
 const ORD={
@@ -14,12 +14,13 @@ const ORD={
  lMine:{fix:1,l:[['address','Address'],['phone','Phone'],['email','Email'],['pan','PAN'],['gstin','GSTIN']]},
  lTheirs:{fix:1,l:[['contact','Contact person'],['address','Address'],['phone','Phone'],['email','Email'],['gstin','GSTIN'],['pan','PAN']]},
  lBlocks:{l:[['words','Amount in words'],['bank','Bank details'],['terms','Payment terms'],['notes','Notes'],['docs','List of supporting documents'],['thanks','Closing line']]},
- menuPages:{fix:1,l:[['search','Search everything'],['dash','Dashboard'],['remind','Reminders'],['jobs','Work › Jobs','lock'],['due','Work › Due soon'],['cal','Work › Calendar'],['clients','Work › Clients'],['leads','Work › Leads'],['quotes','Work › Quotations'],['bills','Money › Bills'],['collect','Money › Collect payments'],['pays','Money › Received'],['payables','Money › Bills to pay'],['paid','Money › Paid'],['book','Money › Cash & bank'],['team','Team & pay'],['profit','Insights › Profit'],['taxsum','Insights › Tax summary'],['rep','Insights › Client reports'],['iex','Import & export']]},
+ menuPages:{fix:1,l:[['search','Search everything'],['dash','Dashboard'],['remind','Reminders'],['jobs','Work › Jobs','lock'],['due','Work › Due soon'],['cal','Work › Calendar'],['clients','Work › Clients'],['leads','Work › Leads'],['quotes','Work › Quotations'],['bills','Money › Bills'],['collect','Money › Collect payments'],['pays','Money › Received'],['payables','Money › Bills to pay'],['paid','Money › Paid'],['book','Money › Cash & bank'],['team','Team & pay'],['profit','Insights › Profit'],['taxsum','Insights › Tax summary'],['rep','Insights › Client reports'],['notion','Story Notes'],['iex','Import & export']]},
  dashParts:{l:[['due','Due soon'],['bar','Month, calendar and expense buttons'],['tiles','The four amounts of the month'],['chart','Chart of the last 12 months'],['lists','Income and expenses of the month'],['leads','Leads'],['table','Monthly summary']]},
  dashTiles:{l:[['inc','Income received'],['exp','Expenses'],['left','Cash left'],['out','Outstanding from clients']]},
  jobTiles:{l:[['all','Jobs'],['done','Items delivered'],['pending','Items pending'],['owed','Outstanding']]},
  jobFacts:{l:[['Shoot','Who shot it'],['Editing','Who edited it'],['Billing','Billing'],['Delivery','Delivery'],['Footage','Footage'],['Expenses','Expenses'],['Received','Amount received']]},
  formParts:{fix:1,l:[['items','Items in detail: names, languages, stages and dates','off'],['package','Package: items included and the price of each extra one','off'],['people','Shoot and editing: who did it and their pay','off'],['exps','Reimbursable expenses','off'],['place','Place and files','off'],['dates','Reminder and delivery','off'],['paid','Already paid, without a receipt','off'],['notes','Notes','off']]},
+ ntCalKinds:{fix:1,l:[['shoot','Shoots'],['edit','Edit jobs'],['work','Deliveries'],['bill','Bills to create'],['pay','Payments to collect'],['pb','Bills to pay'],['fu','Follow-ups'],['note','Dates and reminders of other notes']]},
  remKinds:{l:KINDN},soonKinds:{fix:1,l:KINDN}};
 /* all lines of a list, in order: {k, n, on, lock}. A line that a later version adds comes at its standard place */
 function ordRead(id,v){const d=ORD[id].l,by=new Map(d.map(x=>[x[0],x])),row=(k,on)=>({k,n:by.get(k)[1],on:by.get(k)[2]==='lock'||on,lock:by.get(k)[2]==='lock'}),out=[];

@@ -16,6 +16,7 @@ function srFind(q){const t=srNorm(q).trim();if(!t)return [];const words=t.split(
  for(const x of byD(payables,'due'))if(hit(x.vendor,x.desc,x.cat,x.no,x.amount,x.due,fmt(x.due)))add('Bill to pay',`${x.vendor}${x.desc?' – '+x.desc:''}`,`₹${inr(num(x.amount))} · ${x.paid?'paid '+fmt(x.paid.date):'due '+fmt(x.due)}`,()=>openPb(x),'',x.paid?null:row('Bills to pay','#pbl',at('#pblist','pe',x.id)));
  for(const c of byD(costs))if(hit(c.desc,c.cat,c.amount,c.date,fmt(c.date),c.mode))add('Expense',`${c.cat||'Expense'}${c.desc?' – '+c.desc:''}`,`${fmt(c.date)} · ₹${inr(num(c.amount))}`,()=>editCost(costs.find(x=>x.id===c.id)),'',['Show in Paid',()=>showPaid(c.id,c.date)]);
  for(const v of byD(staffPays))if(hit(v.no,v.name,v.amount,v.ref,v.note,v.date,fmt(v.date)))add('Staff payment',`${v.no} · ${v.name}`,`${fmt(v.date)} · ₹${inr(num(v.amount))}`,()=>showPaid(v.id,v.date));
+ for(const p of ntReady&&menuHas('notion')?ntLive():[])if(hit(ntName(p),p.link?.client,...p.blocks.map(b=>ntTxt(b.x))))add('Note',ntName(p),ntPath(p).slice(0,-1).map(ntName).join(' / '),()=>ntGo(p.id));
  for(const n of staff)if(hit(n))add('Employee',n,'',()=>openEmployees(n));
  /* what was typed stands in the name or number: those results come first */
  const rank=x=>(i=>i<0?2:i?1:0)(srNorm(x.title).indexOf(t));return out.map(x=>[rank(x),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1])}
@@ -23,7 +24,7 @@ let srRes=[];
 /* the bill reminder is on the first result of each client only */
 function drawSearch(){const q=$('#srq').value,had=new Set(),chip=c=>{const k=(c||'').trim().toLowerCase();if(!k||had.has(k))return '';had.add(k);return raiseChip(c)};srRes=srFind(q);$('#srhint').hidden=!!q.trim();
  $('#srlist').innerHTML=q.trim()?(srRes.length?srRes.slice(0,60).map((x,i)=>`<li class="cli" data-sg="${i}"><button type="button" class="clb" data-sg="${i}"><span><span class="hint">${esc(x.type)}</span> <b>${strike(x.title)}</b></span><span class="hint">${esc(x.sub)}</span></button><span class="acts">${chip(x.client)}${x.more?`<button type="button" class="sm ghost" data-sm="${i}">${esc(x.more[0])}</button>`:''}</span></li>`).join('')+(srRes.length>60?`<li><span class="hint">${srRes.length-60} more. Type a little more to narrow it down.</span></li>`:''):'<li><span class="hint">Nothing found.</span></li>'):''}
-const srOpen=()=>{if(!ready){toast('Connect to Google Drive first — see the box at the top.');return}$('#srdlg').open?$('#srq').focus():($('#srdlg').showModal(),$('#srq').value='',drawSearch(),setTimeout(()=>$('#srq').focus(),50))};
+const srOpen=()=>{if(!ready){toast('Connect to Google Drive first — see the box at the top.');return}ntWarm();$('#srdlg').open?$('#srq').focus():($('#srdlg').showModal(),$('#srq').value='',drawSearch(),setTimeout(()=>$('#srq').focus(),50))};
 $('#srb').addEventListener('click',srOpen);$('#srq').addEventListener('input',drawSearch);
 $('#srq').addEventListener('keydown',e=>{if(e.key==='Enter'&&srRes.length){e.preventDefault();srRes[0].go()}});
 $('#srlist').addEventListener('click',e=>{const m=e.target.closest('[data-sm]');if(m)return srRes[+m.dataset.sm]?.more[1]();const b=e.target.closest('[data-sg]');if(b)srRes[+b.dataset.sg]?.go()});

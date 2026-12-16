@@ -55,7 +55,7 @@ $('#efrm').addEventListener('submit',async e=>{e.preventDefault();
  const nsal=[...salaries.filter(x=>![ol,nl].includes(x.name.toLowerCase())).map(x=>({...x})),...(ns?[ns]:[])];
  const nst=old?staff.map(x=>x===old?n:x):[...staff,n];
  const ok=await commit({staffRename:old&&old!==n?[{from:old,to:n}]:[],meta:{base:metaBase(),mine:{business:nb,staff:nst,biz,plans:plans.map(p=>({...p})),salaries:nsal}}});
- if(!ok)return;
+ if(!ok)return;if(old&&old!==n)ntRename(old,n,'person');
  let nj=0;
  if(scope==='unpaid'||scope==='paid'){const jc=shoots.filter(s=>(s.date||'')>=from).map(s=>({s,m:restaff(s,n,rt,scope==='paid')})).filter(x=>x.m).map(x=>({id:x.s.id,base:x.s,mine:x.m}));if(jc.length&&await commit({jobs:jc}))nj=jc.length}
  setTimeout(saveSettingsBackup,500);$('#efrm').classList.add('hide');eCur=null;drawEmps();

@@ -38,7 +38,7 @@ $('#list').addEventListener('click',async e=>{
 });
 $('#file').addEventListener('change',async e=>{
  const f=e.target.files[0];e.target.value='';if(!f)return;
- if(/\.zip$/i.test(f.name)){try{const r=await importZip(new Uint8Array(await f.arrayBuffer()));if(r){$('#sdlg').close();toast(`Imported: records merged in, ${r.files} file${r.files===1?'':'s'} copied`)}}catch(err){toast('Could not import: '+err.message)}return}
+ if(/\.zip$/i.test(f.name)){try{const r=await importZip(new Uint8Array(await f.arrayBuffer()));if(r){$('#sdlg').close();toast(`Imported: records merged in, ${r.files} file${r.files===1?'':'s'} copied${r.notes?`, ${r.notes} note${r.notes===1?'':'s'} added`:''}`)}}catch(err){toast('Could not import: '+err.message)}return}
  try{const j0=JSON.parse(await f.text());if(j0&&!Array.isArray(j0)&&(j0.clients||j0.invoices||j0.receipts)){if(await commit({imp:j0})){$('#sdlg').close();toast('Imported: missing records added')}return}}catch(err){}
  try{
   const j=JSON.parse(await f.text()),inc=Array.isArray(j)?j:j.shoots;
@@ -65,7 +65,7 @@ async function shellCheck(){const want=+document.querySelector('meta[name="story
  let have=0;try{have=+(await desk.app.version()).shell||0}catch(x){return}
  let wait='';try{wait=localStorage.getItem('sc.shellLater')||''}catch(x){}
  if(!have||have>=want||wait>today()){e.hidden=true;return}
- e.hidden=false;e.innerHTML=`<div class="nh"><b>Install the newer Mac app once</b><button type="button" id="shlater">Remind me in 2 weeks</button></div><p>Your screens are up to date, but the Mac app around them is an older one${have<2?'. It can’t move deleted files to the Bin':''}${have<3?`${have<2?', and it':'. It'} doesn’t warn you about unsaved changes when you quit`:''}. Your data is not affected.</p><ol><li><a class="btn" target="_blank" rel="noopener" href="https://github.com/Anandu-r-krishnan/storycraft-creatives/releases/latest">Open the download page</a> and download the file ending in .dmg.</li><li>Quit StoryCraft Creatives. Open the DMG, drag the app to Applications and choose Replace.</li><li>Open it. If macOS blocks it, choose System Settings › Privacy &amp; Security › Open Anyway.</li></ol>`;
+ e.hidden=false;e.innerHTML=`<div class="nh"><b>Install the newer Mac app once</b><button type="button" id="shlater">Remind me in 2 weeks</button></div><p>Your screens are up to date, but the Mac app around them is an older one${have<2?'. It can’t move deleted files to the Bin':''}${have<3?`${have<2?', and it':'. It'} doesn’t warn you about unsaved changes when you quit`:''}${have<4?'. It can’t show websites such as Vimeo or Maps inside a Story Note':''}. Your data is not affected.</p><ol><li><a class="btn" target="_blank" rel="noopener" href="https://github.com/Anandu-r-krishnan/storycraft-creatives/releases/latest">Open the download page</a> and download the file ending in .dmg.</li><li>Quit StoryCraft Creatives. Open the DMG, drag the app to Applications and choose Replace.</li><li>Open it. If macOS blocks it, choose System Settings › Privacy &amp; Security › Open Anyway.</li></ol>`;
  $('#shlater').addEventListener('click',()=>{try{localStorage.setItem('sc.shellLater',addDays(today(),14))}catch(x){}e.hidden=true})}
 document.querySelectorAll('input[type=month]').forEach(monthUI);
 showView('dash');trail=[];drawBack();

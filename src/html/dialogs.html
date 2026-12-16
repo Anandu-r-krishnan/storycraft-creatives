@@ -268,6 +268,11 @@
    <p class="hint">Reminders has only what is due today or overdue. Due soon has that too, and what comes next.</p>
    <div class="acts"><button type="button" class="sm" data-std>Back to standard</button></div>
   </fieldset>
+  <fieldset data-sp="ntcal"><legend>Calendar in Story Notes</legend>
+   <div><b class="sub">Also show from StoryCraft</b><input type="hidden" id="s_ntCalKinds"><div data-ord="ntCalKinds"></div></div>
+   <p class="hint">These show in every calendar view in Story Notes, next to its own pages. A click opens the job, bill or client. The StoryCraft calendar always shows all of them.</p>
+   <div class="acts"><button type="button" class="sm" data-std>Back to standard</button></div>
+  </fieldset>
   <fieldset data-sp="revs"><legend>Revisions</legend>
     <label class="chk"><input type="checkbox" id="s_revOn"> Track revisions on each reel</label>
     <label>Free revisions per reel (later ones are marked chargeable)<input id="s_revFree" type="number" min="0"></label>
@@ -745,3 +750,10 @@
 </div></dialog>
 <div id="toast" role="status" popover="manual"></div>
 
+<dialog id="ntdlg" aria-label="Story Notes">
+ <aside id="nttree" aria-label="Pages"></aside>
+ <div id="ntpage" tabindex="-1"></div>
+ <div id="ntbar" role="toolbar" aria-label="Text style" hidden><button type="button" data-m="bold" title="Bold ⌘B"><b>B</b></button><button type="button" data-m="italic" title="Italic ⌘I"><i>I</i></button><button type="button" data-m="underline" title="Underline ⌘U"><u>U</u></button><button type="button" data-m="strikeThrough" title="Strike through ⇧⌘S"><s>S</s></button><button type="button" data-m="code" title="Code ⌘E">&lt;/&gt;</button><button type="button" data-m="link">Link</button><button type="button" data-m="colour">Colour</button></div>
+ <div id="ntpop" role="menu" hidden></div>
+ <input type="file" id="ntfile" multiple hidden>
+</dialog>

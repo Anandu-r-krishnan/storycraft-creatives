@@ -32,6 +32,7 @@ function ownColour(){const R=document.documentElement,d=R.dataset,s=R.style,hex=
 try{const d=document.documentElement.dataset,g=k=>localStorage.getItem("pp."+k);d.theme=g("theme")||"dark";for(const k of["accent","bg","ink","side","box","size"])if(g(k))d[k]=g(k);ownColour()}catch(e){}</script>
 <style>
 @@css/app.css@@
+@@css/notion.css@@
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -85,6 +86,13 @@ try{const d=document.documentElement.dataset,g=k=>localStorage.getItem("pp."+k);
 @@js/38-staff-payments.js@@
 @@js/39-dashboard.js@@
 @@js/39b-use-options.js@@
+@@js/39c-notion-store.js@@
+@@js/39d-notion-editor.js@@
+@@js/39e-notion-database.js@@
+@@js/39f-notion-page.js@@
+@@js/39g-notion-more.js@@
+@@js/39h-notion-blocks.js@@
+@@js/39i-notion-pdf.js@@
 @@js/40-job-actions-start.js@@
 </script>
 <!-- PDF libraries, built in so bills and receipts work offline: jsPDF 2.5.1 and jsPDF-AutoTable 3.8.2 (MIT) -->

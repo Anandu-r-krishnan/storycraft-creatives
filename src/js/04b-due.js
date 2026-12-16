@@ -1,7 +1,7 @@
 /* ---------- what is due ----------
    One list for two pages. Reminders: only what is due today or overdue. Due soon: all of that, and what comes in the next days. */
 /* the kinds, in the order of the Reminders page: [name of its part, one, more] */
-const DK={bill:['Bills to create','bill to create','bills to create'],pay:['Payments to collect','client to collect from','clients to collect from'],work:['Work to deliver','job to deliver','jobs to deliver'],shoot:['Shoots and edits','shoot or edit','shoots and edits'],rev:['Revisions','revision','revisions'],pb:['Bills to pay','bill to pay','bills to pay'],staff:['Staff to pay','person to pay','people to pay'],fu:['Follow-ups','follow-up','follow-ups']};
+const DK={bill:['Bills to create','bill to create','bills to create'],pay:['Payments to collect','client to collect from','clients to collect from'],work:['Work to deliver','job to deliver','jobs to deliver'],shoot:['Shoots and edits','shoot or edit','shoots and edits'],rev:['Revisions','revision','revisions'],pb:['Bills to pay','bill to pay','bills to pay'],staff:['Staff to pay','person to pay','people to pay'],fu:['Follow-ups','follow-up','follow-ups'],note:['Story Notes','note reminder','note reminders']};
 /* Due soon looks ahead by the Settings number of days. Its drop-down changes that for this session only */
 let peek=null;
 const soonN=()=>peek==null?(+B().soonDays||7):peek,soonLim=()=>peek==='all'?'9999-12-31':addDays(today(),+soonN());
@@ -29,6 +29,7 @@ function dueItems(lim=soonLim()){
  for(const x of pbOpen()){if(x.due>lim)continue;const l=ago(x.due);put({k:'pb',d:x.due,t:x.vendor,s:`Bill to pay${x.desc?' · '+x.desc:''}${pbPaid(x)?` · part paid, of ₹${inr(x.amount)}`:''} · ${l>0?nDays(l,'overdue'):l===0?'due today':'due '+fmt(x.due)}`,amt:'₹'+inr(pbLeft(x)),act:`<button type="button" data-pbp="${esc(x.id)}">Pay</button>`})}
  for(const n of names()){const d=staffDue(n).filter(x=>x.due?x.due<=lim:lim>t),a=r2(d.reduce((x,y)=>x+y.amt,0)),u=d.map(x=>x.due).filter(Boolean).sort()[0]||'';if(a>0.009){const l=u?ago(u):0;put({k:'staff',d:u,t:n,s:`Staff pay · ${nOf(d.length,'item')}${u?` · ${l>0?nDays(l,'overdue'):l===0?'due today':'due '+fmt(u)}`:''}`,amt:'₹'+inr(a),act:`<button type="button" data-ds="${esc(n)}">Pay</button>`})}}
  for(const f of followItems(lim)){const l=ago(f.d);put({k:'fu',d:f.d,t:f.t+(f.lead?' (lead)':''),s:`Follow up${f.note?': '+f.note:''} · ${l>0?nDays(l,'late'):l===0?'today':fmt(f.d)}`,act:f.lead?`<button type="button" data-dl="${esc(f.lead)}">Open lead</button>`:`<button type="button" data-tl="${esc(f.client)}">Log contact</button><button type="button" data-cpg="${esc(f.client)}">Client page</button>`})}
+ for(const x of ntDue(lim))put(x);
  return out.sort((a,b)=>(a.d||'9').localeCompare(b.d||'9')||a.t.localeCompare(b.t))}
 /* the kinds that Settings shows in Due soon, and those on the Reminders page */
 const soonItems=()=>{const on=new Set(ordOn('soonKinds'));return dueItems().filter(x=>on.has(x.k))},remItems=()=>{const on=new Set(ordOn('remKinds'));return dueItems(today()).filter(x=>on.has(x.k))};
@@ -65,18 +66,24 @@ function drawReminders(){const t=today(),l=remItems(),kinds=ordOn('remKinds'),ha
 function raiseBadge(){const e=$('#rmn'),l=ready?remItems():[],c=Object.entries(DK).map(([k,w])=>{const n=l.filter(x=>x.k===k).length;return n&&`${n} ${w[n===1?1:2]}`}).filter(Boolean);e.hidden=!l.length;e.textContent=l.length;e.title=c.join(', ')}
 
 /* ---------- calendar ---------- */
+/* What the calendars show from a day to a day, by kind: one list for this calendar and for the ones in Story Notes.
+   k: kind, d: day, c: its colour, t: the text, and what a click opens. on: only these kinds */
+function calItems(from,to,on){const t=today(),out=[],has=k=>!on||on.includes(k),put=(k,d,x)=>{if(d&&d>=from&&d<=to)out.push({k,d,...x})};
+ if(has('bill')){const cd=new Set();for(const r of raiseItems()){const k=r.c+'|'+r.d;if(r.quiet||cd.has(k))continue;cd.add(k);put('bill',r.d,{c:r.d<t?'late':'plan',t:'Bill · '+r.c,rb:k})}}
+ if(has('pay'))for(const c of clients())for(const u of new Set(clientMoney(c).it.filter(x=>!x.ub).map(x=>owedDue(c,x)).filter(Boolean)))put('pay',u,{c:u<t?'late':'plan',t:'Collect · '+c,cp:c});
+ if(has('pb'))for(const x of pbOpen())put('pb',x.due,{c:x.due<t?'late':'pay',t:'Pay · '+x.vendor,pb:x.id});
+ if(has('fu'))for(const f of followItems())put('fu',f.d,{c:f.d<t?'late':'plan',t:'Follow up · '+f.t,dl:f.lead,tl:f.client});
+ for(const s of shoots){const w=isEdit(s)?'edit':'shoot';if(has(w))put(w,s.date,{c:s.date>t?'up':'',t:(isEdit(s)?'✂ ':'● ')+s.client+(s.project?' – '+s.project:''),id:s.id});if(has('work')&&!isDone(s)){const ds=new Set((s.reels||[]).filter(r=>!r.delivered).map(r=>reelDue(s,r)));if(!ds.size&&dueOf(s))ds.add(dueOf(s));for(const du of ds)put('work',du,{c:du<t?'late':'due',t:'Due · '+s.client,id:s.id})}}
+ if(has('note'))for(const x of ntCalDays(from,to))put('note',x.d,{c:x.late?'late':'plan',t:x.t,ng:x.id});
+ return out}
+const calBtn=x=>`<button type="button" class="ev ${x.c}" ${x.ng?`data-ntgo="${x.ng}"`:x.rb?`data-rb="${esc(x.rb)}"`:x.pb?`data-pbp="${esc(x.pb)}"`:x.dl?`data-dl="${esc(x.dl)}"`:x.tl?`data-tl="${esc(x.tl)}"`:x.cp?`data-cpg="${esc(x.cp)}"`:`data-dj="${esc(x.id)}"`} title="${esc(x.t)}">${esc(x.t)}</button>`;
 let calM=null;
 function drawCal(){const e=$('#cal');if(!calM)calM=today().slice(0,7);
  const [y,m]=calM.split('-').map(Number),first=new Date(y,m-1,1),start=new Date(first);start.setDate(1-wkDay(first));const t=today(),ev={};
- const push=(d,x)=>{(ev[d]=ev[d]||[]).push(x)};
- {const cd=new Set();for(const r of raiseItems()){const k=r.c+'|'+r.d;if(r.quiet||cd.has(k))continue;cd.add(k);push(r.d,{c:r.d<t?'late':'plan',t:'Bill · '+r.c,rb:k})}}
- for(const c of clients())for(const u of new Set(clientMoney(c).it.filter(x=>!x.ub).map(x=>owedDue(c,x)).filter(Boolean)))push(u,{c:u<t?'late':'plan',t:'Collect · '+c,cp:c});
- for(const x of pbOpen())push(x.due,{c:x.due<t?'late':'pay',t:'Pay · '+x.vendor,pb:x.id});
- for(const f of followItems())push(f.d,{c:f.d<t?'late':'plan',t:'Follow up · '+f.t,dl:f.lead,tl:f.client});
- for(const s of shoots){if(s.date)push(s.date,{c:s.date>t?'up':'',t:(isEdit(s)?'✂ ':'● ')+s.client+(s.project?' – '+s.project:''),id:s.id});if(!isDone(s)){const ds=new Set((s.reels||[]).filter(r=>!r.delivered).map(r=>reelDue(s,r)));if(!ds.size&&dueOf(s))ds.add(dueOf(s));for(const du of ds)push(du,{c:du<t?'late':'due',t:'Due · '+s.client,id:s.id})}}
+ for(const x of calItems(iso(start),iso(new Date(y,m,7))))(ev[x.d]=ev[x.d]||[]).push(x);
  let cells='';/* only the weeks that have a day of this month */
- const n=Math.ceil((wkDay(first)+new Date(y,m,0).getDate())/7)*7;for(let i=0;i<n;i++){const d=new Date(start);d.setDate(start.getDate()+i);const k=iso(d);cells+=`<div class="dc${d.getMonth()!==m-1?' out':''}${k===t?' td':''}"><span class="dn">${d.getDate()}</span>${(ev[k]||[]).map(x=>`<button type="button" class="ev ${x.c}" ${x.rb?`data-rb="${esc(x.rb)}"`:x.pb?`data-pbp="${esc(x.pb)}"`:x.dl?`data-dl="${esc(x.dl)}"`:x.tl?`data-tl="${esc(x.tl)}"`:x.cp?`data-cpg="${esc(x.cp)}"`:`data-dj="${esc(x.id)}"`} title="${esc(x.t)}">${esc(x.t)}</button>`).join('')}${k>=t?`<button type="button" class="evadd" data-nd="${k}" aria-label="Add a job on ${esc(fmt(k))}">+</button>`:''}</div>`}
- e.innerHTML=`<div class="ch"><div class="mnav"><button type="button" data-cm="-1" aria-label="Previous month">‹</button><h2>${esc(mLabel(calM))}</h2><button type="button" data-cm="1" aria-label="Next month">›</button></div><span class="hint">● shoot · ✂ edit job · Due = delivery · Bill = bill to create · Collect = payment due · Pay = bill to pay · Follow up = lead or client · + adds a job on that day</span></div><div class="cal">${wkHeads().map(d=>`<div class="dh">${d}</div>`).join('')}${cells}</div>`}
+ const n=Math.ceil((wkDay(first)+new Date(y,m,0).getDate())/7)*7;for(let i=0;i<n;i++){const d=new Date(start);d.setDate(start.getDate()+i);const k=iso(d);cells+=`<div class="dc${d.getMonth()!==m-1?' out':''}${k===t?' td':''}"><span class="dn">${d.getDate()}</span>${(ev[k]||[]).map(calBtn).join('')}${k>=t?`<button type="button" class="evadd" data-nd="${k}" aria-label="Add a job on ${esc(fmt(k))}">+</button>`:''}</div>`}
+ e.innerHTML=`<div class="ch"><div class="mnav"><button type="button" data-cm="-1" aria-label="Previous month">‹</button><h2>${esc(mLabel(calM))}</h2><button type="button" data-cm="1" aria-label="Next month">›</button></div><span class="hint">● shoot · ✂ edit job · Due = delivery · Bill = bill to create · Collect = payment due · Pay = bill to pay · Follow up = lead or client · 📝 ⏰ = Story Notes · + adds a job on that day</span></div><div class="cal">${wkHeads().map(d=>`<div class="dh">${d}</div>`).join('')}${cells}</div>`}
 $('#calb').addEventListener('click',()=>{if(!ready){toast('Connect to Google Drive first — see the box at the top.');return}drawCal();$('#caldlg').showModal()});
 $('#cal').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.cm){let[y,m]=calM.split('-').map(Number);m+=+b.dataset.cm;if(m<1){m=12;y--}if(m>12){m=1;y++}calM=y+'-'+pad(m);drawCal();return}if(b.dataset.nd){openForm(null);$('#fdate').value=b.dataset.nd;$('#fdate').dispatchEvent(new Event('change'));return}if(b.dataset.rb||b.dataset.pbp||b.dataset.dl||b.dataset.tl||b.dataset.cpg)return dueClick(e);if(b.dataset.dj)openJob(b.dataset.dj)});
 

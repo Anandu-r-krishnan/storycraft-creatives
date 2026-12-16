@@ -93,6 +93,8 @@ final class SchemeHandler: NSObject, WKURLSchemeHandler {
 final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
     func userContentController(_ ucc: WKUserContentController, didReceive message: WKScriptMessage,
                                replyHandler: @escaping (Any?, String?) -> Void) {
+        // Only the app's own page may use files. A website shown inside a note (a frame) may not.
+        guard message.frameInfo.isMainFrame, message.frameInfo.securityOrigin.protocol == "storycraft" else { replyHandler(nil, "Not allowed"); return }
         guard let body = message.body as? [String: Any], let op = body["op"] as? String else { replyHandler(nil, "Bad call"); return }
         let a = body["a"] as? [Any] ?? []
         func s(_ i: Int) -> String { i < a.count ? (a[i] as? String ?? "\(a[i])") : "" }

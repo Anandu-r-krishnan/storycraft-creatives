@@ -1,0 +1,5 @@
+- New page "Story Notes": notes, plans and lists for you and your team. Pages inside pages, templates, comments, tables, boards, calendars, timelines, charts and forms, pictures and files, reminders and @mentions, undo, and a PDF of any note.
+- Notes work with the rest of the app: link a note to a client or a job, make a shoot brief from a job card, find notes in Search everything, and see their dates in Reminders, Due soon and the calendar.
+- A calendar in Story Notes also shows shoots, edit jobs, deliveries, bills, payments and follow-ups. Choose which ones in Settings, "Calendar in Story Notes".
+- Notes are saved with your other data and are part of the export file.
+- Websites shown inside a note need the newer Mac app: install it once from the DMG of this release. Everything else works with this update alone.

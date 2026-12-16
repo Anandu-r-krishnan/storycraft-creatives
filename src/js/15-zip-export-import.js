@@ -17,6 +17,7 @@ $('#sexp').addEventListener('click',async()=>{const b=$('#sexp');b.disabled=true
   put('shoots.json',enc.encode(JSON.stringify(lastRaw,null,1)));
   for(const f of ['logo.png','signature.enc'])for(const d of [at(''),lp('')])try{if(await fs.exists(d+'/'+f)){put(f,b64d(await fs.readFile(d+'/'+f,'base64')));break}}catch(e){}
   for(const sub of [...EXP_AT,...EXP_MAC])for(const d of [...new Set([at(sub),lp(sub)])]){let es=[];try{es=await fs.readdir(d)}catch(e){}for(const e of es)if(e.isFile&&!e.name.startsWith('.'))try{put(sub+'/'+e.name,b64d(await fs.readFile(d+'/'+e.name,'base64')))}catch(x){}}
+  const nt=await ntZipFiles();for(const f of nt)put(f.name,f.data);
   put('README.txt',enc.encode('StoryCraft Creatives export, '+new Date().toLocaleString()+'.\nTo use it: open StoryCraft Creatives, Settings › Export and import › Import an export or backup file, and choose this zip file.\n'));
   const z=zipMake(files),name='StoryCraft-Creatives-export-'+today()+'.zip',dir='~/Downloads';await fs.mkdir(dir,{recursive:true});await fs.writeFile(dir+'/'+name,b64e(z),'base64');
   toast(`Exported ${files.length-2} files and all records to Downloads › ${name}`);desk.shell.showItemInFolder(dir+'/'+name).catch(()=>{})}
@@ -27,5 +28,5 @@ async function importZip(u){const fl=await zipRead(u),dec=new TextDecoder(),main
   if(!nm&&['logo.png','signature.enc'].includes(sub))to=at('')+'/'+sub;else if(nm&&!nm.includes('/')&&EXP_AT.includes(sub))to=at(sub)+'/'+nm;else if(nm&&!nm.includes('/')&&EXP_MAC.includes(sub))to=lp(sub)+'/'+nm;if(!to)continue;
   try{if(await fs.exists(to))continue;await fs.mkdir(dirOf(to),{recursive:true});await fs.writeFile(to,b64e(f.data),'base64');nf++}catch(e){}}
  logoCache=null;
- const ok=await commit({imp:J});return ok?{jobs:(J.shoots||[]).length,files:nf}:null}
+ const ok=await commit({imp:J});if(!ok)return null;const nt=await ntUnzip(fl);return {jobs:(J.shoots||[]).length,files:nf+nt.files,notes:nt.notes}}
 
