@@ -1,0 +1,10 @@
+- Each job and bill shows its next step as one button: All delivered, Create bill, Send bill, Record receipt.
+- Bills say Unpaid, Part paid, Paid, Overdue or Cancelled. A click on a bill number opens the bill.
+- The same two figures everywhere: "To bill" and "Billed, not received".
+- Reminders has only what is due today or overdue. Due soon is a page in Work, with the next 7 days too.
+- The Jobs page starts with the jobs. Calendar has its own tab.
+- One page for each client, with "Back". Search opens the record itself.
+- New job asks only for the essentials. The rest is under "More".
+- Dashboard: "Cash left" is income received less expenses paid. "Net profit" is on the Profit page.
+- Bill PDF: the details of a job stand line by line.
+- A bill that was not sent yet can take over details you corrected in Settings.

@@ -101,7 +101,7 @@ let desk=null,fs=null,folder=null,ready=false,lastM=0,shoots=[],staff=[],biz='St
 /* act: [button text, what it does]. With a button the message stays 10 seconds */
 function toast(t,act){const e=$('#toast');e.innerHTML=strike(String(t));if(act){const b=document.createElement('button');b.type='button';b.className='sm';b.textContent=act[0];b.addEventListener('click',()=>{e.style.display='none';act[1]()});e.append(b)}toastUp(e);clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',act?10000:3500)}
 /* a window makes everything outside it unreachable, so the message goes into the window on top, and back to the page when that window closes */
-function toastUp(e){const l=[...document.querySelectorAll('dialog:modal')],to=l.find(d=>d.contains(document.activeElement))||l.pop()||document.body;if(e.parentElement!==to)to.append(e);e.style.display='block';if(e.showPopover)try{if(e.matches(':popover-open'))e.hidePopover();e.showPopover()}catch(x){}}
+function toastUp(e){let l=[];try{l=[...document.querySelectorAll('dialog:modal')]}catch(x){}const to=l.find(d=>d.contains(document.activeElement))||l.pop()||document.body;if(e.parentElement!==to)to.append(e);e.style.display='block';if(e.showPopover)try{if(e.matches(':popover-open'))e.hidePopover();e.showPopover()}catch(x){}}
 document.addEventListener('close',ev=>{const e=$('#toast');if(e.parentElement===ev.target){document.body.append(e);if(e.style.display==='block')toastUp(e)}},true);
 const status=t=>$('#status').textContent=t;
 /* month fields show "December 2026" (two drop-downs) instead of 2026-12; the input keeps the YYYY-MM value */
