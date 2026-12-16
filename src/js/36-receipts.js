@@ -36,7 +36,7 @@ function rcitems(){
  rcLine=false;
  if(pl){const ms=monthsOf(pl),nx=nextMonth(now),by=new Map();
   if((!pl.to||pl.to>=nx)&&!(pl.pause||'').split(',').includes(nx)&&!ms.includes(nx))ms.push(nx);
-  for(const m of ms){const k=mkey(pl.client,m),v=M(k),fee=feeAt(pl,m),got=v?.paid?fee:num(v?.got),d=r2(fee-got);if(!(d>0.009))continue;
+  for(const m of ms){const k=mkey(pl.client,m),v=M(k),fee=feeDue(pl,m),got=v?.paid?fee:num(v?.got),d=r2(fee-got);if(!(d>0.009))continue;
    const b=monthBilled(k),owed=planOwed(pl,m),key=b?.id||'';if(!by.has(key))by.set(key,{b,rows:[]});
    by.get(key).rows.push(row(b,`data-k="m" data-id="${esc(k)}" data-owed="${owed?1:0}"`,d,`${esc(mLabel(m))}${b?'':m>now?' (advance)':owed?'':' (not billed yet)'} · due ${esc(inr(d))}${got?` (part paid ${esc(inr(got))})`:''}`,{t:'Monthly plan – '+mLabel(m)}))}
   for(const{b,rows}of by.values())put(b,{m:rows.length,head:`<b>Monthly plan</b> · ${esc(inr(pl.fee))} a month`,rows})}
@@ -104,8 +104,8 @@ function applyAlloc(rc,sign){
  const changes=new Map(),mset={};
  const job=id=>{if(!changes.has(id)){const s=shoots.find(x=>x.id===id);if(s)changes.set(id,{base:s,mine:JSON.parse(JSON.stringify(s))})}return changes.get(id)?.mine};
  for(const a of rc.allocs||[]){
-  if(a.k==='m'){const pl=planOf(rc.client),v={...(months[a.id]||{})},got=r2(num(v.got&&!v.paid?v.got:v.paid?feeAt(pl,a.id.split('|')[1]):0)+sign*a.amt);
-   mset[a.id]=got>=num(feeAt(pl,a.id.split('|')[1]))-0.009?{paid:true,paidOn:rc.date,got:String(got),by:me,receipt:rc.no}:got>0.009?{paid:false,got:String(got),by:me}:null;continue}
+  if(a.k==='m'){const pl=planOf(rc.client),v={...(months[a.id]||{})},got=r2(num(v.got&&!v.paid?v.got:v.paid?feeDue(pl,a.id.split('|')[1]):0)+sign*a.amt);
+   mset[a.id]=got>=feeDue(pl,a.id.split('|')[1])-0.009?{paid:true,paidOn:rc.date,got:String(got),by:me,receipt:rc.no}:got>0.009?{paid:false,got:String(got),by:me}:null;continue}
   const s=job(a.j);if(!s)continue;
   s.got=String(Math.max(0,r2(num(s.got)+sign*a.amt)));
   if(a.k==='reel'||a.k==='exp'){const list=a.k==='reel'?s.reels:s.expenses,x=(list||[]).find(y=>y.id===a.id);
@@ -138,7 +138,7 @@ function receiptPdf(rc,logo){
  doc.setFontSize(8);doc.setTextColor(150);doc.text(`${T(rc.no)} · This is a computer-generated receipt.`,W/2,H-24,{align:'center'});
  return doc;
 }
-const clientBalance=c=>r2(shoots.filter(s=>(s.client||'').trim().toLowerCase()===c.toLowerCase()).reduce((a,s)=>a+Math.max(0,jobTotal(s)-num(s.got)),0)+dueMonths().filter(x=>x.p.client.toLowerCase()===c.toLowerCase()).reduce((a,x)=>a+feeAt(x.p,x.m)-num(months[mkey(x.p.client,x.m)]?.got),0)+gstOpen(c).reduce((a,x)=>a+x.due,0));
+const clientBalance=c=>r2(shoots.filter(s=>(s.client||'').trim().toLowerCase()===c.toLowerCase()).reduce((a,s)=>a+Math.max(0,jobTotal(s)-num(s.got)),0)+dueMonths().filter(x=>x.p.client.toLowerCase()===c.toLowerCase()).reduce((a,x)=>a+feeDue(x.p,x.m)-num(months[mkey(x.p.client,x.m)]?.got),0)+gstOpen(c).reduce((a,x)=>a+x.due,0));
 $('#rcfrm').addEventListener('submit',async e=>{
  e.preventDefault();
  const useCr=$('#rcusecr').checked&&!$('#rccrrow').classList.contains('hide');

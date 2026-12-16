@@ -1,0 +1,3 @@
+- New job: type the client's name instead of looking for it in a long list. The names most like it come first, also with small typing mistakes. If no name is like it, it becomes a new client.
+- Bills can have a discount, as a percentage or an amount. It is taken off the services before GST, shows on the bill, and the client then owes the reduced total. Add it when you create a bill, or later with Edit.
+- Update the app on every Mac before you use a discount: an older version still counts the full price as owed.

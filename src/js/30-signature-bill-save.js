@@ -54,7 +54,7 @@ function invoicePdf(inv,logo,imgs){
   columnStyles:Object.fromEntries(cols.map((c,i)=>[i,{...(c.w?{cellWidth:c.w*z}:{}),...(c.right?{halign:'right'}:{})}])),
   didParseCell:c=>{if(c.section==='head'&&cols[c.column.index]?.right)c.cell.styles.halign='right'}});
  y=doc.lastAutoTable.finalY+8;
- const rows=[...(rb?[]:[[inv.reimb?'Subtotal (services)':'Subtotal',fm(inv.sub)]]),...(inv.tax?(inv.intra?[[`CGST @ ${inv.g/2}%`,fm(inv.cgst)],[`SGST @ ${inv.g/2}%`,fm(inv.sgst)]]:[[`IGST @ ${inv.g}%`,fm(inv.igst)]]):[]),...(inv.reimb?[[rb?'Expenses at actual':'Reimbursements (no GST)',fm(inv.reimb)]]:[]),...(inv.round?[['Round off',(inv.round>0?'+':'')+fm(inv.round)]]:[]),[`Total (${K})`,fm(inv.total)],...(inv.received?[['Less: already received',fm(inv.received)],[`Balance due (${K})`,fm(inv.balance)]]:[])],tint=pdfTint(b);
+ const rows=[...(rb?[]:[[inv.reimb?'Subtotal (services)':'Subtotal',fm(r2(num(inv.sub)+num(inv.disc?.amt)))],...(inv.disc?[[discWord(inv.disc),'-'+fm(inv.disc.amt)],...(inv.tax?[['Taxable value',fm(inv.sub)]]:[])]:[])]),...(inv.tax?(inv.intra?[[`CGST @ ${inv.g/2}%`,fm(inv.cgst)],[`SGST @ ${inv.g/2}%`,fm(inv.sgst)]]:[[`IGST @ ${inv.g}%`,fm(inv.igst)]]):[]),...(inv.reimb?[[rb?'Expenses at actual':'Reimbursements (no GST)',fm(inv.reimb)]]:[]),...(inv.round?[['Round off',(inv.round>0?'+':'')+fm(inv.round)]]:[]),[`Total (${K})`,fm(inv.total)],...(inv.received?[['Less: already received',fm(inv.received)],[`Balance due (${K})`,fm(inv.balance)]]:[])],tint=pdfTint(b);
  doc.autoTable({startY:y,body:rows,theme:'plain',margin:{left:W/2+20,right:40},styles:{fontSize:10*z,cellPadding:4*z},columnStyles:{1:{halign:'right'}},
   didParseCell:c=>{if(/^Total|^Balance/.test(c.row.raw[0])){c.cell.styles.fontStyle='bold';if(b.lTable==='plain'){c.cell.styles.lineWidth={top:1};c.cell.styles.lineColor=tc}else c.cell.styles.fillColor=tint}}});
  y=doc.lastAutoTable.finalY+16;
@@ -95,7 +95,7 @@ function invoicePdf(inv,logo,imgs){
 function billRecord(){
  const x=bbuild(),no=$('#bno').value.trim(),b=B();
  const inv={kind:x.kind,docs:x.docs.map(({name,file,type,label})=>({name,file,type,label})),id:uid(),no,date:$('#bdate').value||today(),due:$('#bdue').value,client:x.c,from:bizNow(),to:x.prof?{...x.prof}:{name:x.c},biz,
-  ...(x.exp?{cur:x.cur,fx:num($('#bfx').value)||fxLast(x.cur)||0,export:true,...($('#bfxp').dataset.t?{fxp:$('#bfxp').checked?'1':'0'}:{})}:{}),mode:x.mode,tax:x.tax,g:x.g,intra:x.intra,lines:x.lines,sub:x.sub,reimb:x.reimb,cgst:x.cgst,sgst:x.sgst,igst:x.igst,round:x.round,total:x.total,received:x.received,balance:x.balance,
+  ...(x.exp?{cur:x.cur,fx:num($('#bfx').value)||fxLast(x.cur)||0,export:true,...($('#bfxp').dataset.t?{fxp:$('#bfxp').checked?'1':'0'}:{})}:{}),mode:x.mode,tax:x.tax,g:x.g,intra:x.intra,lines:x.lines,...(x.disc?{disc:x.disc}:bEdit?.disc?{disc:null}:{}),sub:x.sub,reimb:x.reimb,cgst:x.cgst,sgst:x.sgst,igst:x.igst,round:x.round,total:x.total,received:x.received,balance:x.balance,
   jobIds:x.jobIds,monthKeys:x.monthKeys,period:{from:$('#bfrom').value,to:$('#bto').value},notes:$('#bnotes').value.trim(),show:$('#bshow').checked?1:0,created:Date.now(),by:me};
  if(bEdit){Object.assign(inv,{id:bEdit.id,created:bEdit.created,by:bEdit.by,...(bKeep&&!bOwn(bEdit)?{to:profOf(bEdit.client)?inv.to:bEdit.to}:{})});const v=(bEdit.rev||1)+(bEdit.sent?1:0);if(v>1)inv.rev=v}
  inv.file=billFile(inv);
@@ -125,6 +125,7 @@ $('#bfrm').addEventListener('submit',async e=>{
  if(!inv.lines.length)return;
  if(!no){toast('Enter a bill number');return}
  if(invoices.some(i=>i.no===no&&i.id!==inv.id)||bEdit&&no!==bEdit.no&&purgedNos().includes(no)){toast('Bill number '+no+' is already used');return}
+ if(bState.discBad){toast(bState.discBad);$('#bdisc').focus();return}
  if(inv.tax&&!bKeep&&!stCode(inv.from.gstin,inv.from.state)){toast('Add your GSTIN or state in Settings › Business details first');return}
  if(needState(bState)){toast(`Choose the state of ${inv.client} first`);$('#bstsel').focus();return}
  if(inv.cur&&!(inv.fx>0)){toast('Enter the exchange rate for '+inv.cur+' first');$('#bfx').focus();return}
@@ -139,7 +140,7 @@ $('#bfrm').addEventListener('submit',async e=>{
  }catch(err){toast('Could not create the bill: '+err.message)}
  free();
 });
-$('#bclient').addEventListener('change',()=>bfill());['#bfrom','#bto'].forEach(id=>$(id).addEventListener('change',()=>bpicks(true)));
+$('#bclient').addEventListener('change',()=>{$('#bdisc').value='';bfill()});$('#bdisc').addEventListener('input',bcalc);$('#bdisct').addEventListener('change',bcalc);['#bfrom','#bto'].forEach(id=>$(id).addEventListener('change',()=>bpicks(true)));
 $('#bdate').addEventListener('change',()=>{const on=new Set([...document.querySelectorAll('#bjobs input:checked')].map(i=>i.dataset.m||i.dataset.j));bpicks();btick(k=>on.has(k))});
 $('#bdate').addEventListener('change',()=>{if(B().fyNum&&!bEdit)$('#bno').value=nextNo()});
 ['#bmode','#btype','#bgst','#bshow'].forEach(id=>$(id).addEventListener('change',bcalc));

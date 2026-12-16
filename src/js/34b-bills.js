@@ -3,7 +3,7 @@
    null: nothing in the app belongs to it (a bill brought in from a sheet), so only what was stored with it is known */
 function billMoney(i){let got=0,left=0,n=0;const p=planOf(i.client),ms=p&&(i.monthKeys||[]).length?new Set(monthsOf(p)):null;
  for(const id of new Set(i.jobIds||[])){const s=jobById(id);if(s)for(const x of jobParts(s))if(x.b===i){n++;got+=x.paid;left+=x.left}}
- for(const k of new Set(i.monthKeys||[])){const m=k.split('|')[1];if(!ms?.has(m)||monthBilled(k)!==i)continue;const v=months[k],f=feeAt(p,m),g=v?.paid?f:Math.min(num(v?.got),f);n++;got+=g;left+=f-g}
+ for(const k of new Set(i.monthKeys||[])){const m=k.split('|')[1];if(!ms?.has(m)||monthBilled(k)!==i)continue;const v=months[k],f=feeDue(p,m),g=v?.paid?f:Math.min(num(v?.got),f);n++;got+=g;left+=f-g}
  const g=n?gstIx().m.get(i.id):null;if(g){got+=g.got;left+=Math.max(0,g.due)}
  return n?{got:r2(got),left:r2(left)}:null}
 /* the state of a bill today. w: the word, c: its colour, left: still to pay, late: days past its due date, own: its work is in the app */
@@ -30,7 +30,7 @@ const billStep=(i,st=billState(i))=>i.redo&&!i.file?['redo','Make PDF']:!live(i)
 const billKind=i=>i.kind==='cn'?'Credit note against '+(i.ref||''):i.kind==='reimb'?'Reimbursement bill':i.tax?'Tax invoice':'Invoice';
 const sentWords=i=>i.sent?`sent ${fmt(i.sent.on)}${i.sent.via?' by '+i.sent.via:''}`:'';
 function billRow(i){const st=billState(i),go=billStep(i,st),on=live(i),b=(k,t,c='')=>`<button type="button"${c?` class="${c}"`:''} data-${k}="${esc(i.id)}">${t}</button>`;
- const sub=[esc(fmt(i.date)),strike(billKind(i)),esc(money(i.total,i.cur))+(i.cur?` (₹${esc(inr(toInr(i.total,i.cur,i.fx)))})`:''),st.own&&st.left>0.009&&`${st.late?'was due':'due'} ${esc(fmt(billDue(i)))}`,st.left>0.009&&st.got>0.009&&`<b>${esc(money(st.left,i.cur))} left</b>`,esc(sentWords(i)),i.cancelled&&esc(`cancelled ${fmt(i.cancelled.date)}: ${i.cancelled.reason}`)].filter(Boolean).join(' · ');
+ const sub=[esc(fmt(i.date)),strike(billKind(i)),esc(money(i.total,i.cur))+(i.cur?` (₹${esc(inr(toInr(i.total,i.cur,i.fx)))})`:''),i.disc&&esc(`${discWord(i.disc).toLowerCase()} ${money(i.disc.amt,i.cur)}`),st.own&&st.left>0.009&&`${st.late?'was due':'due'} ${esc(fmt(billDue(i)))}`,st.left>0.009&&st.got>0.009&&`<b>${esc(money(st.left,i.cur))} left</b>`,esc(sentWords(i)),i.cancelled&&esc(`cancelled ${fmt(i.cancelled.date)}: ${i.cancelled.reason}`)].filter(Boolean).join(' · ');
  const more=[go?.[0]!=='rc'&&on&&st.own&&st.left>0.009&&b('rc','Record receipt'),go?.[0]!=='send'&&!i.cancelled&&b('send',i.sent?'Send again':'Send'),canRenew(i)&&b('upd','Update details'),i.versions?.some(v=>v.was)&&b('old','Earlier version'),on&&b('cn','Credit note'),on&&b('cx','Cancel bill'),b('bdel','Delete')].filter(Boolean).join('');
  return `<li class="brow"><div><span>${billNo(i)} · ${clientLink(i.client)} <span class="pay ${st.c}">${esc(st.w)}</span>${i.rev>1?` <span class="pay">Version ${esc(i.rev)}</span>`:''}${i.filed?` <span class="pay">GSTR-1 ${esc(i.filed)}</span>`:''}</span><span class="hint">${sub}</span></div><span class="acts">${go?b(go[0],go[1],'primary'):''}${b('view','Open')}${on?b('ed','Edit'):''}<details class="more"><summary aria-label="More for ${esc(i.no)}">More</summary><div>${more}</div></details></span></li>`}
 /* a “More” menu closes after a choice and after a click anywhere else */

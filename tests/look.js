@@ -10,5 +10,7 @@ if(v==='restore'){await T.rsOpen();await Z(300);set('#rssel',[...$('#rssel').opt
 else if(v==='draft'){$('#rmb').click();$('#rmgo').click()}
 else if(v==='collect')$('#cpb').click();
 else if(v==='remind')$('#rmb').click();
+else if(v==='bill'){T.openBill('Local Client');T.btick(()=>true);set('#bdisc','10');$('#bdiscl').scrollIntoView({block:'center'})}
+else if(v==='client'){$('#add').click();await Z(100);$('#fcsel').focus();$('#fcsel').value='clie';fire($('#fcsel'),'input')}
 else{T.showView(v);T.render()}
 await Z(500);ok('picture made',true);

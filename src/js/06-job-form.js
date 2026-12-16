@@ -8,7 +8,7 @@ document.addEventListener('submit',e=>{
  e.preventDefault();e.stopImmediatePropagation();
  const n=(b.closest('label')?.firstChild?.textContent||b.getAttribute('aria-label')||'').trim();
  {const p=b.closest('[data-sp]');if(p?.hidden)showSet(p.dataset.sp)}for(let d=b.closest('details');d;d=d.parentElement.closest('details'))d.open=true;b.scrollIntoView({block:'center'});b.focus();
- toast(b.id==='fcsel'?'Choose a client before saving the job':(n?n+': ':'')+(b.validationMessage||'check this box'));
+ toast(b.id==='fcsel'?b.validity.customError?b.validationMessage:'Choose a client before saving the job':(n?n+': ':'')+(b.validationMessage||'check this box'));
 },true);
 /* keeps .nodate on every empty date box, whether it is typed in, set by the app or newly drawn */
 {const V=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value'),isD=e=>e instanceof HTMLInputElement&&/^(date|month)$/.test(e.getAttribute('type')),mark=e=>e.classList.toggle('nodate',!V.get.call(e));
@@ -175,9 +175,9 @@ function syncPay(P,who,b,r,r2e,d,f){
 const tierExtra=(incl,extra,n)=>num(extra)&&n>num(incl)?r2((n-num(incl))*num(extra)):0;
 /* final amount and balance, kept up to date while the job is edited */
 function jbal(){if($('#fbill').value==='monthly'){$('#fbal').innerHTML='';return}
- const exp=readExps().reduce((a,e)=>a+num(e.amount),0),fin=r2(num($('#famt').value)+exp),got=num($('#fgot').value)||($('#fpay').value==='Paid'?fin:0),k=curOf($('#fclient').value);
+ const exp=readExps().reduce((a,e)=>a+num(e.amount),0),dsc=formBase?Math.min(num($('#famt').value),jobDisc(formBase)):0,fin=r2(num($('#famt').value)-dsc+exp),got=num($('#fgot').value)||($('#fpay').value==='Paid'?fin:0),k=curOf($('#fclient').value);
  if(!fin||!got&&!exp){$('#fbal').innerHTML='';return}
- paySum('#fbal',[[exp?'Final amount (with expenses)':'Final amount',fin,k],['Received',got,k],['Balance due',Math.max(0,r2(fin-got)),k]])}
+ paySum('#fbal',[...(dsc?[['Discount on the bill',dsc,k]]:[]),[exp?'Final amount (with expenses)':'Final amount',fin,k],['Received',got,k],['Balance due',Math.max(0,r2(fin-got)),k]])}
 for(const ev of ['input','change','click'])$('#dlg').addEventListener(ev,()=>setTimeout(()=>{jbal();moreSum()}));
 function calc(){const b=$('#fbill').value,r=num($('#frate').value),n=readRows().length,x=tierExtra($('#fincl').value,$('#fextra').value,n),tier=!!(num($('#fincl').value)||num($('#fextra').value));
  if(b==='fixed'&&tier){$('#famt').value=String(r2(r+x));$('#fxs').textContent=x?`${n-num($('#fincl').value)} extra ${itemWord(readRows(),n-num($('#fincl').value))}: +${inr(x)}`:'Package: no extra items yet.';return}

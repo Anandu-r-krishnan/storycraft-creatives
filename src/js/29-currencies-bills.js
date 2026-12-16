@@ -65,10 +65,15 @@ function stCode(gstin,state){const g=(gstin||'').trim().slice(0,2);if(GST_STATES
 /* same state: CGST + SGST. Different states: IGST */
 function isIntra(b,p){const x=stCode(b?.gstin,b?.state),y=stCode(p?.gstin,p?.state);return !x||!y||x===y}
 
+/* a discount {k:'pct' or 'amt',v} on the services of a bill, before GST. Expenses at cost have none. whole: a bill in rupees without GST is rounded to whole rupees, so a percentage is too, and the bill and its jobs agree */
+function discAmt(gross,d,whole){const v=num(d?.v);if(!v)return 0;const x=d.k==='amt'?r2(v):whole?r2(gross-Math.round(gross-gross*v/100)):r2(gross*v/100);return Math.max(0,Math.min(gross,x))}
+const discWord=d=>d?.k==='pct'?`Discount (${num(d.v)}%)`:'Discount';
+/* the discount over the work of a bill, in proportion to what is still to be paid of it: work that is paid already can't take a share. The shares add up exactly */
+function discSplit(amt,on){const all=on.reduce((a,x)=>a+x.free,0),by={};let sum=0,done=0;if(!(all>0))return by;for(const x of on){sum+=x.free;const to=r2(amt*sum/all),a=r2(to-done);done=to;if(a>0)by[x.id]=a}return by}
 /* the totals of a bill, from its services and its expenses at cost. GST and the round-off are worked out only here: the bill window and every “To bill” figure use it, so they always agree */
-function billMath(c,sv,ex,o={}){const cur=curOf(c),exp=cur!=='INR',b=B(),tax=o.kind!=='reimb'&&!exp&&(o.tax===undefined?!!b.gstReg:o.tax),g=tax?num(o.g===undefined?b.gstRate||'18':o.g):0,intra=!tax||isIntra(b,profOf(c)),sub=r2(sv),reimb=r2(ex);
+function billMath(c,sv,ex,o={}){const cur=curOf(c),exp=cur!=='INR',b=B(),tax=o.kind!=='reimb'&&!exp&&(o.tax===undefined?!!b.gstReg:o.tax),g=tax?num(o.g===undefined?b.gstRate||'18':o.g):0,intra=!tax||isIntra(b,profOf(c)),gross=r2(sv),disc=o.kind==='reimb'?0:discAmt(gross,o.disc,!tax&&!exp),sub=r2(gross-disc),reimb=r2(ex);
  const cgst=tax&&intra?r2(sub*g/200):0,sgst=cgst,igst=tax&&!intra?r2(sub*g/100):0,raw=sub+cgst+sgst+igst+reimb,total=exp?r2(raw):Math.round(raw);
- return {cur,exp,tax,g,intra,sub,reimb,cgst,sgst,igst,total,round:r2(total-raw)}}
+ return {cur,exp,tax,g,intra,gross,disc,sub,reimb,cgst,sgst,igst,total,round:r2(total-raw)}}
 /* the bills that a client's unbilled work needs, in order: nearly always one. A job with only its services or only its expenses on a bill needs a bill of the other kind, and what does not fit goes on the next one */
 function billPlan(c,items){const out=[],sum=(l,k)=>l.reduce((a,x)=>a+num(x[k]),0);let l=items;
  while(l.length&&out.length<4){
@@ -88,7 +93,7 @@ function openBill(client,o={}){
  bForm(null);const same=n=>cs.find(x=>x.toLowerCase()===(n||'').trim().toLowerCase());
  $('#bclient').innerHTML=cs.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('');$('#bclient').value=client&&cs.includes(client)?client:same(client)||same(raiseAll().l.find(r=>r.ready)?.c)||cs[0];
  const b=B();
- draftQ=null;$('#bdraft').classList.add('hide');$('#bkind').value='all';$('#bno').value=nextNo();$('#bfx').value='';$('#bfx').dataset.t='';bfxFor='';$('#bfxp').dataset.t='';$('#bdate').value=today();$('#bnotes').value=b.billNote||'';
+ draftQ=null;$('#bdraft').classList.add('hide');$('#bkind').value='all';$('#bno').value=nextNo();$('#bfx').value='';$('#bfx').dataset.t='';bfxFor='';$('#bfxp').dataset.t='';$('#bdate').value=today();$('#bnotes').value=b.billNote||'';$('#bdisc').value='';$('#bdisct').value='pct';
  $('#bmode').value=b.billMode;$('#bshow').checked=!!b.billShow;$('#bdocs').checked=!!b.billDocs;
  $('#btype').value=b.gstReg?'tax':'invoice';$('#bgst').value=b.gstRate||'18';
  $('#bgo').textContent='Create bill (PDF)';
@@ -97,7 +102,7 @@ function openBill(client,o={}){
 }
 /* the window is for a new bill, or for changing one */
 function bForm(i){bEdit=i;bKeep=!!i&&!bOwn(i);bPicShow(!!i);$('#bdt').textContent=i?'Edit bill '+i.no:'Create bill';$('#bclient').disabled=$('#bkind').disabled=!!i;$('#bno').readOnly=!!i?.sent;$('#bedh').classList.toggle('hide',!i);
- for(const id of ['#bmode','#bshow','#bfrom','#bto','#btype','#bgst','#bfx'])$(id).disabled=bKeep;for(const b of document.querySelectorAll('#bpre button'))b.disabled=bKeep;
+ for(const id of ['#bmode','#bshow','#bfrom','#bto','#btype','#bgst','#bfx','#bdisc','#bdisct'])$(id).disabled=bKeep;for(const b of document.querySelectorAll('#bpre button'))b.disabled=bKeep;
  if(i)$('#bedh').textContent=i.sent?`This bill was ${sentWords(i)}. Saving makes version ${(i.rev||1)+1} of it: the number stays, the earlier version is kept, and it has to be sent again.`:'Not sent yet, so it can be changed freely. The PDF is made again.'+(bKeep?' Its jobs are not in the app any more, so only its number, dates and notes can be changed.':' Amounts come from its jobs as they are now: to change a price, change it in the job.')}
 const bGo=()=>bEdit?'Save changes (PDF)':'Create bill (PDF)';
 /* all the work of a bill is still in the app */
@@ -110,7 +115,7 @@ function bLocked(i){if(i.cancelled)return `Bill ${i.no} is cancelled, so it can�
 function openBillEdit(i){if(!ready){toast('Connect to Google Drive first — see the box at the top.');return false}const no=bLocked(i);if(no){toast(no);return false}
  draftQ=null;$('#bdraft').classList.add('hide');$('#bclient').innerHTML=`<option value="${esc(i.client)}">${esc(i.client)}</option>`;bForm(i);
  $('#bkind').value=i.kind||'all';$('#bmode').value=i.mode||'detail';$('#bshow').checked=i.show===undefined?!!B().billShow:!!i.show;$('#bdocs').checked=!!B().billDocs;$('#btype').value=i.tax?'tax':'invoice';$('#bgst').value=String(i.tax?i.g:B().gstRate||'18');
- $('#bno').value=i.no;$('#bdate').value=i.date;$('#bnotes').value=i.notes||'';$('#bfx').value=i.fx?String(i.fx):'';$('#bfx').dataset.t=i.fx?'1':'';bfxFor='';$('#bfxp').dataset.t=i.fxp?'1':'';if(i.fxp)$('#bfxp').checked=i.fxp==='1';
+ $('#bno').value=i.no;$('#bdate').value=i.date;$('#bnotes').value=i.notes||'';$('#bdisc').value=i.disc?String(i.disc.v):'';$('#bdisct').value=i.disc?.k||'pct';$('#bfx').value=i.fx?String(i.fx):'';$('#bfx').dataset.t=i.fx?'1':'';bfxFor='';$('#bfxp').dataset.t=i.fxp?'1':'';if(i.fxp)$('#bfxp').checked=i.fxp==='1';
  const on=new Set([...(i.jobIds||[]),...(i.monthKeys||[]).map(k=>k.split('|')[1])]),ds=[...(i.jobIds||[]).map(id=>jobById(id)?.date),...(i.monthKeys||[]).map(k=>mEnd(k.split('|')[1]))].filter(Boolean).sort();
  $('#bfrom').value=i.period?.from||ds[0]||i.date;$('#bto').value=[i.period?.to||i.date,ds.at(-1)||''].sort()[1];$('#bdue').value=i.due||'';
  bpicks();btick(k=>on.has(k));$('#bgo').textContent=bGo();if($('#snddlg').open)$('#snddlg').close();$('#bdlg').showModal();return true}
@@ -161,7 +166,7 @@ function bpicks(chosen){
  bcalc();
 }
 function bbuild(){
- if(bKeep){const i=bEdit;return {cur:i.cur||'INR',exp:!!i.cur,kind:i.kind||'all',docs:i.docs||[],c:i.client,prof:profOf(i.client),mode:i.mode,tax:i.tax,g:i.g,intra:i.intra,lines:i.lines||[],sub:i.sub,reimb:i.reimb,cgst:i.cgst,sgst:i.sgst,igst:i.igst,round:i.round,total:i.total,received:i.received,balance:i.balance,jobIds:i.jobIds||[],monthKeys:i.monthKeys||[]}}
+ if(bKeep){const i=bEdit;return {cur:i.cur||'INR',exp:!!i.cur,kind:i.kind||'all',docs:i.docs||[],c:i.client,prof:profOf(i.client),mode:i.mode,tax:i.tax,g:i.g,intra:i.intra,lines:i.lines||[],gross:r2(num(i.sub)+num(i.disc?.amt)),disc:i.disc||null,sub:i.sub,reimb:i.reimb,cgst:i.cgst,sgst:i.sgst,igst:i.igst,round:i.round,total:i.total,received:i.received,balance:i.balance,jobIds:i.jobIds||[],monthKeys:i.monthKeys||[]}}
  const c=$('#bclient').value,prof=profOf(c),pl=planOf(c),mode=$('#bmode').value,showR=$('#bshow').checked,kind=$('#bkind').value;
  const jobs=[...document.querySelectorAll('#bjobs [data-j]:checked')].map(e=>shoots.find(s=>s.id===e.dataset.j)).filter(Boolean);
  const ms=[...document.querySelectorAll('#bjobs [data-m]:checked')].map(e=>e.dataset.m);
@@ -216,22 +221,27 @@ function bbuild(){
  const ex=kind==='services'?[]:jobs.flatMap(s=>(s.expenses||[]).filter(e=>num(e.amount)).map(e=>({s,e})));
  if(mode==='detail')ex.forEach(({s,e})=>lines.push({desc:'Reimbursement – '+e.type,detail:[e.desc,fmt(e.date||s.date),s.project].filter(Boolean).join(' · '),qty:1,unit:'item',rate:num(e.amount),amount:num(e.amount),reimb:true}));
  else if(ex.length){const t=ex.reduce((a,x)=>a+num(x.e.amount),0);lines.push({desc:'Reimbursable expenses (at actual)',detail:[...new Set(ex.map(x=>x.e.type))].join(', '),qty:1,unit:'lot',rate:t,amount:t,reimb:true})}
- const {cur,exp,tax,g,intra,sub,reimb,cgst,sgst,igst,total,round}=billMath(c,lines.filter(l=>!l.reimb).reduce((a,l)=>a+l.amount,0),lines.filter(l=>l.reimb).reduce((a,l)=>a+l.amount,0),{kind,tax:$('#btype').value==='tax',g:$('#bgst').value});
+ const dq={k:$('#bdisct').value,v:num($('#bdisc').value)},{cur,exp,tax,g,intra,gross,disc:dAmt,sub,reimb,cgst,sgst,igst,total,round}=billMath(c,lines.filter(l=>!l.reimb).reduce((a,l)=>a+l.amount,0),lines.filter(l=>l.reimb).reduce((a,l)=>a+l.amount,0),{kind,tax:$('#btype').value==='tax',g:$('#bgst').value,disc:dq});
+ /* what can still take a discount: the part of the services that is not paid yet, before the discount that this bill has already */
+ let disc=null,discBad='';if(kind!=='reimb'&&dq.v){const on=[...ms.map(m=>{const k=mkey(pl.client,m),v=months[k],f=feeAt(pl,m);return {id:k,free:Math.max(0,r2(f-(v?.paid?num(v.got)||f:num(v?.got))))}}),...jobs.filter(s=>!isMonthly(s)).map(s=>({id:s.id,free:Math.min(num(s.amount),r2((jobParts(s).find(p=>p.k==='sv')?.left||0)+jobDisc(s)))}))],free=r2(on.reduce((a,x)=>a+x.free,0));
+  if(dq.k==='pct'&&dq.v>100)discBad='The discount can’t be more than 100%.';else if(dq.k==='amt'&&dq.v>gross+0.009)discBad=`The discount can’t be more than the services on this bill, ${money(gross,cur)}.`;
+  else if(dAmt>free+0.009)discBad=`Part of this work is paid already, so the discount can be at most ${money(free,cur)}. For money to give back, create the bill without it and then use Credit note.`;
+  if(dAmt)disc={k:dq.k,v:dq.v,amt:dAmt,by:discSplit(dAmt,on)}}
  const expPaid=s=>(s.expenses||[]).reduce((a,e)=>a+num(e.paidAmt),0);
  const rec0=s=>num(s.got)||(payOf(s)==='Paid'?num(s.amount):0),rec=s=>kind==='reimb'?expPaid(s):kind==='services'?Math.max(0,rec0(s)-expPaid(s)):rec0(s);
  const received=r2(jobs.reduce((a,s)=>a+rec(s),0)+(kind==='reimb'?0:ms.length)*0+ms.reduce((a,m)=>{const v=months[mkey(pl.client,m)];return a+(v?.paid?num(v.got||pl.fee):num(v?.got))},0)+(bEdit?num(gstIx().m.get(bEdit.id)?.got):0));
  const docs=ex.flatMap(({s,e})=>(e.docs||[]).map(d=>({...d,label:e.type+(e.desc?' – '+e.desc:'')+' · '+fmt(e.date||s.date)})));
- return {cur,exp,kind,docs,c,prof,mode,tax,g,intra,lines,sub,reimb,cgst,sgst,igst,round,total,received,balance:Math.max(0,r2(total-received)),jobIds:jobs.map(s=>s.id),monthKeys:pl?ms.map(m=>mkey(pl.client,m)):[]};
+ return {cur,exp,kind,docs,c,prof,mode,tax,g,intra,lines,gross,disc,discBad,sub,reimb,cgst,sgst,igst,round,total,received,balance:Math.max(0,r2(total-received)),jobIds:jobs.map(s=>s.id),monthKeys:pl?ms.map(m=>mkey(pl.client,m)):[]};
 }
 /* exchange rate for a bill in another currency: that day's rate, which you can change (for example to your bank's rate) */
 let bfxFor='';
 function bfxShow(x){$('#bfxrow').classList.toggle('hide',!x.exp);$('#bfxpl').classList.toggle('hide',!x.exp);if(!x.exp)return;if(!$('#bfxp').dataset.t)$('#bfxp').checked=fxDef(x.c,'lFx');$('#bfxl').textContent=`Exchange rate on the bill date (1 ${x.cur} in INR)`;const r=num($('#bfx').value);$('#bfxh').textContent=r?`${x.cur} ${fmtIn(x.total,x.cur)} ≈ ₹${inr(x.total*r)}`:'Getting the rate… you can also type it.';
  const want=x.cur+'|'+($('#bdate').value||today());if(bfxFor!==want&&!$('#bfx').dataset.t){bfxFor=want;fxGet(x.cur,$('#bdate').value||today()).then(v=>{if(bfxFor!==want||$('#bfx').dataset.t)return;$('#bfx').value=v?String(v):'';if(!v)$('#bfxh').textContent='Couldn’t get the rate (offline?). Type it from your bank or Google.';else bfxShow(bbuild())})}}
 function bcalc(){
- const rk=$('#bkind').value==='reimb',ex=curOf($('#bclient').value)!=='INR';$('#btypel').classList.toggle('hide',rk||ex);$('#bgstl').classList.toggle('hide',rk||ex||$('#btype').value!=='tax');
+ const rk=$('#bkind').value==='reimb',ex=curOf($('#bclient').value)!=='INR';$('#btypel').classList.toggle('hide',rk||ex);$('#bgstl').classList.toggle('hide',rk||ex||$('#btype').value!=='tax');$('#bdiscl').classList.toggle('hide',rk);$('#bdisct').options[1].textContent=`Amount (${CURS[curOf($('#bclient').value)][0].trim()})`;
  const x=bbuild();bState=x;bfxShow(x);bPic();$('#bdocsl').classList.toggle('hide',!x.docs.filter(isImg).length);
- const rows=[...(x.kind==='reimb'?[]:[['Subtotal',x.sub]]),...(x.tax?(x.intra?[[`CGST ${x.g/2}%`,x.cgst],[`SGST ${x.g/2}%`,x.sgst]]:[[`IGST ${x.g}%`,x.igst]]):[]),...(x.reimb?[['Reimbursable expenses',x.reimb]]:[]),...(x.round?[['Round off',x.round]]:[]),['Total',x.total],...(x.received?[['Less: already received',-x.received],['Balance due',x.balance]]:[]),...(bEdit&&r2(bEdit.total-x.total)?[['Total before this change',bEdit.total]]:[])];
- $('#bsum').innerHTML=`<table>${rows.map(([l,v])=>`<tr><td>${esc(l)}</td><td class="n">${esc(fmtIn(Math.abs(v),x.cur))}${v<0?' −':''}</td></tr>`).join('')}</table>${x.exp?`<p class="hint">Export of services: no GST.${B().gstReg?(B().lut?' The bill shows your LUT number.':' Add your LUT ARN in Settings › Bank and UPI.'):''}</p>`:''}${x.tax?[['Check your own details in Settings before you send this tax invoice.',ownWarn()],[`Check the GSTIN and PAN in the profile of ${x.c}.`,idWarn(x.prof?.gstin,x.prof?.pan)]].filter(l=>l[1].length).map(([h,l])=>`<p class="owe">${esc(h)} ${esc(l.join(' '))}</p>`).join(''):''}`;
+ const rows=[...(x.kind==='reimb'?[]:[['Subtotal',x.gross],...(x.disc?[[discWord(x.disc),-x.disc.amt],...(x.tax?[['Taxable value',x.sub]]:[])]:[])]),...(x.tax?(x.intra?[[`CGST ${x.g/2}%`,x.cgst],[`SGST ${x.g/2}%`,x.sgst]]:[[`IGST ${x.g}%`,x.igst]]):[]),...(x.reimb?[['Reimbursable expenses',x.reimb]]:[]),...(x.round?[['Round off',x.round]]:[]),['Total',x.total],...(x.received?[['Less: already received',-x.received],['Balance due',x.balance]]:[]),...(bEdit&&r2(bEdit.total-x.total)?[['Total before this change',bEdit.total]]:[])];
+ $('#bdisch').textContent=x.discBad||'';$('#bsum').innerHTML=`<table>${rows.map(([l,v])=>`<tr><td>${esc(l)}</td><td class="n">${esc(fmtIn(Math.abs(v),x.cur))}${v<0?' −':''}</td></tr>`).join('')}</table>${x.exp?`<p class="hint">Export of services: no GST.${B().gstReg?(B().lut?' The bill shows your LUT number.':' Add your LUT ARN in Settings › Bank and UPI.'):''}</p>`:''}${x.tax?[['Check your own details in Settings before you send this tax invoice.',ownWarn()],[`Check the GSTIN and PAN in the profile of ${x.c}.`,idWarn(x.prof?.gstin,x.prof?.pan)]].filter(l=>l[1].length).map(([h,l])=>`<p class="owe">${esc(h)} ${esc(l.join(' '))}</p>`).join(''):''}`;
  const ns=needState(x);$('#bstbox').classList.toggle('hide',!ns);if(ns){$('#bstt').textContent=`State of ${x.c}`;if(!$('#bstsel').options.length)$('#bstsel').innerHTML='<option value="">Choose the state</option>'+Object.values(GST_STATES).filter(n=>n!=='Other Territory').sort().map(n=>`<option>${esc(n)}</option>`).join('');$('#bstsel').value=''}
  $('#bgo').disabled=!x.lines.length;
 }

@@ -9,7 +9,7 @@ function askScope({title,text,opts,kind,def,label,always,client}){
 $('#scfrm').addEventListener('submit',e=>{e.preventDefault();const r={mode:document.querySelector('#sco input:checked')?.value,from:$('#scd').value};const f=scRes;scRes=null;$('#scdlg').close();f?.(r)});
 /* the box may already be open again with the next question when this arrives; that question must not be cancelled */
 $('#scdlg').addEventListener('close',()=>{if(scRes&&!$('#scdlg').open){const f=scRes;scRes=null;f(null)}});
-function reprice(s,p){const b=p.bill,rt=num(p.rate),n=(s.reels||[]).length,x=b==='fixed'||b==='day'?tierExtra(p.incl,p.extra,n):0,tier=!!(num(p.incl)||num(p.extra)),amt=b==='reel'?r2(rt*n):b==='day'?r2(rt*(num(s.days)||1)+x):r2(rt+x);return {...s,bill:b,rate:b==='fixed'&&!tier?'':p.rate,incl:tier?p.incl:'',extra:tier?p.extra:'',amount:String(amt),pay:statusOf(num(s.got),amt+expTotal(s))}}
+function reprice(s,p){const b=p.bill,rt=num(p.rate),n=(s.reels||[]).length,x=b==='fixed'||b==='day'?tierExtra(p.incl,p.extra,n):0,tier=!!(num(p.incl)||num(p.extra)),amt=b==='reel'?r2(rt*n):b==='day'?r2(rt*(num(s.days)||1)+x):r2(rt+x);return {...s,bill:b,rate:b==='fixed'&&!tier?'':p.rate,incl:tier?p.incl:'',extra:tier?p.extra:'',amount:String(amt),pay:statusOf(num(s.got),jobTotal({...s,bill:b,amount:String(amt)}))}}
 /* Employee rates: business['rates:<name>'] holds a JSON list of {from,day,reel,fixed} (from = YYYY-MM-DD, '' = from the start).
    business['rate:<name>']='basis:rate' is the older single default; it is still read when there is no list, and kept up to date for older copies of the app. */
 const RK=['day','reel','fixed'],RNAME={day:'a day',reel:'a reel',fixed:'a job'};

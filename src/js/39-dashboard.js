@@ -29,8 +29,8 @@ function ledger(cash){ /* cash: everything by the date it was paid, whatever the
  for(const v of staffPays)add(out,mOf(v.date),'Staff pay',`${v.no} · ${v.name}`,v.amount,v.date,undefined,v.mode,v.id);
  for(const c of costs)add(out,mOf(c.date),'Business expenses',`${c.cat}${c.desc?' – '+c.desc:''}${(c.docs||[]).length?' · 📎'+c.docs.length:''}`,c.amount,c.date,undefined,c.mode,c.id);
  const work={};
- for(const s of shoots)if(!isMonthly(s)&&num(s.amount))work[mOf(s.date)]=(work[mOf(s.date)]||0)+cInr(s.amount,s.client);
- for(const p of allPlans())for(const m of monthsOf(p))work[m]=(work[m]||0)+cInr(feeAt(p,m),p.client);
+ for(const s of shoots)if(!isMonthly(s)&&num(s.amount))work[mOf(s.date)]=(work[mOf(s.date)]||0)+cInr(r2(num(s.amount)-jobDisc(s)),s.client);
+ for(const p of allPlans())for(const m of monthsOf(p))work[m]=(work[m]||0)+cInr(feeDue(p,m),p.client);
  const billed={};for(const i of invoices){if(i.cancelled)continue;billed[mOf(i.date)]=(billed[mOf(i.date)]||0)+(i.kind==='cn'?-1:1)*toInr(i.total,i.cur,i.fx)}
  return {inc,out,work,billed};
 }

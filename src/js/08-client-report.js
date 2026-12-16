@@ -66,10 +66,10 @@ function buildPdf(client,from,to,list,withPay,withRev){
   const jobs=list.filter(s=>jobTotal(s)>0),pl=planOf(client),fm=from.slice(0,7),tm=to.slice(0,7);
   const mrows=pl?monthsOf(pl).filter(m=>m>=fm&&m<=tm).map(m=>{const v=months[mkey(pl.client,m)];return {m,v}}):[];
   const rec=s=>num(s.got)||(payOf(s)==='Paid'?num(s.amount):0);
-  const tA=jobs.reduce((a,s)=>a+jobTotal(s),0)+mrows.length*num(pl?.fee),tG=jobs.reduce((a,s)=>a+rec(s),0)+mrows.reduce((a,r)=>a+(r.v?.paid?num(r.v.got||pl.fee):0),0);
+  const tA=jobs.reduce((a,s)=>a+jobTotal(s),0)+mrows.reduce((a,r)=>a+feeDue(pl,r.m),0),tG=jobs.reduce((a,s)=>a+rec(s),0)+mrows.reduce((a,r)=>a+(r.v?.paid?num(r.v.got||pl.fee):0),0);
   doc.autoTable({startY:y+8,head:[['Date','Item','Billing','Amount','Received','Status','Paid on']],
-   body:[...mrows.map(r=>[mLabel(r.m),'Monthly plan','Monthly',feeAt(pl,r.m),r.v?.paid?(r.v.got||feeAt(pl,r.m)):'-',r.v?.paid?'Paid':'Unpaid',r.v?.paidOn?fmt(r.v.paidOn):'-']),
-    ...jobs.map(s=>[fmt(s.date),s.project||workLabel(s),bill(s)==='reel'?`Per ${itemWord(s.reels,1)} (${s.rate} x ${(s.reels||[]).length})`:bill(s)==='day'?`Per day (${s.rate} x ${s.days||1})`:isMonthly(s)?'Expenses only':'Fixed',(expTotal(s)?inr(jobTotal(s))+' incl. expenses':s.amount)||'-',s.got||(payOf(s)==='Paid'?s.amount:'')||'-',payOf(s),s.paidOn?fmt(s.paidOn):'-'])].map(r=>r.map(T)),
+   body:[...mrows.map(r=>[mLabel(r.m),'Monthly plan','Monthly',feeDue(pl,r.m),r.v?.paid?(r.v.got||feeDue(pl,r.m)):'-',r.v?.paid?'Paid':'Unpaid',r.v?.paidOn?fmt(r.v.paidOn):'-']),
+    ...jobs.map(s=>[fmt(s.date),s.project||workLabel(s),bill(s)==='reel'?`Per ${itemWord(s.reels,1)} (${s.rate} x ${(s.reels||[]).length})`:bill(s)==='day'?`Per day (${s.rate} x ${s.days||1})`:isMonthly(s)?'Expenses only':'Fixed',(expTotal(s)||jobDisc(s)?inr(jobTotal(s))+(expTotal(s)?' incl. expenses':'')+(jobDisc(s)?' after discount':''):s.amount)||'-',s.got||(payOf(s)==='Paid'?s.amount:'')||'-',payOf(s),s.paidOn?fmt(s.paidOn):'-'])].map(r=>r.map(T)),
    foot:[['Total','','',String(tA),String(tG),'Balance: '+String(Math.max(0,tA-tG)),'']],
    headStyles:head,footStyles:{fillColor:[246,246,248],textColor:[21,22,26],fontStyle:'bold'},styles:st,margin:{left:40,right:40}});
  }

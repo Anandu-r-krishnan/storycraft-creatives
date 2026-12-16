@@ -12,7 +12,7 @@ function stats(){
 function setFilter(f){filter=f;document.querySelectorAll('.fil button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.f===f))}
 /* a job's money in two parts, services and expenses: the bill each part is on (none: not billed yet), what was paid of it and what is left. Money put on a reel or an expense counts for its own part; the rest covers the older bill first, and work without a bill last */
 function jobParts(s){const own=(l,f)=>(l||[]).reduce((a,x)=>a+(x.paid?Math.max(0,f(x)):Math.min(Math.max(0,f(x)),num(x.paidAmt))),0);let got=num(s.got);
- const ps=[{k:'sv',a:isMonthly(s)?0:num(s.amount),b:billedIn(s.id,'services'),x:' (services)',own:own(s.reels,r=>reelVal(s,r))},{k:'ex',a:expTotal(s),b:billedIn(s.id,'reimb'),x:' (expenses)',own:own(s.expenses,x=>num(x.amount))}].filter(p=>p.a>0).sort((x,y)=>(x.b?.date||'9999').localeCompare(y.b?.date||'9999'));
+ const ps=[{k:'sv',a:isMonthly(s)?0:r2(num(s.amount)-jobDisc(s)),b:billedIn(s.id,'services'),x:' (services)',own:own(s.reels,r=>reelVal(s,r))},{k:'ex',a:expTotal(s),b:billedIn(s.id,'reimb'),x:' (expenses)',own:own(s.expenses,x=>num(x.amount))}].filter(p=>p.a>0).sort((x,y)=>(x.b?.date||'9999').localeCompare(y.b?.date||'9999'));
  for(const p of ps){p.paid=r2(Math.min(got,p.a,p.own));got=r2(got-p.paid)}
  for(const p of ps){const x=r2(Math.min(got,p.a-p.paid));p.paid=r2(p.paid+x);got=r2(got-x);p.left=r2(p.a-p.paid)}return ps}
 /* the day a bill is to be paid: its due date, else the client's payment terms from the bill date */
@@ -32,7 +32,7 @@ function nextStep(s){if(!isDone(s))return (s.date||'')<=today()?['all',(s.reels|
 function owedItems(c){
  const out=[],byBill=new Map(),pl=planOf(c),wait=jobWhen(profOf(c))!=='none',un={sv:0,ex:0,d:''};
  const put=(b,it)=>{if(!b){out.push(it);return}let g=byBill.get(b.id);if(!g)byBill.set(b.id,g={label:'Bill '+b.no+' · '+fmt(b.date),amt:0,date:b.date||'',due:billDue(b),bill:b.id,sub:[]});g.amt=r2(g.amt+it.amt);g.sub.push(it)};
- if(pl)for(const m of monthsOf(pl))if(planOwed(pl,m)){const k=mkey(pl.client,m),v=months[k],d=v?.paid?0:r2(feeAt(pl,m)-num(v?.got));if(d>0.009)put(monthBilled(k),{label:'Monthly plan – '+mLabel(m),amt:d,date:planOwedFrom(pl,m),m})}
+ if(pl)for(const m of monthsOf(pl))if(planOwed(pl,m)){const k=mkey(pl.client,m),v=months[k],d=v?.paid?0:r2(feeDue(pl,m)-num(v?.got));if(d>0.009)put(monthBilled(k),{label:'Monthly plan – '+mLabel(m),amt:d,date:planOwedFrom(pl,m),m})}
  for(const s of jobsOf(c)){const ps=jobParts(s),left=ps.filter(x=>x.left>0.009);if(!left.length)continue;
   const it=(amt,x,ub)=>({label:`${fmt(s.date)} · ${s.project||workLabel(s)}${x}`,amt,date:s.date||'',id:s.id,ub});
   if(ps.length<2||ps[0].b===ps[1].b)put(ps[0].b,it(r2(left.reduce((a,x)=>a+x.left,0)),'',!ps[0].b&&wait));else for(const x of left)put(x.b,it(x.left,x.x,!x.b&&wait));
@@ -236,7 +236,7 @@ function render(){
  const w=$('#who'),cur=w.value,ns=names();
  w.innerHTML='<option value="">Everyone</option><option value="Me">Me</option>'+ns.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('');
  w.value=['','Me',...ns].includes(cur)?cur:'';
- $('#clients').innerHTML=clients().map(n=>`<option value="${esc(n)}">`).join('');fcFill();
+ $('#clients').innerHTML=clients().map(n=>`<option value="${esc(n)}">`).join('');
  {const f=$('#fcl'),v=f.value,cs=clients();f.innerHTML='<option value="">All clients</option>'+cs.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('');f.value=cs.includes(v)?v:''}
  if(view==='jobs')drawList();else listOld=true;startAt();
 }
@@ -273,7 +273,7 @@ function drawList(){
   const ed=staffEdit(s)?`${editOf(s)}${pt('edit')}`:'Me';
   const bills=billsOf(s.id);
   const docs=ex.reduce((a,e)=>a+(e.docs||[]).length,0),tot=jobTotal(s);
-  const facts=[['Shoot',sh,staffShot(s)&&feeOwed(s,'shoot')],...(isShootOnly(s)?[]:[['Editing',ed,staffEdit(s)&&feeOwed(s,'edit')]]),['Billing',billText(s)+(s.custom?' (separate)':'')],
+  const facts=[['Shoot',sh,staffShot(s)&&feeOwed(s,'shoot')],...(isShootOnly(s)?[]:[['Editing',ed,staffEdit(s)&&feeOwed(s,'edit')]]),['Billing',billText(s)+(s.custom?' (separate)':'')+(jobDisc(s)?` · discount ${inr(jobDisc(s))} on the bill`:'')],
    (()=>{const du=dueOf(s),dn=doneOf(s),t=today();if(dn){const l=du?daysBetween(du,dn):0;return ['Delivery',`Delivered ${fmt(dn)}${du?l>0?` · ${l} day${l===1?'':'s'} late`:' · on time':''}`]}if(!du)return null;const l=daysBetween(du,t);return ['Delivery',`Due ${fmt(du)}${l>0?` · ${l} day${l===1?'':'s'} late`:l===0?' · today':-l<=(+B().soonDays||7)?` · in ${-l} day${l===-1?'':'s'}`:''}`,l>0?'late':-l<=(+B().soonDays||7)?'soon':'']})(),
    s.footage&&['Footage',s.footage+(s.footPath?' · '+s.footPath:'')],
    exT&&['Expenses',`${inr(exT)} · ${[...new Set(ex.map(e=>e.type))].join(', ')}${docs?` · ${docs} doc${docs===1?'':'s'}`:''}`],

@@ -3,7 +3,7 @@ function profitData(fy){const inP=d=>!fy||fyOf(d)===fy,per=new Map(),get=c=>{if(
  for(const s of shoots){if(!inP(s.date||today()))continue;const c=(s.client||'').trim()||'(no client)',o=get(c),rev=cInr(jobTotal(s),c);let st=0;
   for(const k of ['shoot','edit']){const isS=k==='shoot'?staffShot(s)&&!isEdit(s):staffEdit(s);if(isS&&basis(s,k)!=='salary')st+=num(s[k+'Fee'])}
   const ex=cInr(expTotal(s),c);o.rev+=rev;o.staff+=st;o.exp+=ex;o.jobs.push({d:s.date,t:s.project||workLabel(s),rev,staff:st,exp:ex})}
- for(const p of allPlans())for(const m of monthsOf(p)){if(!inP(m+'-01'))continue;const v=cInr(feeAt(p,m),p.client),o=get(p.client);o.rev+=v;o.jobs.push({d:m+'-01',t:'Monthly plan – '+mLabel(m),rev:v,staff:0,exp:0,plan:true})}
+ for(const p of allPlans())for(const m of monthsOf(p)){if(!inP(m+'-01'))continue;const v=cInr(feeDue(p,m),p.client),o=get(p.client);o.rev+=v;o.jobs.push({d:m+'-01',t:'Monthly plan – '+mLabel(m),rev:v,staff:0,exp:0,plan:true})}
  const rows=[...per.values()].map(o=>({...o,rev:r2(o.rev),staff:r2(o.staff),exp:r2(o.exp),profit:r2(o.rev-o.staff-o.exp)})).sort((a,b)=>b.profit-a.profit);
  let sal=0;for(const s of salaries)for(const m of monthsOf(s))if(inP(m+'-01'))sal+=salAt(s.name,m);
  const biz2=r2(costs.filter(c=>inP(c.date||today())).reduce((a,c)=>a+num(c.amount),0)),gross=r2(rows.reduce((a,o)=>a+o.profit,0)),rev=r2(rows.reduce((a,o)=>a+o.rev,0));

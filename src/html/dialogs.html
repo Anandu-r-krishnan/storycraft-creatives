@@ -2,7 +2,7 @@
  <form id="frm">
   <h3 id="ft">New job</h3>
   <div class="row">
-   <label>Client<select id="fcsel" required></select><input id="fclient" list="clients" placeholder="New client name" class="hide"></label>
+   <div class="cbx"><label>Client<input id="fcsel" required placeholder="Type a name" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="fclist" aria-autocomplete="list"></label><ul id="fclist" role="listbox" aria-label="Clients" hidden></ul><input id="fclient" type="hidden"></div>
    <label>Project (optional)<input id="fproj" placeholder="e.g. Wedding teaser"></label>
   </div>
   <div id="frb" data-rc=""></div>
@@ -499,6 +499,7 @@
    <label id="btypel">Bill type<select id="btype"><option value="invoice">Invoice (no GST)</option><option value="tax">Tax invoice (GST)</option></select></label>
    <label id="bgstl">GST rate %<input id="bgst" inputmode="decimal" value="18"></label>
   </div>
+  <div id="bdiscl"><div class="row"><label>Discount (optional)<input id="bdisc" inputmode="decimal" placeholder="0" aria-describedby="bdisch"></label><label>Discount is<select id="bdisct"><option value="pct">Percentage (%)</option><option value="amt">Amount</option></select></label></div><p class="hint">Taken off the services before GST. Expenses at cost stay as they are.</p><p class="owe" id="bdisch" role="status"></p></div>
   <label>Notes on the bill<textarea id="bnotes" rows="2"></textarea></label>
   <label class="chk hide" id="bdocsl"><input type="checkbox" id="bdocs" checked> Attach receipt images to the bill PDF</label>
   <div class="row hide" id="bfxrow"><label><span id="bfxl">Exchange rate on the bill date (1 USD in INR)</span><input id="bfx" inputmode="decimal" placeholder="e.g. 92.40"></label><p class="hint" id="bfxh" style="align-self:end"></p></div>

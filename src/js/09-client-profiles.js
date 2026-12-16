@@ -22,7 +22,7 @@ function clientSum(n){
  const lc=n.toLowerCase(),js=shoots.filter(s=>(s.client||'').trim().toLowerCase()===lc),rs=js.flatMap(s=>s.reels||[]),dn=rs.filter(r=>r.delivered).length,mine=receipts.filter(r=>(r.client||'').toLowerCase()===lc);
  const al={},am={};for(const r of mine)for(const a of r.allocs||[]){if(a.k==='m')am[a.id]=(am[a.id]||0)+num(a.amt);else if(a.j)al[a.j]=(al[a.j]||0)+num(a.amt)}
  const pl=planOf(n);let manual=js.reduce((a,s)=>a+Math.max(0,num(s.got)-(al[s.id]||0)),0),work=js.reduce((a,s)=>a+jobTotal(s),0);
- if(pl)for(const m of monthsOf(pl)){const k=mkey(pl.client,m),v=months[k];work+=feeAt(pl,m);manual+=Math.max(0,(v?.paid?num(v.got||feeAt(pl,m)):num(v?.got))-(am[k]||0))}
+ if(pl)for(const m of monthsOf(pl)){const k=mkey(pl.client,m),v=months[k];work+=feeDue(pl,m);manual+=Math.max(0,(v?.paid?num(v.got||feeDue(pl,m)):num(v?.got))-(am[k]||0))}
  const billed=invoices.filter(i=>(i.client||i.to?.name||'').toLowerCase()===lc&&!i.cancelled).reduce((a,i)=>a+num(i.total),0);
  return {jobs:js.length,reels:rs.length,done:dn,pend:rs.length-dn,work:r2(work),billed:r2(billed),rcvd:r2(mine.filter(r=>r.mode!=='Client credit').reduce((a,r)=>a+num(r.amount),0)+manual),m:clientMoney(n),cr:clientCredit(n),pl,last:js.map(s=>s.date||'').sort().pop()};
 }
@@ -144,16 +144,43 @@ function useDefault(apply=true){
 $('#fuse').addEventListener('change',()=>useDefault(true));$('#fwhich').addEventListener('change',()=>useDefault(true));
 $('#fclient').addEventListener('change',()=>{$('#fuse').checked=true;$('#fwhich').value='1';useDefault();fcurSync()});
 function fcurSync(){const k=curOf($('#fclient').value.trim());raiseSlot('#frb',$('#fclient').value);const t=$('#famtl').firstChild;if(t&&t.nodeType===3)t.nodeValue=k==='INR'?'Amount (client pays)':`Amount (client pays, ${k})`;$('#fcurh').textContent=k==='INR'?'':`Amounts for this client are in ${k} (${CURS[k][3]}). Staff fees stay in rupees.`}
-$('#fclient').addEventListener('input',fcurSync);$('#fcsel').addEventListener('change',()=>setTimeout(fcurSync,0));
-function fcFill(){
- const cur=$('#fclient').value.trim(),pn=profiles.map(p=>p.name).filter(Boolean).sort((a,b)=>a.localeCompare(b)),has=new Set(pn.map(n=>n.toLowerCase()));
- const past=clients().filter(n=>!has.has(n.toLowerCase())),o=n=>`<option value="${esc(n)}">${esc(n)}</option>`;
- $('#fcsel').innerHTML='<option value="">Choose a client…</option>'+(pn.length?`<optgroup label="Client profiles">${pn.map(o).join('')}</optgroup>`:'')+(past.length?`<optgroup label="Earlier clients (no profile yet)">${past.map(o).join('')}</optgroup>`:'')+'<option value="__new">+ New client…</option>';
- const all=[...pn,...past],m=all.find(n=>n.toLowerCase()===cur.toLowerCase());
- fcShow(m?m:cur?'__new':'');if(m)$('#fclient').value=m;
-}
-function fcShow(v){$('#fcsel').value=v;const n=v==='__new';$('#fclient').classList.toggle('hide',!n);$('#fclient').required=n}
-$('#fcsel').addEventListener('change',()=>{const v=$('#fcsel').value;fcShow(v);
- if(v==='__new'){$('#fclient').value='';$('#fclient').focus()}else $('#fclient').value=v;
- $('#fclient').dispatchEvent(new Event('change'))});
+/* ---------- the client of a job: type a name, choose from the names like it, or make a new client ----------
+   #fcsel is what is typed, #fclient is the client the form works with. A new name that is like one in the app has to be chosen as new, so no client exists twice with two spellings */
+let fcList=[],fcAt=-1,fcOk='';
+/* how many letters differ between two words. A swap of two letters next to each other counts as one */
+function typoDist(a,b){const d=Array.from({length:a.length+1},(_,i)=>[i]);for(let j=1;j<=b.length;j++)d[0][j]=j;
+ for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++){d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])d[i][j]=Math.min(d[i][j],d[i-2][j-2]+1)}
+ return d[a.length][b.length]}
+/* the names that are like a text, the most alike first: the start of the name, the start of a word in it, inside it, the same words, small typing mistakes */
+function nameLike(t,names){const fl=x=>x.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim(),q=fl(t);if(!q)return [];
+ const typo=(a,b)=>a.length>2&&Math.min(typoDist(a,b),b.length>a.length?typoDist(a,b.slice(0,a.length)):99)<=(a.length<6?1:2),qw=q.split(' ');
+ const score=n=>{const x=fl(n),w=x.split(' ');if(x===q)return 0;if(x.startsWith(q))return 1;if((' '+x).includes(' '+q))return 2;if(q.length>1&&x.includes(q)||q.length>2&&x.replace(/ /g,'').includes(q.replace(/ /g,'')))return 3;
+  const hit=qw.filter(a=>w.some(b=>a.length>2&&b.startsWith(a)||typo(a,b))).length;if(hit)return 5-hit/qw.length;return typo(q.replace(/ /g,''),x.replace(/ /g,''))?5:9};
+ return names.map(n=>[score(n),n]).filter(x=>x[0]<9).sort((a,b)=>a[0]-b[0]||a[1].localeCompare(b[1])).map(x=>x[1])}
+/* every client once; the spelling in the profile counts */
+function fcNames(){const m=new Map();for(const n of [...profiles.map(p=>(p.name||'').trim()),...clients()])if(n&&!m.has(n.toLowerCase()))m.set(n.toLowerCase(),n);return [...m.values()].sort((a,b)=>a.localeCompare(b))}
+const fcSame=t=>fcNames().find(n=>sameName(n,t));
+/* the form follows the client, and only when it is another one, because that fills in the client's usual payment */
+function fcUse(v){const was=$('#fclient').value;$('#fclient').value=v;if(was!==v)$('#fclient').dispatchEvent(new Event('change'))}
+function fcCheck(){const t=$('#fcsel').value.trim(),like=t&&!fcSame(t)&&!sameName(t,fcOk)?nameLike(t,fcNames()):[];$('#fcsel').setCustomValidity(like.length?`“${t}” is like ${like.slice(0,2).map(n=>`“${n}”`).join(' and ')}. Choose the client from the list, or choose “New client”`:'')}
+function fcDraw(all){const t=$('#fcsel').value.trim(),names=fcNames(),like=t&&!all?nameLike(t,names).slice(0,8):names;
+ fcList=like.map(n=>({n}));if(t&&!fcSame(t))fcList.push({n:t,add:true});fcAt=t&&fcList.length?0:-1;
+ $('#fclist').innerHTML=(t&&!like.length?'<li class="hint" role="presentation">No client has a name like this.</li>':'')+fcList.map((x,i)=>`<li role="option" id="fco${i}" data-i="${i}">${x.add?`<span>+ New client <b>“${esc(x.n)}”</b></span>`:`<span>${esc(x.n)}</span>${profOf(x.n)?'':'<small class="hint">no profile yet</small>'}`}</li>`).join('');
+ const on=fcList.length>0;$('#fclist').hidden=!on;$('#fcsel').setAttribute('aria-expanded',on);fcMark()}
+function fcMark(){for(const e of document.querySelectorAll('#fclist [data-i]')){const on=+e.dataset.i===fcAt;e.setAttribute('aria-selected',on);if(on)e.scrollIntoView({block:'nearest'})}fcAt<0?$('#fcsel').removeAttribute('aria-activedescendant'):$('#fcsel').setAttribute('aria-activedescendant','fco'+fcAt)}
+function fcHide(){$('#fclist').hidden=true;$('#fcsel').setAttribute('aria-expanded',false);$('#fcsel').removeAttribute('aria-activedescendant')}
+function fcPick(x){if(x.add)fcOk=x.n;$('#fcsel').value=x.n;fcUse(x.n);fcCheck();fcHide()}
+/* the box shows the client that the form was opened with */
+function fcFill(){const v=$('#fclient').value.trim(),n=fcSame(v)||v;fcOk=n;$('#fclient').value=$('#fcsel').value=n;fcCheck();fcHide()}
+$('#fcsel').addEventListener('input',()=>{const t=$('#fcsel').value.trim();fcUse(fcSame(t)||t);fcCheck();fcDraw()});
+$('#fcsel').addEventListener('change',()=>{const t=$('#fcsel').value.trim(),n=fcSame(t)||t;$('#fcsel').value=n;fcUse(n);fcCheck();if(document.activeElement!==$('#fcsel'))fcHide()});
+$('#fcsel').addEventListener('click',()=>{if($('#fclist').hidden)fcDraw(!!fcSame($('#fcsel').value))});
+$('#fcsel').addEventListener('blur',fcHide);
+$('#fcsel').addEventListener('keydown',e=>{const open=!$('#fclist').hidden;if(e.isComposing)return;
+ if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(!open)return fcDraw(!!fcSame($('#fcsel').value));const n=fcList.length;fcAt=e.key==='ArrowDown'?(fcAt+1)%n:(fcAt<1?n:fcAt)-1;fcMark()}
+ else if(e.key==='Enter'&&open){e.preventDefault();if(fcList[fcAt])fcPick(fcList[fcAt])}
+ else if(e.key==='Escape'&&open){e.preventDefault();e.stopPropagation();fcHide()}});
+/* on press, before the box loses the focus and the list closes */
+$('#fclist').addEventListener('pointerdown',e=>e.preventDefault());$('#fclist').addEventListener('mousedown',e=>e.preventDefault());
+$('#fclist').addEventListener('click',e=>{const l=e.target.closest('[data-i]');if(l)fcPick(fcList[+l.dataset.i])});
 

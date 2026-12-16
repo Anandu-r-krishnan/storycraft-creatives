@@ -37,8 +37,12 @@ const skey=(n,m)=>'staff:'+n.toLowerCase()+'|'+m;
 const bill=s=>s.bill||'fixed';
 const isMonthly=s=>bill(s)==='monthly';
 const expTotal=s=>(s.expenses||[]).reduce((a,e)=>a+num(e.amount),0);
-const jobTotal=s=>(isMonthly(s)?0:num(s.amount))+expTotal(s);
-const reelVal=(s,r)=>isMonthly(s)?0:bill(s)==='reel'&&num(s.rate)?num(s.rate):Math.round(num(s.amount)/Math.max(1,(s.reels||[]).length)*100)/100;
+/* A discount belongs to a bill, not to a job: bill.disc={k:'pct' or 'amt',v:what was typed,amt:the discount before GST,by:{job or plan month: its share}}.
+   What a client owes is worked out from jobs and plan months, so the share is taken off there, as long as that bill counts. A cancelled bill gives the full price back */
+const discAt=(b,k)=>num(b?.disc?.by?.[k]);
+const jobDisc=s=>isMonthly(s)?0:Math.min(num(s.amount),discAt(billedIn(s.id,'services'),s.id));
+const jobTotal=s=>(isMonthly(s)?0:r2(num(s.amount)-jobDisc(s)))+expTotal(s);
+const reelVal=(s,r)=>isMonthly(s)?0:jobDisc(s)?r2((num(s.amount)-jobDisc(s))/Math.max(1,(s.reels||[]).length)):bill(s)==='reel'&&num(s.rate)?num(s.rate):Math.round(num(s.amount)/Math.max(1,(s.reels||[]).length)*100)/100;
 const statusOf=(got,total)=>total>0&&got>=total-0.009?'Paid':got>0.009?'Advance paid':'Unpaid';
 const jobDue=s=>jobTotal(s)>0&&payOf(s)!=='Paid';
 /* the jobs of each client, looked up many times in one redraw. Made again when the list of jobs changes */
@@ -53,6 +57,8 @@ const profOf=c=>{if(!pix||pix.of!==profiles||pix.n!==profiles.length){pix={of:pr
 function allPlans(){const out=[],seen=new Set();for(const p of profiles)if(p.bill==='monthly'&&p.name){out.push({client:p.name,fee:p.fee||'',from:p.from||today().slice(0,7),to:p.to||'',pause:p.pause||'',fees:p.fees||'',pid:p.id});seen.add(p.name.toLowerCase())}for(const p of plans)if(!seen.has(p.client.toLowerCase()))out.push(p);return out}
 const parseFees=t=>(t||'').split(';').filter(Boolean).map(x=>x.split(':')).filter(x=>x.length===2).sort((a,b)=>a[0].localeCompare(b[0]));
 function feeAt(p,m){if(!p)return 0;const h=parseFees(p.fees);if(!h.length)return num(p.fee);let f=h[0][1];for(const[a,v]of h)if(a<=m)f=v;return num(f)}
+/* the fee of a client's plan month after the discount of its bill. Bills are made from feeAt, and salaries use it too */
+const feeDue=(p,m)=>{const k=mkey(p.client,m);return r2(Math.max(0,feeAt(p,m)-discAt(monthBilled(k),k)))};
 const planOf=c=>allPlans().find(p=>p.client.toLowerCase()===(c||'').trim().toLowerCase());
 const mkey=(c,m)=>c.toLowerCase()+'|'+m;
 const mLabel=m=>pd(m+'-01').toLocaleDateString(undefined,{month:'long',year:'numeric'});

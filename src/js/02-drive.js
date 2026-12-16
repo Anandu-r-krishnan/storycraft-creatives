@@ -156,6 +156,11 @@ async function apply(ch,replay){
    else{const i=npr.findIndex(x=>x.id===q.id),cur=i<0?null:npr[i];let o=q.mine;if(cur){o={...cur};for(const k of new Set([...Object.keys(q.base||{}),...Object.keys(q.mine)]))if(!same(q.mine[k],q.base?.[k]))o[k]=q.mine[k]}if(i<0)npr.push(o);else npr[i]=o}
    if(q.rename)ns=ns.map(s=>(s.client||'').trim().toLowerCase()===q.rename.from.toLowerCase()?{...s,client:q.rename.to,updatedBy:me,updated:Date.now()}:s)}
   if(ch.inv){if(ch.inv.add&&!niv.some(x=>x.id===ch.inv.add.id))niv.push(ch.inv.add);if(ch.inv.del)niv=niv.filter(x=>x.id!==ch.inv.del);for(const q of [].concat(ch.inv.patch||[])){const i=niv.findIndex(x=>x.id===q.id);if(i>=0)niv[i]={...niv[i],...q}}}
+  /* a discount that comes or goes with a bill changes what is left of its work, so “Paid” is looked at again */
+  if(ch.inv){const ids=new Set([ch.inv.add?.id,ch.inv.del,...[].concat(ch.inv.patch||[]).map(x=>x.id)]),ks=new Set([...invoices,...niv].filter(i=>ids.has(i.id)).flatMap(i=>Object.keys(i.disc?.by||{})));
+   if(ks.size){const on=(l,k)=>niv.find(i=>live(i)&&i.kind!=='reimb'&&(i[l]||[]).includes(k));
+    ns=ns.map(s=>{if(!ks.has(s.id)||!num(s.got))return s;const pay=statusOf(num(s.got),r2((isMonthly(s)?0:Math.max(0,num(s.amount)-discAt(on('jobIds',s.id),s.id)))+expTotal(s)));return pay===payOf(s)?s:{...s,pay}});
+    for(const k of ks){const v=nm[k];if(!v||!num(v.got))continue;const[c,m]=k.split('|'),pl=planOf(c);if(!pl)continue;const full=num(v.got)>=feeAt(pl,m)-discAt(on('monthKeys',k),k)-0.009;if(full!==!!v.paid)nm[k]={...v,paid:full,...(full?{paidOn:v.paidOn||today()}:{})}}}}
   if(ch.month){if(ch.month.val)nm[ch.month.key]=ch.month.val;else delete nm[ch.month.key]}
   const stamp=o=>({...o,updatedBy:me,updated:Date.now()});
   if(ch.add)for(const s of ch.add)if(!ns.some(x=>x.id===s.id))ns.push(s);
