@@ -14,7 +14,7 @@ await T.commit({inv:{add:bill('L','SC/26-27/900','Far Client',118000,{...T0,sub:
 await T.commit({inv:{add:bill('S','SC/26-27/901','Far Client',100000,{...T0,sub:84745.76,igst:15254.24,intra:false})}});
 await T.commit({inv:{add:bill('N','CN/26-27/001','Far Client',11800,{...T0,kind:'cn',refId:'L',ref:'SC/26-27/900',sub:10000,igst:1800,intra:false})}});
 await T.commit({inv:{add:bill('M','CN/26-27/002','Local Client',1180,{...T0,to:{state:'Kerala'},kind:'cn',refId:T.invoices[0].id,ref:T.invoices[0].no,sub:1000,cgst:90,sgst:90,intra:true})}});
-T.gstr1();await Z(300);const dg=$$('dialog[open]').pop();
+T.gstr1();await Z(300);const dg=$('#scdlg');
 for(const e of dg.querySelectorAll('select'))for(const v of [d.slice(0,4),d.slice(5,7)])if([...e.options].some(o=>o.value===v)){e.value=v;fire(e,'change')}
 for(const e of dg.querySelectorAll('input[type=month]')){e.value=d.slice(0,7);fire(e,'change')}
 [...dg.querySelectorAll('button')].filter(x=>x.classList.contains('primary')||x.type==='submit').pop().click();for(let i=0;i<40&&!Object.keys(T.files).some(k=>/GSTR1-.*docs/.test(k));i++)await Z(100);

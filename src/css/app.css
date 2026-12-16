@@ -465,3 +465,16 @@ details.rbar.rbar{border:1px solid color-mix(in srgb,var(--warn) 40%,var(--line)
 @media(max-width:600px){.rbar.rbar>summary{flex-wrap:wrap}.rbar .rbt{flex-basis:80%}.rbar .primary{margin-left:auto}.clist .cli summary{flex-wrap:wrap}.clist .cli summary>div{flex-basis:80%}.clist .cli .cdue{white-space:normal;margin-left:24px}}
 /* monthly clients: in a narrow window the buttons go below each other, so none is out of view */
 @media(max-width:1100px){#plans td.ta{white-space:normal}#plans .ta button,#plans .ta button+button{margin:3px 0 3px 6px}}
+/* bill numbers: a click opens the bill; the number of a cancelled one is struck through */
+.bno{all:unset;cursor:pointer;font:inherit;color:inherit;white-space:nowrap;text-decoration:underline;text-decoration-color:color-mix(in srgb,currentColor 35%,transparent);text-underline-offset:3px}.bno:hover{text-decoration-color:currentColor}.bno:focus-visible{outline:2px solid var(--brand);outline-offset:2px;border-radius:4px}
+.bno.pay{padding:3px 9px;border-radius:999px;font-size:12px;font-weight:600;text-decoration:none}.bno.pay:hover{text-decoration:underline}.bno.hint{font-size:13px;color:var(--mute)}.brow .bno{font-weight:700}
+.bno.x,.bno.x:hover{text-decoration:none;color:var(--mute)}.bno.x span,s{text-decoration:line-through;text-decoration-thickness:1.5px}.bno.pay.x{background:var(--soft);color:var(--mute)}
+/* the one next step on a job card, beside “View details” */
+.brief .steps{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin-left:auto}.brief .steps .jtog{margin-left:0}.stepw{color:var(--mute)}
+button.next{background:var(--btn-h);border-color:var(--brand);font-weight:600}
+/* “More”: the rarer actions of a row, in a small menu */
+details.more{position:relative;display:inline-block}.clist .more>summary,.more>summary{display:inline-flex;align-items:center;min-height:32px;padding:0 12px;border-radius:8px;cursor:pointer;list-style:none;font:500 13px Inter,system-ui,sans-serif;background:var(--btn);color:var(--btn-ink);border:1px solid var(--btn-line)}.clist .more>summary::before,.more>summary::-webkit-details-marker{content:none;display:none}.more>summary:hover{background:var(--btn-h)}
+.more>div{position:absolute;right:0;top:calc(100% + 6px);z-index:6;display:grid;gap:4px;min-width:168px;padding:8px;background:var(--surf);border:1px solid var(--line);border-radius:12px;box-shadow:0 18px 40px rgba(0,0,0,.35)}.more>div button{justify-content:flex-start;text-align:left;width:100%}
+/* receipts: one line for each bill or job */
+.bg{border-bottom:1px solid var(--line);padding:6px 0}.bg:last-child{border-bottom:0}.bgh{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}.bgh>label{display:flex;flex:1 1 240px;gap:10px;align-items:flex-start;font-weight:400;margin:0}.bgh>label>span{display:grid;gap:1px}.bgh .bgc{width:18px;min-height:18px;margin-top:2px;flex:none;accent-color:var(--brand)}.bgh .amt{font-variant-numeric:tabular-nums}.bgh .gamt{width:130px;min-height:34px;padding:4px 8px;font-size:14px;text-align:right}.bgi{margin:6px 0 4px 28px;padding-left:10px;border-left:2px solid var(--line)}
+#toast button{margin-left:12px;vertical-align:middle}.sndb{margin:4px 0 8px}.done{color:var(--ok)}

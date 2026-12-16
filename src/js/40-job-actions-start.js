@@ -1,6 +1,8 @@
 /* ---------- job actions ---------- */
 $('#add').addEventListener('click',()=>openForm(null));
-function payJob(s){openReceipt(s.client);$('#rcadv').value=s.id;rcPick(i=>i.dataset.j===s.id||i.dataset.for===s.id)}
+/* a receipt for a bill, and for a job: its bill when it is on one, because that is what the client pays */
+function payBill(i){openReceipt(i.client);rcPick(x=>x.dataset.b===i.id);if(!rcsel().length)toast(`Bill ${i.no} is fully paid`)}
+function payJob(s){const b=jobParts(s).find(p=>p.b&&p.left>0.009)?.b;if(b)return payBill(b);openReceipt(s.client);$('#rcadv').value=s.id;rcPick(i=>i.dataset.j===s.id)}
 $('#q').addEventListener('input',render);
 $('#who').addEventListener('change',render);
 ['#sort','#fcl','#fwt','#jfrom','#jto'].forEach(id=>$(id).addEventListener('change',render));
@@ -9,7 +11,7 @@ document.querySelectorAll('.fil button').forEach(b=>b.addEventListener('click',(
 $('#list').addEventListener('click',async e=>{
  if(e.target.id==='lmore'){listN+=100;drawList();return}
  const sum=e.target.closest('.jsum');
- if(sum){const id=sum.closest('.shoot').dataset.id;if(!openJobs.delete(id))openJobs.add(id);render();document.querySelector(`.shoot[data-id="${CSS.escape(id)}"] .jtog`)?.focus({preventScroll:true});return}
+ if(sum&&!e.target.closest('button[data-a]')){const id=sum.closest('.shoot').dataset.id;if(!openJobs.delete(id))openJobs.add(id);render();document.querySelector(`.shoot[data-id="${CSS.escape(id)}"] .jtog`)?.focus({preventScroll:true});return}
  const b=e.target.closest('button[data-a]');if(!b)return;
  const s=shoots.find(x=>x.id===b.closest('.shoot').dataset.id);if(!s)return;
  const a=b.dataset.a;
@@ -22,6 +24,11 @@ $('#list').addEventListener('click',async e=>{
  if(a==='staffpay')return openStaffPay(b.dataset.n);
  if(a==='revs')return openRevs(s,b.dataset.r);
  if(a==='receipt')return payJob(s);
+ if(a==='bill')return openBill(s.client,{job:s.id});
+ if(a==='send'){const i=invoices.find(x=>x.id===b.dataset.b);return i&&openSend(i)}
+ /* everything that is not delivered yet, delivered today; Undo puts each item back as it was */
+ if(a==='all'){const t=today(),was={reels:s.reels,doneOn:s.doneOn||''},n=(s.reels||[]).filter(r=>!r.delivered).length;
+  if(await up({...s,reels:(s.reels||[]).map(r=>r.delivered?r:{...r,delivered:t}),doneOn:s.doneOn||t}))toast(`${s.client}: ${n?n+' '+itemWord(s.reels,n):'job'} marked delivered today`,['Undo',()=>{const x=shoots.find(y=>y.id===s.id);if(x)commit({id:x.id,base:x,mine:{...x,reels:x.reels.map(r=>{const o=(was.reels||[]).find(y=>y.id===r.id);return o?{...r,delivered:o.delivered||''}:r}),doneOn:was.doneOn}})}]);return}
  if(a==='paid'&&await up({...s,pay:'Paid',paidOn:s.paidOn||today(),got:String(jobTotal(s)||num(s.got)),reels:(s.reels||[]).map(r=>({...r,paid:r.paid||today(),paidAmt:String(reelVal(s,r))})),expenses:(s.expenses||[]).map(x=>({...x,paid:x.paid||today(),paidAmt:x.amount}))}))toast('Marked fully paid');
  if(a==='del'){
   if(armed!==s.id){armed=s.id;render();setTimeout(()=>{if(armed===s.id){armed=null;render()}},4000)}

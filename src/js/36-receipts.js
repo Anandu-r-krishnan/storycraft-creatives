@@ -24,35 +24,43 @@ function openReceipt(client,edit){
 let rcEdit=null,rcLine=false,rcTdsAuto=false;
 const tdsOn=sel=>r2(sel.filter(x=>x.k!=='exp'&&x.k!=='gst').reduce((a,x)=>a+x.amt,0)*num(B().tdsRate||10)/100);
 function rcView(){const ov=rcEdit?.ov;return {J:s=>ov?.jobs.get(s.id)||s,M:k=>ov&&(k in ov.months)?(ov.months[k]||undefined):months[k]}}
-const pickRow=(attrs,text,sub)=>`<div class="pick${sub?' sub':''}"><label><input type="checkbox" ${attrs}><span>${text}</span></label><input class="pamt" inputmode="decimal" aria-label="Amount for this item" placeholder="0"></div>`;
+const pickRow=(attrs,text,sub,t)=>`<div class="pick${sub?' sub':''}"${t?` data-t="${esc(t)}"`:''}><label><input type="checkbox" ${attrs}><span>${text}</span></label><input class="pamt" inputmode="decimal" aria-label="Amount for this item" placeholder="0"></div>`;
 function nextMonth(m){let[y,mm]=m.split('-').map(Number);if(++mm>12){mm=1;y++}return y+'-'+pad(mm)}
+/* one line for a bill or a job, with its items folded in it */
+const rcGroup=(t,title,sub,due,inner)=>`<div class="bg" data-t="${esc(t)}"><div class="bgh"><label><input type="checkbox" class="bgc"><span><span>${title}</span><small class="hint">${sub}</small></span></label><button type="button" class="sm ghost bgt" aria-expanded="false">Show items</button><b class="amt">${esc(inr(due))}</b><input class="gamt" inputmode="decimal" aria-label="Amount for ${esc(t)}" placeholder="0"></div><div class="bgi" hidden>${inner}</div></div>`;
 function rcitems(){
- const c=$('#rcclient').value.toLowerCase(),pl=planOf(c),{J,M}=rcView();
- const jobs=shoots.filter(s=>(s.client||'').trim().toLowerCase()===c).map(J).sort((a,b)=>(a.date||'').localeCompare(b.date||''));
- const out=[];rcLine=false;
- if(pl){
-  const ms=monthsOf(pl),nx=nextMonth(today().slice(0,7));
+ const name=$('#rcclient').value,c=name.toLowerCase(),pl=planOf(c),{J,M}=rcView(),now=today().slice(0,7),jobs=jobsOf(name).map(J).sort((a,b)=>(a.date||'').localeCompare(b.date||''));
+ /* Everything that is still to pay, under the bill it is on. An amount fills the oldest bill first. Inside a bill it covers the plan months, then the jobs, then the GST of that bill, and only then goes on to the next bill */
+ const bills=new Map(),loose=[],put=(b,p)=>{if(!p.rows.length)return;const g=b&&bills.get(b.id);b?g?g.parts.push(p):bills.set(b.id,{b,parts:[p]}):loose.push(p)},due=rows=>r2(rows.reduce((a,x)=>a+x.d,0));
+ const row=(b,attrs,d,t,o={})=>({d,h:pickRow(`${attrs}${b?` data-b="${esc(b.id)}"`:''} data-due="${d}"`,t,!o.t,o.t)});
+ rcLine=false;
+ if(pl){const ms=monthsOf(pl),nx=nextMonth(now),by=new Map();
   if((!pl.to||pl.to>=nx)&&!(pl.pause||'').split(',').includes(nx)&&!ms.includes(nx))ms.push(nx);
-  const rows=ms.map(m=>{const k=mkey(pl.client,m),v=M(k),due=r2(feeAt(pl,m)-(v?.paid?feeAt(pl,m):num(v?.got)));return {m,k,due,got:v?.paid?0:num(v?.got)}}).filter(x=>x.due>0.009);
-  if(rows.length)out.push(`<div class="jg"><div class="jh"><b>Monthly plan</b> · ${esc(inr(pl.fee))} a month</div>${rows.map(x=>pickRow(`data-k="m" data-id="${esc(x.k)}" data-due="${x.due}" data-owed="${planOwed(pl,x.m)?1:0}"`,`${esc(mLabel(x.m))}${x.m>today().slice(0,7)?' (advance)':planOwed(pl,x.m)?'':' (not billed yet)'} · due ${esc(inr(x.due))}${x.got?` (part paid ${esc(inr(x.got))})`:''}`,true)).join('')}</div>`);
- }
- for(const s of jobs){
-  const items=[],bal=r2(Math.max(0,jobTotal(s)-num(s.got)));
-  /* money already received on the job but not on an item (an advance) covers the first items, so a receipt never asks for more than the balance */
-  const open=[...(s.reels||[]).filter(r=>!r.paid).map(r=>rcDue(s,r,'reel')),...(s.expenses||[]).filter(e=>!e.paid).map(e=>rcDue(s,e,'exp'))].reduce((a,d)=>a+Math.max(0,d),0);
-  let adv=r2(open-bal);if(adv<1)adv=0;
-  const less=d=>{const u=Math.min(adv,Math.max(0,d));adv=r2(adv-u);return [r2(d-u),u>0.009?` (advance covers ${esc(inr(u))})`:'']};
-  for(const r of s.reels||[]){if(r.paid)continue;const [d,an]=less(rcDue(s,r,'reel'));if(d>0.009)items.push(pickRow(`data-k="reel" data-j="${esc(s.id)}" data-id="${esc(r.id)}" data-due="${d}"`,`${esc(r.name)} · ${esc(inr(d))}${num(r.paidAmt)?` (part paid ${esc(inr(r.paidAmt))})`:''}${an}${r.delivered?' · delivered '+esc(fmt(r.delivered)):''}`,true))}
-  for(const e of s.expenses||[]){if(e.paid)continue;const [d,an]=less(rcDue(s,e,'exp'));if(d>0.009)items.push(pickRow(`data-k="exp" data-j="${esc(s.id)}" data-id="${esc(e.id)}" data-due="${d}"`,`Expense: ${esc(e.type)}${e.desc?' – '+esc(e.desc):''} · ${esc(inr(d))}${an}`,true))}
-  if(!items.length&&bal>0.009)items.push(pickRow(`data-k="adv" data-j="${esc(s.id)}" data-id="" data-due="${bal}"`,`Job balance · ${esc(inr(bal))}`,true));
-  if(items.length)out.push(`<div class="jg"><div class="jh"><b>${esc(fmt(s.date))}</b> · ${esc(s.project||workLabel(s))} · balance ${esc(inr(bal))}${billedIn(s.id)?' · on '+esc(billedIn(s.id).no):''} <button type="button" class="jall" data-j="${esc(s.id)}">Pay whole job</button></div>${items.join('')}</div>`);
- }
- {const g=gstOpen(c,rcEdit?.r.id);if(g.length)out.push(`<div class="jg"><div class="jh"><b>GST on bills</b></div>${g.map(({i,due,got})=>{const one=[...(i.jobIds||[]),...(i.monthKeys||[])];return pickRow(`data-k="gst" data-id="${esc(i.id)}"${one.length===1?` data-for="${esc(one[0])}"`:''} data-due="${due}"`,`GST on ${esc(i.no)} · ${esc(inr(due))}${got?` (part paid ${esc(inr(got))})`:''} · bill of ${esc(fmt(i.date))}`,true)}).join('')}</div>`)}
- raiseSlot('#rcrb',rcEdit?'':$('#rcclient').value);
+  for(const m of ms){const k=mkey(pl.client,m),v=M(k),fee=feeAt(pl,m),got=v?.paid?fee:num(v?.got),d=r2(fee-got);if(!(d>0.009))continue;
+   const b=monthBilled(k),owed=planOwed(pl,m),key=b?.id||'';if(!by.has(key))by.set(key,{b,rows:[]});
+   by.get(key).rows.push(row(b,`data-k="m" data-id="${esc(k)}" data-owed="${owed?1:0}"`,d,`${esc(mLabel(m))}${b?'':m>now?' (advance)':owed?'':' (not billed yet)'} · due ${esc(inr(d))}${got?` (part paid ${esc(inr(got))})`:''}`,{t:'Monthly plan – '+mLabel(m)}))}
+  for(const{b,rows}of by.values())put(b,{m:rows.length,head:`<b>Monthly plan</b> · ${esc(inr(pl.fee))} a month`,rows})}
+ for(const s of jobs){const by=new Map(),t=`${fmt(s.date)} · ${s.project||workLabel(s)}`;
+  for(const p of jobParts(s)){if(!(p.left>0.009))continue;const j=`data-j="${esc(s.id)}"`,
+    items=p.k==='sv'?(s.reels||[]).filter(r=>!r.paid).map(r=>({a:`data-k="reel" ${j} data-id="${esc(r.id)}"`,d:rcDue(s,r,'reel'),t:esc(r.name),x:(num(r.paidAmt)?` (part paid ${esc(inr(r.paidAmt))})`:''),y:r.delivered?' · delivered '+esc(fmt(r.delivered)):''}))
+     :(s.expenses||[]).filter(e=>!e.paid).map(e=>({a:`data-k="exp" ${j} data-id="${esc(e.id)}"`,d:rcDue(s,e,'exp'),t:`Expense: ${esc(e.type)}${e.desc?' – '+esc(e.desc):''}`,x:'',y:''})),l=items.filter(x=>x.d>0.009);
+   /* money received on the job but not on an item (an advance) covers the first items, so a receipt never asks for more than the balance. A difference below one rupee comes from dividing the amount over the items, and goes on the last one */
+   let adv=r2(l.reduce((a,x)=>a+x.d,0)-p.left);if(Math.abs(adv)<1){if(l.length)l[l.length-1].d=r2(l[l.length-1].d-adv);adv=0}
+   const key=p.b?.id||'',rows=by.get(key)?.rows||[];if(!by.has(key))by.set(key,{b:p.b,rows});
+   for(const x of l){const u=Math.min(Math.max(0,adv),x.d),d=r2(x.d-u);adv=r2(adv-u);if(d>0.009)rows.push(row(p.b,x.a,d,`${x.t} · ${esc(inr(d))}${x.x}${u>0.009?` (advance covers ${esc(inr(u))})`:''}${x.y}`))}
+   const rest=r2(p.left-l.reduce((a,x)=>a+x.d,0)+Math.max(0,r2(l.reduce((a,x)=>a+x.d,0)-p.left)));if(rest>0.009)rows.push(row(p.b,`data-k="adv" ${j} data-id=""`,rest,`${l.length?'Rest of the job':'Job balance'} · ${esc(inr(rest))}`))}
+  for(const{b,rows}of by.values())put(b,{j:s.id,t,head:`<b>${esc(fmt(s.date))}</b> · ${esc(s.project||workLabel(s))} · balance ${esc(inr(due(rows)))} <button type="button" class="jall" data-j="${esc(s.id)}">Pay whole job</button>`,rows})}
+ for(const{i,due:d,got}of gstOpen(c,rcEdit?.r.id))put(i,{g:1,head:'',rows:[row(i,`data-k="gst" data-id="${esc(i.id)}"`,d,`GST · ${esc(inr(d))}${got?` (part paid ${esc(inr(got))})`:''}`)]});
+ const block=p=>`<div class="jg">${p.head?`<div class="jh">${p.head}</div>`:''}${p.rows.map(x=>x.h).join('')}</div>`,cnt=(n,w)=>n?`${n} ${w}${n===1?'':'s'}`:'';
+ const out=[...bills.values()].sort((x,y)=>(x.b.date||'').localeCompare(y.b.date||'')||String(x.b.no).localeCompare(String(y.b.no))).map(({b,parts})=>{const l=daysBetween(billDue(b),today());
+   return rcGroup('Bill '+b.no,`<b>Bill ${billNo(b)}</b> · ${esc(fmt(b.date))}`,`${[cnt(parts.filter(p=>p.j).length,'job'),cnt(parts.reduce((a,p)=>a+(p.m||0),0),'plan month'),parts.some(p=>p.g)&&'GST'].filter(Boolean).join(', ')} · <span class="${l>0?'owe':''}">${l>0?`${l} day${l===1?'':'s'} overdue`:'due '+esc(fmt(billDue(b)))}</span>`,due(parts.flatMap(p=>p.rows)),parts.map(block).join(''))});
+ /* work that is on no bill: a job is one line too, and a job with one item needs no folding */
+ for(const p of loose)out.push(p.m?block(p):p.rows.length===1?p.rows[0].h.replace('class="pick sub"','class="pick"').replace('<div ',`<div data-t="${esc(p.t)}" `).replace('<span>',`<span><b>${esc(p.t)}</b> · `):rcGroup(p.t,`<b>${esc(fmt(p.t?jobById(p.j)?.date:''))}</b> · ${esc(p.t.split(' · ').slice(1).join(' · '))}`,`${p.rows.length} items · not on a bill`,due(p.rows),block(p)));
+ raiseSlot('#rcrb',rcEdit?'':name);
  $('#rcitems').innerHTML=out.join('')||'<p class="hint">Nothing unpaid for this client. The amount will be kept as client credit, or as an advance on the job you choose below.</p>';
  $('#rcadv').innerHTML='<option value="">Client credit (use on a later job, bill or month)</option>'+jobs.map(s=>`<option value="${esc(s.id)}">Advance on ${esc(fmt(s.date))} · ${esc(s.project||workLabel(s))}</option>`).join('');
  const cr=clientCredit(c)+(rcEdit?-(rcEdit.r.allocs||[]).filter(a=>a.k==='cr').reduce((a,x)=>a+Number(x.amt||0),0):0);
- $('#rccrrow').classList.toggle('hide',!(cr>0.009));$('#rccrtxt').textContent=`Pay from client credit (${cmoney(cr,$('#rcclient').value)} available, no new money received)`;$('#rccrrow').dataset.cr=cr;
+ $('#rccrrow').classList.toggle('hide',!(cr>0.009));$('#rccrtxt').textContent=`Pay from client credit (${cmoney(cr,name)} available, no new money received)`;$('#rccrrow').dataset.cr=cr;
  rcplan();rcfxSync();
 }
 /* the list again, after a bill was made from this window: what was ticked or typed is kept */
@@ -60,10 +68,16 @@ function rcAgain(){const key=i=>[i.dataset.k,i.dataset.j,i.dataset.id].join('|')
  rcitems();$('#rctds').value=t;if(typed){rcTouched=true;$('#rcamt').value=a}
  if(typed&&!line)rcSpread(r2(num(a)+num(t)),false);else{for(const p of rcPicks())if(was.has(key(box(p))))rcFill(p,true,was.get(key(box(p))));rcLine=was.size>0}rcplan()}
 const rcPicks=()=>[...document.querySelectorAll('#rcitems .pick')];
-const rcLater=pk=>pk.querySelector('input[type=checkbox]').dataset.owed==='0';
-function rcFill(pk,on,amt){const i=pk.querySelector('input[type=checkbox]'),a=pk.querySelector('.pamt');i.checked=on;a.value=on?String(r2(amt??+i.dataset.due)):''}
+const rcBox=pk=>pk.querySelector('input[type=checkbox]'),rcLater=pk=>rcBox(pk).dataset.owed==='0';
+function rcFill(pk,on,amt){const i=rcBox(pk),a=pk.querySelector('.pamt');i.checked=on;a.value=on?String(r2(amt??+i.dataset.due)):''}
+/* an amount over some items, in their order */
+function rcShare(pks,amt){let left=r2(amt);for(const pk of pks){const a=r2(Math.min(left,+rcBox(pk).dataset.due));rcFill(pk,a>0.009,a);left=r2(left-a)}}
+/* the list as you see it: a bill or a job is one line, with its items in it */
+const rcLines=()=>[...document.querySelectorAll('#rcitems .bg,#rcitems .pick')].filter(e=>!e.parentElement.closest('.bg')).map(e=>{const g=e.classList.contains('bg'),pks=g?[...e.querySelectorAll('.pick')]:[e],v=pks.map(rcVal).filter(Boolean);
+ return {e,g,pks,due:r2(pks.reduce((a,p)=>a+ +rcBox(p).dataset.due,0)),amt:r2(v.reduce((a,x)=>a+x.amt,0)),t:e.dataset.t||e.querySelector('span').textContent.split(' · ')[0]}});
 function rcPick(test){for(const pk of rcPicks()){const i=pk.querySelector('input[type=checkbox]');if(test(i))rcFill(pk,true)}rcTouched=false;rcLine=rcsel().length>0;rcplan()}
-function rcsel(){return rcPicks().map(pk=>{const e=pk.querySelector('input[type=checkbox]'),a=num(pk.querySelector('.pamt').value);return e.checked&&a>0?{k:e.dataset.k,j:e.dataset.j||undefined,id:e.dataset.id||undefined,due:+e.dataset.due,amt:r2(Math.min(a,+e.dataset.due)),over:a>+e.dataset.due+0.009,label:pk.querySelector('span').textContent.split(' · ')[0]}:null}).filter(Boolean)}
+function rcVal(pk){const e=rcBox(pk),a=num(pk.querySelector('.pamt').value);return e.checked&&a>0?{k:e.dataset.k,j:e.dataset.j||undefined,id:e.dataset.id||undefined,due:+e.dataset.due,amt:r2(Math.min(a,+e.dataset.due)),over:a>+e.dataset.due+0.009}:null}
+const rcsel=()=>rcPicks().map(rcVal).filter(Boolean);
 /* receipts in another currency: the INR value uses that day's rate (editable, e.g. to match what your bank credited) */
 let rcfxFor='';
 function rcfxSync(){const c=$('#rcclient').value,k=curOf(c),on=k!=='INR';$('#rcfxrow').classList.toggle('hide',!on);if(!on)return;
@@ -76,9 +90,10 @@ function rcplan(){
  if(!rcTouched)$('#rcamt').value=sum?String(r2(sum-num($('#rctds').value))):'';
  const total=r2(num($('#rcamt').value)+num($('#rctds').value)),left=r2(total-sum),cr=$('#rcusecr').checked;
  const cur=curOf($('#rcclient').value),fin=r2(rcPicks().filter(pk=>!rcLater(pk)).reduce((a,pk)=>a+(+pk.querySelector('input[type=checkbox]').dataset.due||0),0)),ahead=r2(rcPicks().filter(rcLater).reduce((a,pk)=>a+num(pk.querySelector('.pamt').value),0)),tds=num($('#rctds').value);
- paySum('#rcsum',[['Final amount (all due)',fin,cur],...(rcLine&&sel.length?[['Ticked for this receipt',r2(sel.reduce((a,x)=>a+x.due,0)),cur]]:[]),...(tds?[['TDS',tds,cur]]:[]),[cr?'From client credit':'Paying now',num($('#rcamt').value),cur],['Left to pay',Math.max(0,r2(fin-Math.max(0,total-ahead))),cur]]);
+ paySum('#rcsum',[['All that is due',fin,cur],...(rcLine&&sel.length?[['Ticked for this receipt',r2(sel.reduce((a,x)=>a+x.due,0)),cur]]:[]),...(tds?[['TDS',tds,cur]]:[]),[cr?'From client credit':'Received now',num($('#rcamt').value),cur],['Left to pay',Math.max(0,r2(fin-Math.max(0,total-ahead))),cur]]);
  $('#rcadvrow').classList.toggle('hide',!(left>0.009)||cr);
- const full=sel.filter(x=>x.amt>=x.due-0.009).map(x=>x.label),part=sel.filter(x=>x.amt<x.due-0.009).map(x=>`${x.label} (${inr(x.amt)} of ${inr(x.due)})`);
+ const ls=rcLines(),full=ls.filter(x=>x.amt&&x.amt>=x.due-0.009).map(x=>x.t),part=ls.filter(x=>x.amt&&x.amt<x.due-0.009).map(x=>`${x.t} (${inr(x.amt)} of ${inr(x.due)})`);
+ for(const l of ls)if(l.g){const c=l.e.querySelector('.bgc'),a=l.e.querySelector('.gamt');c.checked=l.amt>0;c.indeterminate=l.amt>0&&l.amt<l.due-0.009;if(document.activeElement!==a)a.value=l.amt?String(l.amt):''}
  const adv=$('#rcadv');
  $('#rcinfo').textContent=[full.length&&'Fully pays: '+full.join(', '),part.length&&'Part pays: '+part.join(', '),sel.some(x=>x.over)&&'An item amount was more than its balance, so only the balance is used.',left>0.009&&(cr?'When paying from client credit, choose items for the whole amount.':`${inr(left)} extra goes to: ${adv.options[adv.selectedIndex]?.text||'client credit'}.`),left<-0.009&&`The items add up to ${inr(sum)}, which is more than the amount received.`].filter(Boolean).join(' · ')||'Choose what this receipt is for, or type the amount received.';
 }
@@ -165,11 +180,13 @@ $('#rcclient').addEventListener('change',()=>{rcTouched=false;rcTdsAuto=false;$(
 $('#rcdate').addEventListener('change',()=>{if(!$('#rcfx').dataset.t)$('#rcfx').value='';rcfxSync()});
 $('#rcfx').addEventListener('input',()=>{$('#rcfx').dataset.t=$('#rcfx').value?'1':'';rcfxSync()});
 $('#rcamt').addEventListener('input',rcfxSync);
-$('#rcitems').addEventListener('change',e=>{const i=e.target;if(i.type!=='checkbox')return;const pk=i.closest('.pick');
- if(i.checked){let amt=+i.dataset.due;if(rcTouched){const others=r2(rcsel().filter(x=>!(x.k===i.dataset.k&&x.id==(i.dataset.id||undefined)&&x.j==(i.dataset.j||undefined))).reduce((a,x)=>a+x.amt,0));const room=r2(num($('#rcamt').value)+num($('#rctds').value)-others);if(room>0.009)amt=Math.min(amt,room);else rcTouched=false/* typed amount used up: the amount grows with the new line */}rcFill(pk,amt>0.009,amt)}else rcFill(pk,false);
+$('#rcitems').addEventListener('change',e=>{const i=e.target;if(i.classList.contains('gamt'))return setTimeout(rcplan);if(i.type!=='checkbox')return;
+ const own=i.classList.contains('bgc')?[...i.closest('.bg').querySelectorAll('.pick')]:[i.closest('.pick')];
+ if(i.checked){let amt=r2(own.reduce((a,p)=>a+ +rcBox(p).dataset.due,0));if(rcTouched){const others=r2(rcPicks().filter(p=>!own.includes(p)).map(rcVal).reduce((a,x)=>a+(x?x.amt:0),0)),room=r2(num($('#rcamt').value)+num($('#rctds').value)-others);if(room>0.009)amt=Math.min(amt,room);else rcTouched=false/* typed amount used up: the amount grows with the new line */}rcShare(own,amt)}else own.forEach(p=>rcFill(p,false));
  rcLine=true;rcplan()});
-$('#rcitems').addEventListener('input',e=>{if(!e.target.classList.contains('pamt'))return;const pk=e.target.closest('.pick');pk.querySelector('input[type=checkbox]').checked=num(e.target.value)>0;rcLine=true;rcplan()});
-$('#rcitems').addEventListener('click',e=>{const b=e.target.closest('.jall');if(!b)return;rcPicks().forEach(pk=>{const i=pk.querySelector('input[type=checkbox]');if(i.dataset.j===b.dataset.j||i.dataset.for===b.dataset.j)rcFill(pk,true)});rcLine=true;if(rcTouched){const s=r2(rcsel().reduce((a,x)=>a+x.amt,0));if(s>num($('#rcamt').value)+num($('#rctds').value))rcTouched=false}rcplan()});
+$('#rcitems').addEventListener('input',e=>{if(e.target.classList.contains('gamt'))rcShare(e.target.closest('.bg').querySelectorAll('.pick'),num(e.target.value));else if(e.target.classList.contains('pamt'))rcBox(e.target.closest('.pick')).checked=num(e.target.value)>0;else return;rcLine=true;rcplan()});
+$('#rcitems').addEventListener('click',e=>{const t=e.target.closest('.bgt');if(t){const x=t.closest('.bg').querySelector('.bgi');x.hidden=!x.hidden;t.setAttribute('aria-expanded',!x.hidden);t.textContent=x.hidden?'Show items':'Hide items';return}
+ const b=e.target.closest('.jall');if(!b)return;rcPicks().forEach(pk=>{if(rcBox(pk).dataset.j===b.dataset.j)rcFill(pk,true)});rcLine=true;if(rcTouched){const s=r2(rcsel().reduce((a,x)=>a+x.amt,0));if(s>num($('#rcamt').value)+num($('#rctds').value))rcTouched=false}rcplan()});
 $('#rcamt').addEventListener('input',()=>{rcTouched=true;rcTdsAuto=false;rcSpread(r2(num($('#rcamt').value)+num($('#rctds').value)),rcLine&&rcsel().length>0);rcplan()});
 $('#rctds').addEventListener('input',()=>{rcTdsAuto=false;if(rcTouched)rcSpread(r2(num($('#rcamt').value)+num($('#rctds').value)),rcLine&&rcsel().length>0);rcplan()});
 $('#rcfull').addEventListener('click',()=>{const on=rcPicks().filter(pk=>pk.querySelector('input[type=checkbox]').checked);for(const pk of on)rcFill(pk,true);rcTouched=false;rcLine=on.length>0;rcplan();rcfxSync()});
@@ -200,7 +217,7 @@ function drawReceipts(){
  const fy=fyOf(today()),tds=r2(receipts.filter(r=>r.tds&&fyOf(r.date)===fy).reduce((a,r)=>a+num(r.tds),0));
  setTimeout(()=>{const h=$('#rclist');if(tds&&h&&!h.querySelector('.tdsl'))h.insertAdjacentHTML('afterbegin',`<li class="tdsl"><span class="hint">TDS deducted by clients in FY 20${fy}: <b>₹${esc(inr(tds))}</b>. Claim it in your income tax return (check Form 26AS).</span></li>`)},0);
  const l=receipts.slice().sort((a,b)=>(b.date+b.no).localeCompare(a.date+a.no));
- $('#rclist').innerHTML=l.length?l.map(r=>`<li><div><span><b>${esc(r.no)}</b> · ${esc(r.client)} · ${esc(money(r.amount,r.cur))}${r.cur?` <small class="hint">(₹${esc(inr(toInr(r.amount,r.cur,r.fx)))})</small>`:''} ${raiseChip(r.client)}</span><span class="hint">${esc(fmt(r.date))} · ${esc(r.mode)}${r.ref?' · '+esc(r.ref):''} · ${esc((r.allocs||[]).map(a=>a.label).join(', '))}</span></div><span class="acts">${r.file?`<button type="button" data-open="${esc(r.id)}">Open PDF</button>`:r.redo?`<button type="button" class="primary" data-redo="${esc(r.id)}">Make PDF</button>`:''}<button type="button" data-view="${esc(r.id)}">View</button><button type="button" data-edit="${esc(r.id)}">Edit</button><button type="button" data-del="${esc(r.id)}">${rArmed===r.id?'Tap again to undo':'Undo receipt'}</button></span></li>`).join(''):'<li><span class="hint">No receipts recorded yet.</span></li>';
+ $('#rclist').innerHTML=l.length?l.map(r=>`<li><div><span><b>${esc(r.no)}</b> · ${esc(r.client)} · ${esc(money(r.amount,r.cur))}${r.cur?` <small class="hint">(₹${esc(inr(toInr(r.amount,r.cur,r.fx)))})</small>`:''} ${raiseChip(r.client)}</span><span class="hint">${esc(fmt(r.date))} · ${esc(r.mode)}${r.ref?' · '+esc(r.ref):''} · ${strike((r.allocs||[]).map(a=>a.label).join(', '))}</span></div><span class="acts">${r.file?`<button type="button" data-open="${esc(r.id)}">Open PDF</button>`:r.redo?`<button type="button" class="primary" data-redo="${esc(r.id)}">Make PDF</button>`:''}<button type="button" data-view="${esc(r.id)}">View</button><button type="button" data-edit="${esc(r.id)}">Edit</button><button type="button" data-del="${esc(r.id)}">${rArmed===r.id?'Tap again to undo':'Undo receipt'}</button></span></li>`).join(''):'<li><span class="hint">No receipts recorded yet.</span></li>';
 }
 $('#pays').addEventListener('click',()=>{if(!ready){toast('Connect to Google Drive first — see the box at the top.');return}drawReceipts();$('#pldlg').showModal()});
 $('#rcnew').addEventListener('click',()=>openReceipt());

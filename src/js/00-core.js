@@ -96,7 +96,8 @@ let quotes=[],payables=[];
 let leads=[],touches=[];
 let desk=null,fs=null,folder=null,ready=false,lastM=0,shoots=[],staff=[],biz='StoryCraft Creatives',queue=Promise.resolve(),me='This Mac',notes=[],formBase=null,lastRaw={},receipts=[],staffPays=[],costs=[],view='dash',plans=[],salaries=[],profiles=[],invoices=[],business={},months={},filter='all',editId=null,armed=null,busy=false;
 
-function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',3500)}
+/* act: [button text, what it does]. With a button the message stays 10 seconds */
+function toast(t,act){const e=$('#toast');e.textContent=t;if(act){const b=document.createElement('button');b.type='button';b.className='sm';b.textContent=act[0];b.addEventListener('click',()=>{e.style.display='none';act[1]()});e.append(b)}e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',act?10000:3500)}
 const status=t=>$('#status').textContent=t;
 /* month fields show "December 2026" (two drop-downs) instead of 2026-12; the input keeps the YYYY-MM value */
 const MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];

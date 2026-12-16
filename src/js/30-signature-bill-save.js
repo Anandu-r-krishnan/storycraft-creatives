@@ -88,6 +88,7 @@ function billRecord(){
 }
 async function billImages(inv,on){const imgs=[];if(!on)return imgs;for(const d of (inv.docs||[]).filter(isImg)){try{const b64=await fs.readFile(at('expenses')+'/'+d.file,'base64');const im=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=`data:${/png$/i.test(d.file)?'image/png':'image/jpeg'};base64,${b64}`});const k=Math.min(1,1400/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);imgs.push({url:c.toDataURL('image/jpeg',.82),w:c.width,h:c.height,label:d.label})}catch(e){}}return imgs}
 $('#bprev').addEventListener('click',async()=>{const inv=billRecord();if(!inv.lines.length)return;inv.draft=true;try{await libs();showPreview(invoicePdf(inv,await logoData(),await billImages(inv,$('#bdocs').checked&&!$('#bdocsl').classList.contains('hide'))),`Preview · ${inv.no} (draft)`,()=>$('#bfrm').requestSubmit(),'Nothing is saved yet, and the bill number is not used up until you save.')}catch(err){toast('Could not preview: '+err.message)}});
+const sendNext=id=>{const i=invoices.find(x=>x.id===id),d=document.querySelector('dialog[open]:not(.page):not(#snddlg)');if(i&&!d)openSend(i)};
 $('#bfrm').addEventListener('submit',async e=>{
  e.preventDefault();
  const inv=billRecord(),no=inv.no;
@@ -103,7 +104,7 @@ $('#bfrm').addEventListener('submit',async e=>{
   const sg=await askSig('bill '+no);if(sg===false)return free();pdfSig=sg;if(sg)inv.signed=true;
   let doc;try{doc=invoicePdf(inv,await logoData(),await billImages(inv,$('#bdocs').checked&&!$('#bdocsl').classList.contains('hide')))}finally{pdfSig=null}
   const path=await saveFile('invoices',inv.file,doc.output('datauristring').split(',')[1]);
-  const dq=draftQ;if(await commit({inv:{add:inv}})){$('#bdlg').close();free();if($('#rcdlg').open)rcAgain();if(inv.redo){drawBills();const ok=await makePdf('inv',inv.id);if(dq){dq.made++;return draftNext(dq)}if(ok)return;toast('Bill '+inv.no+' is saved. Use Make PDF in the bills list.');return}if(dq){dq.made++;return draftNext(dq)}toast('Bill '+no+(mode==='local'?' saved on this Mac (syncs to Google Drive later)':' saved in Google Drive › invoices'));desk.shell.openPath(path).catch(()=>{})}
+  const dq=draftQ;if(await commit({inv:{add:inv}})){$('#bdlg').close();free();if($('#rcdlg').open)rcAgain();if(inv.redo){drawBills();const ok=await makePdf('inv',inv.id);if(dq){dq.made++;return draftNext(dq)}if(ok)return sendNext(inv.id);toast('Bill '+inv.no+' is saved. Use Make PDF in the bills list.');return}if(dq){dq.made++;return draftNext(dq)}toast('Bill '+no+(mode==='local'?' saved on this Mac (syncs to Google Drive later)':' saved in Google Drive › invoices'));desk.shell.openPath(path).catch(()=>{});sendNext(inv.id)}
  }catch(err){toast('Could not create the bill: '+err.message)}
  free();
 });

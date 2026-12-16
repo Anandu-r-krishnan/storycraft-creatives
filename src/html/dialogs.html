@@ -477,7 +477,7 @@
   <div id="rcrb" data-rc=""></div>
   <div class="row3"><label>Amount received (lower it for a part payment)<input id="rcamt" inputmode="decimal" placeholder="e.g. 5000"></label><label>TDS (on value before GST) <button type="button" class="sm ghost" id="rctdsb" style="min-height:24px;padding:0 6px">Apply %</button><input id="rctds" inputmode="decimal" placeholder="0"></label><label>Mode<select id="rcmode"><option>UPI</option><option>Bank transfer</option><option>Cash</option><option>Cheque</option><option>Card</option><option>Other</option></select></label><label>Reference (UTR, cheque no.)<input id="rcref"></label></div>
   <div class="row hide" id="rcfxrow"><label><span id="rcfxl">Exchange rate on the receipt date (1 USD in INR)</span><input id="rcfx" inputmode="decimal" placeholder="e.g. 92.40"></label><p class="hint" id="rcfxh" style="align-self:end"></p></div>
-  <p class="hint" id="rchint">Tick what this receipt is for, or type an amount against each job, bill month or expense. Typing only the amount received fills the oldest items first. Anything extra is kept as client credit or as an advance on a job.</p><p class="hide"> The amount fills in from your selection; lower it for an advance or part payment, and record the rest later in as many payments as needed. Leave everything unticked to record a general advance on a job.</p>
+  <p class="hint" id="rchint">Tick the bills this receipt pays, or type only the amount received: the oldest bill is filled first. Anything extra is kept as client credit or as an advance on a job.</p>
   <div id="rcitems" class="picks tall"></div>
   <div id="rccrrow" class="hide"><label class="chk"><input type="checkbox" id="rcusecr"> <span id="rccrtxt"></span></label></div>
   <label id="rcadvrow" class="hide">Extra amount goes to<select id="rcadv"></select></label>
@@ -606,5 +606,12 @@
  </div>
  <div class="fa"><button type="button" class="close">Close</button></div></div></dialog>
 <datalist id="stlist"></datalist>
+<dialog id="snddlg"><div class="pad">
+  <h3 id="sndt">Send bill</h3><p class="hint" id="sndh"></p>
+  <label>Message<textarea id="sndmsg" rows="10"></textarea></label>
+  <div class="acts sndb"><a class="btn" id="sndwa" target="_blank" rel="noopener" href="#">WhatsApp</a><a class="btn" id="sndem" target="_blank" rel="noopener" href="#">Email</a><button type="button" id="sndcp">Copy message</button><button type="button" id="sndpdf">Show the PDF</button></div>
+  <p class="hint">WhatsApp and email open with this message. The PDF is not added by itself: “Show the PDF” opens its folder, so you can drag it into the chat or the email. <span id="sndno"></span></p>
+  <div class="fa"><button type="button" class="close">Close</button><button type="button" class="primary" id="sndok">Mark as sent</button></div>
+</div></dialog>
 <div id="toast" role="status"></div>
 

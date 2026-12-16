@@ -79,7 +79,7 @@ $('#cafrm').addEventListener('submit',async e=>{e.preventDefault();const f=$('#c
 
 let pvSave=null,pvPath='',pvN=0;
 async function showPreview(doc,title,onSave,hint){
- pvSave=onSave||null;$('#pvt').textContent=title;$('#pvh').textContent=hint||'';$('#pvsave').classList.toggle('hide',!onSave);
+ pvSave=onSave||null;$('#pvt').innerHTML=strike(title);$('#pvh').textContent=hint||'';$('#pvsave').classList.toggle('hide',!onSave);
  $('#pvf').classList.add('hide');$('#pvmsg').classList.remove('hide');$('#pvprint').classList.remove('hide');
  try{const dir=lp('preview');await fs.mkdir(dir,{recursive:true});pvPath=dir+'/Preview '+(pvN++%5+1)+' – '+String(title).replace(/[^\w\- .]+/g,' ').replace(/\s+/g,' ').trim().slice(0,60)+'.pdf';
   await fs.writeFile(pvPath,doc.output('datauristring').split(',')[1],'base64');await desk.shell.openPath(pvPath)}
