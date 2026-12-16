@@ -1,0 +1,14 @@
+// One job from start to finish with nothing but the buttons the app offers: New job, Open job, delivered, Create bill, Send, Record receipt, paid
+const d=T.today(),A='Local Client',last=l=>l[l.length-1],until=async f=>{for(let i=0;i<60&&!f();i++)await Z(50);await Z(80)},msg=()=>$('#toast').style.display==='block'?$('#toast').innerText:'';
+localStorage.setItem('sc.reminded',d);$('.nav [data-view="dash"]').click();const owed0=T.owedAll().all;
+$('#add').click();await Z(80);set('#fcsel',A);set('#fproj','From start to finish');set('#fn','3');$('#frm').requestSubmit();await until(()=>T.shoots.length);const id=last(T.shoots).id,job1=()=>T.shoots.find(s=>s.id===id),card=()=>$(`.shoot[data-id="${id}"]`),
+ next=()=>{const c=card().querySelector('.brief');return c.querySelector('[data-a],[data-rbill]')||card().querySelector('[data-rbill]')},word=()=>[...card().querySelectorAll('.tags .pay')].map(e=>e.textContent.trim()).join(' ');
+$('#toast button').click();await Z(150);eq('1. saved, and the message opens the job',[T.shoots.length,$('#vjobs').hidden,card().classList.contains('hit')],[1,false,true]);
+eq('2. the next step is the delivery',next().textContent,'All delivered');next().click();await until(()=>job1().doneOn);eq('all three are delivered today',job1().reels.map(r=>r.delivered),[d,d,d]);
+eq('3. the next step is the bill',next().textContent,'Create bill');next().click();await Z(150);eq('its window has this job ticked, and nothing else to do',[$('#bdlg').open,$$('#bjobs input:checked').length,$('#bgo').disabled],[true,1,false]);
+$('#bgo').click();await until(()=>T.invoices.length&&$('#snddlg').open);const inv=()=>last(T.invoices);eq('4. the bill is made, and the window to send it is open',[T.invoices.length,inv().total,$('#bdlg').open,$('#snddlg').open],[1,3000*1.18,false,true]);
+$('#sndok').click();await until(()=>inv().sent);eq('5. sent: the job card offers the receipt',next().textContent,'Record receipt');ok('and says how the bill stands',/Unpaid/.test(word())&&word().includes(inv().no),word());
+eq('the bill is what the client owes now',r2(T.owedAll().all-owed0),3540);
+next().click();await Z(150);eq('6. the receipt has the bill ticked, with its full amount',[$('#rcdlg').open,$('#rcamt').value],[true,'3540']);$('#rcpdf').checked=false;$('#rcgo').click();await until(()=>T.receipts.length&&!$('#rcdlg').open);
+eq('7. paid: job, bill and what is owed agree; nothing is left to do',[job1().pay,T.billState(inv()).w,r2(T.owedAll().all-owed0),/Paid/.test(word()),!!card().querySelector('.brief [data-a]')],['Paid','Paid',0,true,false]);
+$('.nav [data-view="dash"]').click();await Z(120);const row=$$('#dinc li').map(e=>e.innerText.replace(/\s+/g,' '));ok('8. one row of income on the Dashboard',row.length===1&&/3,540\.00/.test(row[0]),row);eq('balances agree',balances(),[]);
