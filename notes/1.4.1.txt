@@ -1,0 +1,3 @@
+- A preview now shows the pages inside the app and makes no PDF file. "Print or open in Preview" makes one only when you press it, and it is removed when you close the preview.
+- Old preview files are cleared when the app starts. They are emptied, so they take no space.
+- Settings, "Look": choose your own text colour and background colour, on each Mac. Text that would be hard to read is made lighter or darker.
