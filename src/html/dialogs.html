@@ -141,8 +141,10 @@
    <b class="sub">Only on this Mac, set right away</b>
    <div class="opt"><span>Light or dark</span><div class="fil" id="themes"><button type="button" data-th="dark">Dark</button><button type="button" data-th="light">Light</button><button type="button" data-th="auto">Auto</button></div></div>
    <div class="opt"><span>Colour</span><div class="fil" id="accs"><button type="button" data-ac="">Teal</button><button type="button" data-ac="blue">Blue</button><button type="button" data-ac="violet">Violet</button><button type="button" data-ac="pink">Pink</button><button type="button" data-ac="green">Green</button><button type="button" data-ac="grey">Grey</button><label class="anyc"><input type="color" id="accany" value="#4db6c4">Any colour</label></div></div>
+   <div class="opt"><span>Text colour</span><div class="fil" id="inks"><button type="button" data-own="">Standard</button><label class="anyc"><input type="color" id="inkany" value="#12161c">Any colour</label></div></div>
+   <div class="opt"><span>Background</span><div class="fil" id="bgs"><button type="button" data-own="">Standard</button><label class="anyc"><input type="color" id="bgany" value="#0b0d10">Any colour</label></div></div>
    <div class="opt"><span>Text size</span><div class="fil" id="sizes"><button type="button" data-sz="small">Small</button><button type="button" data-sz="">Normal</button><button type="button" data-sz="large">Large</button><button type="button" data-sz="larger">Larger</button></div></div>
-   <p class="hint">Auto follows your Mac’s light or dark setting. In a small window the text grows less, so that everything still fits.</p>
+   <p class="hint">Auto follows your Mac’s light or dark setting. With your own background, light or dark follows that colour. A text colour that would be hard to read is made lighter or darker. In a small window the text grows less, so that everything still fits.</p>
    <b class="sub">On all your Macs</b>
    <label class="chk"><input type="checkbox" id="s_paise"> Always show paise: ₹12,000.00 and not ₹12,000. PDFs always show them.</label>
    <label>A week in the calendar starts on<select id="s_weekStart"><option value="mon">Monday</option><option value="sun">Sunday</option></select></label>
@@ -650,7 +652,7 @@
   <div class="fa"><button type="button" class="close">Cancel</button><button type="submit" class="primary" id="xsave">Save expense</button></div>
  </form>
 </dialog>
-<dialog id="pvdlg" class="pv"><div class="pad"><div class="hd"><h3 id="pvt">Preview</h3></div><p id="pvmsg" style="margin:6px 0 2px">The PDF is open in the <b>Preview</b> app. Check it there; you can print from Preview with ⌘P.</p><iframe id="pvf" title="Document preview" class="hide"></iframe><p class="hint" id="pvh"></p><div class="fa"><button type="button" class="close">Back</button><button type="button" id="pvprint">Open again</button><button type="button" class="primary" id="pvsave">Save PDF</button></div></div></dialog>
+<dialog id="pvdlg" class="pv"><div class="pad"><div class="hd"><h3 id="pvt">Preview</h3></div><p id="pvmsg" class="hide" style="margin:6px 0 2px"></p><div id="pvpages"></div><iframe id="pvf" title="Document preview" class="hide"></iframe><p class="hint" id="pvh"></p><div class="fa"><button type="button" class="close">Back</button><button type="button" id="pvprint">Print or open in Preview</button><button type="button" class="primary" id="pvsave">Save PDF</button></div></div></dialog>
 <dialog id="cpdlg" class="wide"><div class="pad"><div class="acts" id="cpacts"></div><div id="cpbody"></div></div></dialog>
 <dialog id="pbdlg" class="wide"><div class="pad"><div class="hd"><h3>Bills to pay</h3><button type="button" class="primary" id="pbnew">+ Add a bill to pay</button></div><p class="hint" id="pbsum"></p><ul class="emps clist" id="pblist"></ul><div class="fa"><button type="button" class="close">Close</button></div></div></dialog>
 <dialog id="pbfdlg"><form id="pbfrm"><h3 id="pbft">Add a bill to pay</h3>

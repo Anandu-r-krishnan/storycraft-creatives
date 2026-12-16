@@ -61,7 +61,7 @@ function remWords(c){const it=owedItems(c).filter(x=>!x.ub),b=B(),k=curOf(c),m=v
 const reminderText=c=>msgText('mRem',remWords(c));
 async function copyReminder(c){const all=owedItems(c);if(all.every(x=>x.ub)){toast(all.length?`${c} has no billed amount to pay yet. Create the bill first.`:`Nothing is due from ${c}.`);return}
  const t=reminderText(c);try{await navigator.clipboard.writeText(t);toast('Reminder for '+c+' copied. Paste it into WhatsApp or email.')}catch(e){showPreviewText('Reminder for '+c,t)}}
-function showPreviewText(title,t){$('#pvt').textContent=title;$('#pvh').textContent='Select the text and copy it.';$('#pvsave').classList.add('hide');$('#pvmsg').classList.add('hide');$('#pvprint').classList.add('hide');$('#pvf').classList.remove('hide');$('#pvf').srcdoc=`<pre style="font:15px system-ui;white-space:pre-wrap;padding:16px">${esc(t)}</pre>`;$('#pvdlg').showModal()}
+function showPreviewText(title,t){$('#pvt').textContent=title;$('#pvh').textContent='Select the text and copy it.';$('#pvsave').classList.add('hide');$('#pvmsg').classList.add('hide');$('#pvpages').classList.add('hide');$('#pvprint').classList.add('hide');$('#pvf').classList.remove('hide');$('#pvf').srcdoc=`<pre style="font:15px system-ui;white-space:pre-wrap;padding:16px">${esc(t)}</pre>`;$('#pvdlg').showModal()}
 /* the name of one line that a client owes, with a number that opens the bill */
 const owedName=x=>{const b=x.bill&&invoices.find(i=>i.id===x.bill);return b?`${x.sub?'Bill':'GST on bill'} ${billNo(b)} · ${esc(fmt(b.date))}`:esc(x.label)};
 function drawOwed(){

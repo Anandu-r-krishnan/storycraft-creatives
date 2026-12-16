@@ -73,6 +73,7 @@ render();
 (async()=>{
  try{desk=await claude.use('desktop')}catch(e){desk=null}
  shellCheck();
+ if(desk){fs=fs||desk.fs;cleanPreviews()}
  if(desk?.app?.dock)icon().then(u=>desk.app.dock.setIcon(u)).catch(()=>{});
  connect(false);
 })();

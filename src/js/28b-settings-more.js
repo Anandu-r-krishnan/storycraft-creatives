@@ -17,7 +17,7 @@ $('#sfrm').addEventListener('click',e=>{
  if(l){const v=LOOKS[l.dataset.look];for(const k of LOOKK)setBox(k).value=v[k]||BDEF[k];setChanged();return}
  const s=e.target.closest('[data-std]');
  if(s){const f=s.closest('[data-sp]'),look=f.dataset.sp==='look';for(const i of f.querySelectorAll('[id^="s_"]')){const k=i.id.slice(2);if(i.type==='checkbox')i.checked=!!BDEF[k];else i.value=LONGT.includes(k)?TXT[k]:BDEF[k]}
-  if(look){setTheme('dark');setLook('accent','');setLook('size','')}drawOrds();setChanged();toast('Back to the standard. Save the settings to keep it.')}});
+  if(look){setTheme('dark');setLook('accent','');setLook('bg','');setLook('ink','');setLook('size','')}drawOrds();setChanged();toast('Back to the standard. Save the settings to keep it.')}});
 /* the texts of messages are shown in full in their box, also while they are the standard ones */
 const LONGT=Object.keys(TXT);
 /* the settings as they stand in the form, saved or not */

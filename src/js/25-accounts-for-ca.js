@@ -76,15 +76,24 @@ $('#cafrm').addEventListener('submit',async e=>{e.preventDefault();const f=$('#c
   $('#cadlg').close();desk.shell.showItemInFolder(path).catch(()=>{});toast(`Saved in Documents › Accounts for CA${miss?`. ${miss} document${miss===1?' was':'s were'} not found; see the Documents sheet`:''}`)}
  catch(err){toast('Could not make the accounts file: '+err.message)}go.disabled=false;busyT('Create accounts file')});
 
-let pvSave=null,pvPath='',pvN=0;
+/* A preview is drawn in the window itself: no PDF file is made. Only "Print" needs one, and it is removed when the preview is closed */
+let pvSave=null,pvDoc=null,pvPath='',pvN=0;
+function dropPics(){$('#pvpages').querySelectorAll('img').forEach(i=>URL.revokeObjectURL(i.src));$('#pvpages').textContent=''}
+/* the file is emptied before it goes to the Bin, so that it takes no space there */
+async function dropFile(p){try{await fs.writeFile(p,'','base64')}catch(e){}try{const rm=fsRm();if(rm)await rm.call(fs,p)}catch(e){}}
+/* previews left from before, also the ones older versions kept */
+async function cleanPreviews(){try{const d=lp('preview');if(!await fs.exists(d))return;for(const e of await fs.readdir(d))if(e.isFile&&/^Preview.*\.pdf$/.test(e.name))await dropFile(d+'/'+e.name)}catch(e){}}
 async function showPreview(doc,title,onSave,hint){
- pvSave=onSave||null;$('#pvt').innerHTML=strike(title);$('#pvh').textContent=hint||'';$('#pvsave').classList.toggle('hide',!onSave);
- $('#pvf').classList.add('hide');$('#pvmsg').classList.remove('hide');$('#pvprint').classList.remove('hide');
- try{const dir=lp('preview');await fs.mkdir(dir,{recursive:true});pvPath=dir+'/Preview '+(pvN++%5+1)+' – '+String(title).replace(/[^\w\- .]+/g,' ').replace(/\s+/g,' ').trim().slice(0,60)+'.pdf';
-  await fs.writeFile(pvPath,doc.output('datauristring').split(',')[1],'base64');await desk.shell.openPath(pvPath)}
- catch(e){$('#pvmsg').textContent='Could not open the preview: '+e.message}
- $('#pvdlg').showModal();
+ const n=++pvN,box=$('#pvpages');pvSave=onSave||null;pvDoc=doc;dropPics();$('#pvt').innerHTML=strike(title);$('#pvh').textContent=hint||'';$('#pvsave').classList.toggle('hide',!onSave);
+ $('#pvf').classList.add('hide');$('#pvmsg').classList.add('hide');box.classList.remove('hide');$('#pvprint').classList.toggle('hide',!desk);
+ if(!$('#pvdlg').open)$('#pvdlg').showModal();
+ try{for(let i=1,all=doc.getNumberOfPages();i<=all&&n===pvN;i++){const c=document.createElement('canvas');await pdfPaint(doc,c,i,800);
+   const blob=await new Promise(ok=>c.toBlob(ok));c.width=c.height=0;if(n!==pvN||!$('#pvdlg').open)return;
+   const img=new Image();img.alt=`Page ${i} of ${all}`;img.src=URL.createObjectURL(blob);box.append(img)}}
+ catch(e){$('#pvmsg').classList.remove('hide');$('#pvmsg').textContent='Could not draw the preview: '+e.message}
 }
-$('#pvprint').addEventListener('click',()=>{if(pvPath)desk.shell.openPath(pvPath).catch(e=>toast(e.message))});
+$('#pvprint').addEventListener('click',async()=>{if(!pvDoc)return;const n=pvN;
+ try{const dir=lp('preview');await fs.mkdir(dir,{recursive:true});pvPath=dir+'/Preview.pdf';await fs.writeFile(pvPath,pvDoc.output('datauristring').split(',')[1],'base64');
+  if(n!==pvN||!$('#pvdlg').open)return dropFile(pvPath);await desk.shell.openPath(pvPath)}catch(e){toast('Could not open it: '+e.message)}});
+$('#pvdlg').addEventListener('close',()=>{if($('#pvdlg').open)return;pvN++;pvDoc=null;dropPics();const p=pvPath;pvPath='';if(p)dropFile(p)});
 $('#pvsave').addEventListener('click',()=>{const f=pvSave;$('#pvdlg').close();f?.()});
-
