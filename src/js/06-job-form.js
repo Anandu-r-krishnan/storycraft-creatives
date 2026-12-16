@@ -7,7 +7,7 @@ document.addEventListener('submit',e=>{
  const b=[...e.target.elements].find(x=>x.willValidate&&!x.validity.valid);if(!b)return;
  e.preventDefault();e.stopImmediatePropagation();
  const n=(b.closest('label')?.firstChild?.textContent||b.getAttribute('aria-label')||'').trim();
- {const p=b.closest('[data-sp]');if(p?.hidden)showSet(p.dataset.sp)}b.scrollIntoView({block:'center'});b.focus();
+ {const p=b.closest('[data-sp]');if(p?.hidden)showSet(p.dataset.sp)}for(let d=b.closest('details');d;d=d.parentElement.closest('details'))d.open=true;b.scrollIntoView({block:'center'});b.focus();
  toast(b.id==='fcsel'?'Choose a client before saving the job':(n?n+': ':'')+(b.validationMessage||'check this box'));
 },true);
 /* keeps .nodate on every empty date box, whether it is typed in, set by the app or newly drawn */
@@ -38,7 +38,10 @@ const kindList=()=>{const l=[];for(const k of [...lst('itemTypes').map(x=>normKi
 function normKind(t,known){const v=String(t||'').replace(/\s+/g,' ').trim(),lc=v.toLowerCase();if(!v)return 'other';
  return Object.keys(KINDS).find(k=>lc===k||lc===KINDS[k][1])||(known||kindList()).find(k=>k.toLowerCase()===lc||kMany(k).toLowerCase()===lc)||v}
 const kindOpts=(k,add=true)=>{const l=kindList();if(k&&!l.includes(k))l.splice(l.length-1,0,k);return l.map(v=>`<option value="${esc(v)}"${v===k?' selected':''}>${esc(kName(v))}</option>`).join('')+(add?'<option value="__new">Type your own…</option>':'')};
+/* the type beside the number of items: that of all items, or “Mixed” */
+function kindAll(){const rs=readRows(),e=$('#fk'),k=rs.length?oneKind(rs):e.dataset.v||'reel';e.innerHTML=(k?'':'<option value="" selected>Mixed</option>')+kindOpts(k||undefined);if(k)e.value=e.dataset.v=k}
 function refreshKinds(){
+ kindAll();
  for(const e of document.querySelectorAll('#rows .rkind,#gk')){const v=e.value==='__new'||!e.value?(e.closest('.rr')?.dataset.kind||'reel'):e.value;e.innerHTML=kindOpts(v)}
  const b=$('#bk').value;$('#bk').innerHTML='<option value="">No change</option>'+kindOpts(b==='__new'?'':b);
 }
@@ -69,7 +72,7 @@ let rowsAuto=false; /* true while a new job still has only its untouched startin
 const rowEls=()=>[...document.querySelectorAll('#rows .rr')],selRows=()=>rowEls().filter(e=>e.querySelector('.rsel').checked);
 function rowsChanged(){
  const rs=readRows(),ks=[...new Set(rs.map(kindOf))],ls=[...new Set(rs.map(r=>r.lang).filter(Boolean))];
- $('#fn').value=rs.length;$('#bulk').classList.toggle('hide',rs.length<2);
+ $('#fn').value=rs.length;kindAll();moreSum();$('#bulk').classList.toggle('hide',rs.length<2);
  $('#bsel').innerHTML='<option value="">Choose…</option><option value="all">All</option><option value="none">None</option><option value="open">Not delivered</option>'+(ks.length>1?ks.map(k=>`<option value="k:${esc(k)}">All ${esc(kMany(k))}</option>`).join(''):'')+ls.map(l=>`<option value="l:${esc(l)}">All ${esc(l)}</option>`).join('');
  selChanged();
 }
@@ -80,6 +83,7 @@ const genLangs=(t=$('#gl').value)=>{const v=String(t||'').trim();if(/^\d+$/.test
 function genInfo(){const n=Math.max(0,Math.floor(+$('#gn').value||0)),k=$('#gk').value,w=c=>c===1?kOne(k):kMany(k),l=genLangs();
  $('#ginfo').textContent=l.length?`${n} ${w(n)} × ${l.length} language${l.length===1?'':'s'} = ${n*l.length} ${w(n*l.length)}`:'For one set in several languages, type the languages: 5 slides in 3 languages adds 15 slides.'}
 ['#gn','#gl','#gk'].forEach(id=>$(id).addEventListener('input',genInfo));
+$('#fk').addEventListener('change',async()=>{let k=$('#fk').value;if(k==='__new'){kindAll();k=await askKind();refreshKinds();if(!k)return}if(!k)return;$('#fk').dataset.v=k;rowsAuto=false;rowEls().forEach(e=>setKind(e,k));rowsChanged();calc();sync()});
 $('#gk').addEventListener('change',async()=>{if($('#gk').value==='__new'){$('#gk').value=$('#gk').dataset.v||'reel';const k=await askKind();refreshKinds();if(k)$('#gk').value=k}$('#gk').dataset.v=$('#gk').value;genInfo()});
 $('#bk').addEventListener('change',async()=>{if($('#bk').value!=='__new')return;$('#bk').value='';const k=await askKind();refreshKinds();if(k)$('#bk').value=k});
 /* n items of a type, once per language, numbered after the ones already there */
@@ -123,14 +127,18 @@ function sync(){
  const tier=(b==='fixed'||b==='day')&&!!(num($('#fincl').value)||num($('#fextra').value));
  if(b==='fixed'&&tier&&!$('#frate').value)$('#frate').value=$('#famt').value;
  document.querySelectorAll('.br').forEach(e=>e.classList.toggle('hide',b!=='reel'&&b!=='day'&&!(b==='fixed'&&tier)));
- document.querySelectorAll('.bx').forEach(e=>e.classList.toggle('hide',b!=='fixed'&&b!=='day'));
+ const own=$('#fincl').disabled;document.querySelectorAll('.bx').forEach(e=>e.classList.toggle('hide',own||b!=='fixed'&&b!=='day'));if(own)document.querySelectorAll('.br').forEach(e=>e.classList.add('hide'));$('#fbilll').classList.toggle('hide',own);$('#fbillr').classList.toggle('hide',own&&b!=='day');
  document.querySelectorAll('.bd').forEach(e=>e.classList.toggle('hide',b!=='day'));
  $('#fratel').textContent=b==='day'?'Rate per day':b==='fixed'?'Package price':'Rate per reel';
  ['#famtl','#fpayrow'].forEach(id=>$(id).classList.toggle('hide',b==='monthly'));
  $('#fmhint').classList.toggle('hide',b!=='monthly');
- $('#famt').readOnly=b==='reel'||b==='day'||(b==='fixed'&&tier);calc();
- syncPay('s','#fby','#fsb','#fsr','#fsr2','#fsd','#fsfee');syncPay('e','#feby','#feb','#fer','#fer2','#fed','#fefee');
+ $('#famt').readOnly=b==='reel'||b==='day'||(b==='fixed'&&tier);if(!tier)$('#fxs').textContent='';calc();
+ syncPay('s','#fby','#fsb','#fsr','#fsr2','#fsd','#fsfee');syncPay('e','#feby','#feb','#fer','#fer2','#fed','#fefee');moreSum();
 }
+/* what stands under “More”: the line says what is filled in there, so nothing is hidden unseen */
+function moreSum(){const v=i=>$(i).value.trim(),seen=i=>!$(i).classList.contains('hide'),l=[],by=v('#fby'),eb=v('#feby'),rs=readRows(),n=readExps().length,dn=rs.filter(r=>r.delivered).length;
+ if(oneKind(rs)===''&&rs.length)l.push(itemSum(rs));if(dn)l.push(`${dn} of ${rs.length} delivered`);if(seen('#fsshoot')&&by&&by!=='Me')l.push('shot by '+by);if(seen('#fsedit')&&eb&&eb!=='Me')l.push('edited by '+eb);if(n)l.push(n+(n===1?' expense':' expenses'));if(v('#floc'))l.push(v('#floc'));if(v('#ffoot')||v('#ffootp'))l.push('files');if(v('#fnotes'))l.push('notes');
+ $('#fmoreh').textContent=l.length?l.join(' · '):'items one by one, who did it and their pay, expenses, place, files, notes'}
 function fillPeople(extra){
  const ns=[...new Set([...staff,...extra.filter(n=>n&&n!=='Me'&&n!=='Client')])];
  document.querySelectorAll('.ppl').forEach(sel=>sel.innerHTML='<option value="Me">Me</option>'+ns.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join(''));
@@ -140,17 +148,17 @@ function openForm(s){
  editId=s?s.id:null;formBase=s?JSON.parse(JSON.stringify(s)):null;
  $('#ft').textContent=s?'Edit job':'New job';
  fillPeople(s?[shotOf(s),editOf(s)]:[]);
- $('#fwork').value=['edit','shootonly'].includes(s?.work)?s.work:'shoot';
+ $('#fmore').open=!!s;$('#fwork').value=['edit','shootonly'].includes(s?.work)?s.work:'shoot';
  $('#fdate').value=s?s.date:today();
  $('#fclient').value=s?.client||'';fcFill();$('#fproj').value=s?.project||'';$('#floc').value=s?.location||'';$('#ffoot').value=s?.footage||'';$('#ffootp').value=s?.footPath||'';$('#footl').innerHTML=[...new Set(shoots.map(x=>x.footage).filter(Boolean))].map(n=>`<option value="${esc(n)}">`).join('');$('#famt').value=s?.amount||'';$('#fnotes').value=s?.notes||'';$('#fremind').value=s?.remind??'1';fremSync();$('#fnrep').checked=!!s?.notesInReport;
  $('#fbill').value=s?bill(s):'fixed';$('#frate').value=s?.rate||'';$('#fdays').value=s?.days||1;$('#fincl').value=s?.incl||'';$('#fextra').value=s?.extra||'';
  $('#fpay').value=s?payOf(s):'Unpaid';$('#fgot').value=s?.got||'';$('#fpaid').value=s?.paidOn||'';
  $('#fby').value=s&&staffShot(s)?shotOf(s):'Me';$('#fsfee').value=s?.shootFee||'';$('#fspaid').value=s?.shootPaid?'Yes':'No';$('#fsb').value=s?basis(s,'shoot'):'fixed';$('#fsr').value=s?.shootRate||'';$('#fsr2').value=s?.shootReelRate||'';$('#fsd').value=s?.shootDays||1;
  $('#feby').value=s&&editOf(s)||'Me';$('#fefee').value=s?.editFee||'';$('#fepaid').value=s?.editPaid?'Yes':'No';$('#feb').value=s?basis(s,'edit'):'fixed';$('#fer').value=s?.editRate||'';$('#fer2').value=s?.editReelRate||'';$('#fed').value=s?.editDays||1;
- bulkReset();$('#gn').value=1;$('#gl').value='';setRows(s?(s.reels||[]):startItems());refreshKinds();genInfo();rowsAuto=!s&&B().newItems===BDEF.newItems;setExps(s?.expenses||[]);
+ bulkReset();$('#gn').value=1;$('#gl').value='';$('#fk').dataset.v='';setRows(s?(s.reels||[]):startItems());refreshKinds();genInfo();rowsAuto=!s&&B().newItems===BDEF.newItems;setExps(s?.expenses||[]);
  $('#fdue').value=s?dueOf(s):addDays(today(),B().dueDays);$('#fdue').dataset.t=s?.due?'1':'';$('#fdone').value=s?.doneOn||'';$('#fadv').checked=false;
  $('#fpayh').textContent=s&&jobTotal(s)?`Received ${inr(num(s.got))} of ${inr(jobTotal(s))}. Payments are recorded with Record receipt, so each one gets a receipt.`:'';
- $('#fuse').checked=!s?.custom;{const q=s&&profOf(s.client);$('#fwhich').value=q?.bill2&&bill(s)===q.bill2?'2':'1'}useDefault(!s);fcurSync();$('#dlg').showModal();setTimeout(jbal);
+ $('#fuse').checked=!s?.custom;{const q=s&&profOf(s.client);$('#fwhich').value=q?.bill2&&bill(s)===q.bill2?'2':'1'}useDefault(!s);fcurSync();$('#dlg').showModal();moreSum();setTimeout(jbal);
 }
 function syncPay(P,who,b,r,r2e,d,f){
  const on=$(who).value!=='Me',v=$(b).value,dr=v==='dayreel';
@@ -165,12 +173,12 @@ const tierExtra=(incl,extra,n)=>num(extra)&&n>num(incl)?r2((n-num(incl))*num(ext
 /* final amount and balance, kept up to date while the job is edited */
 function jbal(){if($('#fbill').value==='monthly'){$('#fbal').innerHTML='';return}
  const exp=readExps().reduce((a,e)=>a+num(e.amount),0),fin=r2(num($('#famt').value)+exp),got=num($('#fgot').value)||($('#fpay').value==='Paid'?fin:0),k=curOf($('#fclient').value);
- if(!fin){$('#fbal').innerHTML='';return}
+ if(!fin||!got&&!exp){$('#fbal').innerHTML='';return}
  paySum('#fbal',[[exp?'Final amount (with expenses)':'Final amount',fin,k],['Received',got,k],['Balance due',Math.max(0,r2(fin-got)),k]])}
-for(const ev of ['input','change','click'])$('#dlg').addEventListener(ev,()=>setTimeout(jbal));
+for(const ev of ['input','change','click'])$('#dlg').addEventListener(ev,()=>setTimeout(()=>{jbal();moreSum()}));
 function calc(){const b=$('#fbill').value,r=num($('#frate').value),n=readRows().length,x=tierExtra($('#fincl').value,$('#fextra').value,n),tier=!!(num($('#fincl').value)||num($('#fextra').value));
- if(b==='fixed'&&tier){$('#famt').value=String(r2(r+x));$('#fxh').textContent=x?`${n-num($('#fincl').value)} extra ${itemWord(readRows(),n-num($('#fincl').value))}: +${inr(x)}`:'No extra items yet.';return}
- if(!r||(b!=='reel'&&b!=='day'))return;const q=b==='reel'?n:(+$('#fdays').value||0);$('#famt').value=String(r2(r*q+(b==='day'?x:0)));if(b==='day')$('#fxh').textContent=x?`${n-num($('#fincl').value)} extra ${itemWord(readRows(),n-num($('#fincl').value))}: +${inr(x)}`:'For packages like 10,000 a day for 5 reels, then 2,000 per extra reel.'}
+ if(b==='fixed'&&tier){$('#famt').value=String(r2(r+x));$('#fxs').textContent=x?`${n-num($('#fincl').value)} extra ${itemWord(readRows(),n-num($('#fincl').value))}: +${inr(x)}`:'Package: no extra items yet.';return}
+ if(!r||(b!=='reel'&&b!=='day'))return;const q=b==='reel'?n:(+$('#fdays').value||0);$('#famt').value=String(r2(r*q+(b==='day'?x:0)));if(b==='day'&&tier)$('#fxs').textContent=x?`${n-num($('#fincl').value)} extra ${itemWord(readRows(),n-num($('#fincl').value))}: +${inr(x)}`:'Package: no extra items yet.'}
 ['#fwork','#fby','#feby','#fbill','#fsb','#feb'].forEach(id=>$(id).addEventListener('change',sync));
 ['#fsr','#fsd','#fer','#fed','#fsr2','#fer2'].forEach(id=>$(id).addEventListener('input',sync));
 /* a copy opens as a new, unsaved job: same client, work, rates and items, without payments, bills, dates, revisions or expenses */
@@ -179,7 +187,7 @@ function dupJob(s){
  const c=JSON.parse(JSON.stringify(s));
  Object.assign(c,{date:today(),due:'',doneOn:'',pay:'Unpaid',got:'',paidOn:'',shootPaid:false,editPaid:false,footPath:'',expenses:[],reels:(s.reels||[]).map(r=>({id:uid(),kind:kindOf(r),name:r.name,...(r.lang?{lang:r.lang}:{}),stage:'',due:'',delivered:''}))});
  delete c.remind;openForm(c);editId=null;formBase=null;
- $('#ft').textContent='New job (copy of '+(s.project||s.client)+')';$('#fpayh').textContent='';
+ $('#fmore').open=false;$('#ft').textContent='New job (copy of '+(s.project||s.client)+')';$('#fpayh').textContent='';
  toast('Check the date and details, then save the copy');
 }
 /* fill an employee's rates (as at the job date) into the job form */
@@ -203,7 +211,8 @@ $('#fdate').addEventListener('change',fremSync);
 $('#fdate').addEventListener('change',()=>{if(!$('#fdue').dataset.t)$('#fdue').value=addDays($('#fdate').value,B().dueDays)});
 
 $('#fn').addEventListener('change',()=>{
- const n=Math.max(0,Math.min(200,Math.floor(+$('#fn').value||0))),rs=readRows(),k=rs.length?kindOf(rs[rs.length-1]):'reel';rowsAuto=false;
+ const n=Math.max(0,Math.min(200,Math.floor(+$('#fn').value||0))),rs=readRows(),k=$('#fk').value||(rs.length?kindOf(rs[rs.length-1]):'reel'),cut=rs.slice(n).filter(r=>r.delivered||r.stage||r.due).length;
+ if(cut&&!confirm(`${cut===1?'One of the items':cut+' of the items'} that would go ${cut===1?'is':'are'} already worked on or delivered. Remove ${cut===1?'it':'them'}?`)){$('#fn').value=rs.length;return}rowsAuto=false;
  while(rs.length<n)rs.push({id:uid(),kind:k,name:kName(k)+' '+itemNo(rs,k),delivered:''});
  setRows(rs.slice(0,n));calc();sync();
 });
@@ -243,6 +252,6 @@ $('#frm').addEventListener('submit',async e=>{
   notes:$('#fnotes').value.trim(),remind:$('#fdate').value>today()?$('#fremind').value:(formBase?.remind??''),notesInReport:$('#fnrep').checked&&!!$('#fnotes').value.trim(),expenses:readExps(),reels:readRows(),due:$('#fdue').value,doneOn:$('#fdone').value,created:old?.created||Date.now(),updated:Date.now()};
  const ok=await commit({id:s.id,base:formBase,mine:s});
  if(ok&&quoteForJob){const q=quoteForJob;quoteForJob=null;await commit({quote:{patch:{id:q.id,status:'Accepted',jobId:s.id}}})}
- if(ok){$('#dlg').close();toast('Saved');if($('#fadv').checked)payJob(shoots.find(x=>x.id===s.id)||s)}
+ if(ok){$('#dlg').close();toast(old?'Saved':'Job saved',old?null:['Open job',()=>openJob(s.id)]);if($('#fadv').checked)payJob(shoots.find(x=>x.id===s.id)||s)}
 });
 

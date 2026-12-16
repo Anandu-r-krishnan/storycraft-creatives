@@ -156,7 +156,7 @@ input.nodate:not(:focus){background-image:url("data:image/svg+xml,%3Csvg xmlns='
 .doc button{min-height:28px;border:0;background:transparent;padding:0 8px;font-size:12px}
 .doc .dopen{max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-right:2px}
 .hint{font-size:13px;color:var(--mute);margin:0;font-weight:400}
-#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--surf);padding:10px 16px;border-radius:10px;font-size:14px;display:none;max-width:90vw;box-shadow:0 10px 30px rgba(0,0,0,.25);z-index:9}
+#toast{position:fixed;inset:auto auto 24px 50%;margin:0;width:max-content;transform:translateX(-50%);background:var(--ink);color:var(--surf);padding:10px 16px;border-radius:10px;font-size:14px;display:none;max-width:90vw;box-shadow:0 10px 30px rgba(0,0,0,.25);z-index:9}
 .hide{display:none!important}
 .phist{display:grid;gap:2px;margin-top:10px;font-size:13px;color:var(--mute)}
 .phist b{font-size:11px;text-transform:uppercase;letter-spacing:.03em;font-weight:600}
@@ -499,3 +499,5 @@ details.more{position:relative;display:inline-block}.clist .more>summary,.more>s
 .cps table{width:100%;border-collapse:collapse;font-size:14px}.cps :is(th,td){text-align:left;padding:10px 12px 10px 0;border-bottom:1px solid var(--line);vertical-align:middle}.cps th{font-size:10.5px;text-transform:uppercase;letter-spacing:.09em;color:var(--mute);font-weight:600}.cps .n{text-align:right;font-variant-numeric:tabular-nums;padding-right:28px}.cps .ta{text-align:right;white-space:nowrap;padding-right:0}.cps .ta button{min-height:30px;font-size:12px;padding:0 10px}.cps .ta button+button{margin-left:6px}.cps tbody tr:last-child td{border-bottom:0}.cps .scroll+button{margin-top:6px}
 @media(max-width:600px){.clist li.cli{flex-wrap:wrap;padding-bottom:10px}.clist li.cli::after{content:none}.clb{flex-basis:100%;padding-bottom:0}.clist .cli .cdue{white-space:normal;margin-left:8px}.cps .ta{text-align:start!important}}
 .hd>input[type=search]{flex:1 1 240px;width:auto}#bjobs .pick>span{display:block}.mnav h2{white-space:nowrap}
+/* the job form: the short part, and the rest under “More” */
+.fmb{display:grid;gap:14px}#fmore{border-top:1px solid var(--line);padding-top:12px}#fmore>summary{padding:4px 0}#fmore>summary b{font-size:15px}#fxs:empty,#fcurh:empty,#fpayh:empty,#fbal:empty{display:none}#fremrow{display:grid}

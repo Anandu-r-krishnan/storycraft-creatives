@@ -128,7 +128,7 @@ function useDefault(apply=true){
  $('#fuserow').classList.toggle('hide',!has);
  $('#fusetext').textContent=has?defText(p===s2?p:{...p,bill2:''}):'';
  const on=has&&$('#fuse').checked;$('#fwhichl').classList.toggle('hide',!s2||!on);
- ['#fbill','#frate','#fdays','#fincl','#fextra'].forEach(id=>$(id).disabled=on);
+ ['#fbill','#frate','#fincl','#fextra'].forEach(id=>$(id).disabled=on);
  if(on&&apply){
   $('#fbill').value=p.bill;
   $('#fincl').value=p.incl||'';$('#fextra').value=p.extra||'';const tier=!!(num(p.incl)||num(p.extra));

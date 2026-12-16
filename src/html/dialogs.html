@@ -2,69 +2,36 @@
  <form id="frm">
   <h3 id="ft">New job</h3>
   <div class="row">
-   <label>Work<select id="fwork"><option value="shoot">Shoot + edit</option><option value="shootonly">Shoot only (no editing)</option><option value="edit">Edit only (client gives footage)</option></select></label>
-   <label><span id="fdl">Shoot date</span><input id="fdate" type="date" required></label>
-  </div>
-  <div class="row">
    <label>Client<select id="fcsel" required></select><input id="fclient" list="clients" placeholder="New client name" class="hide"></label>
    <label>Project (optional)<input id="fproj" placeholder="e.g. Wedding teaser"></label>
   </div>
   <div id="frb" data-rc=""></div>
   <div class="row3">
-   <label>Billing<select id="fbill"><option value="fixed">Fixed amount</option><option value="reel">Per reel / item</option><option value="day">Per day</option><option value="monthly">Monthly plan</option></select></label>
+   <label>Work<select id="fwork"><option value="shoot">Shoot + edit</option><option value="shootonly">Shoot only (no editing)</option><option value="edit">Edit only (client gives footage)</option></select></label>
+   <label><span id="fdl">Shoot date</span><input id="fdate" type="date" required></label>
+   <label>Delivery due<input id="fdue" type="date"></label>
+  </div>
+  <div class="row3">
+   <label>Number of items<input id="fn" type="number" min="0" max="200" value="1"></label>
+   <label>Type of item<select id="fk"></select></label>
+   <label id="famtl">Amount (client pays)<input id="famt" placeholder="e.g. 1200"></label>
+  </div>
+  <label class="chk hide" id="fuserow"><input type="checkbox" id="fuse" checked> Use client's default payment: <span id="fusetext"></span></label>
+  <label class="hide" id="fwhichl">Charge this job as<select id="fwhich"><option value="1"></option><option value="2"></option></select></label>
+  <div class="row3" id="fbillr">
+   <label id="fbilll">Billing<select id="fbill"><option value="fixed">Fixed amount</option><option value="reel">Per reel / item</option><option value="day">Per day</option><option value="monthly">Monthly plan</option></select></label>
    <label class="br"><span id="fratel">Rate per reel</span><input id="frate" inputmode="decimal" placeholder="e.g. 300"></label>
    <label class="bd">Days<input id="fdays" type="number" min="0" step="0.5" value="1"></label>
   </div>
-  <div class="row3 bx"><label>Reels or items included (optional)<input id="fincl" type="number" min="0" placeholder="e.g. 5"></label><label>Each extra one<input id="fextra" inputmode="decimal" placeholder="e.g. 2000"></label><p class="hint" id="fxh">For packages like 10,000 a day for 5 reels, then 2,000 per extra reel.</p></div>
-  <label class="chk hide" id="fuserow"><input type="checkbox" id="fuse" checked> Use client's default payment: <span id="fusetext"></span></label>
-  <label class="hide" id="fwhichl">Charge this job as<select id="fwhich"><option value="1"></option><option value="2"></option></select></label>
   <p class="hint hide" id="fmhint">Covered by this client's monthly plan. Track the payment under Monthly clients.</p>
-  <div class="row">
-   <label>Location<input id="floc"></label>
-   </div>
-   <div class="row"><label>Footage and project files kept on<input id="ffoot" list="footl" placeholder="e.g. Samsung T7 #2 › 2026/Nila"></label><label>Folder or link (optional)<input id="ffootp" placeholder="e.g. Drive link or path on the disk"></label>
-   <label id="famtl">Amount (client pays)<input id="famt" placeholder="e.g. 1200"></label>
-  </div>
+  <p class="hint" id="fxs"></p>
   <p class="hint" id="fcurh"></p>
-  <div class="row3 hide" id="fpayrow">
-   <label>Receipt status<select id="fpay"><option>Unpaid</option><option>Advance paid</option><option>Paid</option></select></label>
-   <label>Amount received<input id="fgot" placeholder="e.g. 500"></label>
-   <label>Last payment on<input id="fpaid" type="date"></label>
-  </div>
   <div id="fbal" class="paysum"></div>
-   <div class="row hide" id="fremrow"><label>Remind me<select id="fremind"><option value="">In “Due soon”, a few days ahead</option><option value="0">On the day</option><option value="1">1 day before</option><option value="2">2 days before</option><option value="3">3 days before</option><option value="7">1 week before</option><option value="14">2 weeks before</option><option value="30">1 month before</option></select></label><p class="hint">This job is in the future. It shows on the calendar, and you get a reminder in Due soon and when you open the app.</p></div>
-   <div class="row3"><label>Delivery due<input id="fdue" type="date"></label><label>Delivered to client on<input id="fdone" type="date"></label><p class="hint" id="fdoneh">Fills in when every reel is delivered.</p></div>
-   <p class="hint" id="fpayh"></p>
-   <label class="chk" id="fadvrow"><input type="checkbox" id="fadv"> Amount or advance received now (opens Record receipt after saving)</label>
-   <fieldset id="fsshoot"><legend>Shoot</legend>
-   <div class="row3">
-    <label>Shot by<select id="fby" class="ppl"></select></label>
-    <label class="s-on">Pay<select id="fsb"><option value="fixed">Fixed fee</option><option value="reel">Per reel</option><option value="day">Per day</option><option value="dayreel">Per day + per reel</option><option value="salary">Monthly salary</option></select></label>
-    <label class="s-on s-nosal">Fee paid<select id="fspaid"><option>No</option><option>Yes</option></select></label>
-   </div>
-   <div class="row3 s-on s-nosal">
-    <label class="s-rate"><span class="s-rl">Rate per reel</span><input id="fsr" inputmode="decimal" placeholder="e.g. 100"></label>
-    <label class="s-days">Days<input id="fsd" type="number" min="0" step="0.5" value="1"></label>
-    <label class="s-rate2">Rate per reel<input id="fsr2" inputmode="decimal" placeholder="e.g. 500"></label>
-    <label>Shoot fee<input id="fsfee" placeholder="e.g. 300"></label>
-   </div>
-   <p class="hint s-on s-sal">Covered by this employee's monthly salary.</p>
-  </fieldset>
-  <fieldset id="fsedit"><legend>Editing</legend>
-   <div class="row3">
-    <label>Edited by<select id="feby" class="ppl"></select></label>
-    <label class="e-on">Pay<select id="feb"><option value="fixed">Fixed fee</option><option value="reel">Per reel</option><option value="day">Per day</option><option value="dayreel">Per day + per reel</option><option value="salary">Monthly salary</option></select></label>
-    <label class="e-on e-nosal">Fee paid<select id="fepaid"><option>No</option><option>Yes</option></select></label>
-   </div>
-   <div class="row3 e-on e-nosal">
-    <label class="e-rate"><span class="e-rl">Rate per reel</span><input id="fer" inputmode="decimal" placeholder="e.g. 100"></label>
-    <label class="e-days">Days<input id="fed" type="number" min="0" step="0.5" value="1"></label>
-    <label class="e-rate2">Rate per reel<input id="fer2" inputmode="decimal" placeholder="e.g. 500"></label>
-    <label>Edit fee<input id="fefee" placeholder="e.g. 300"></label>
-   </div>
-   <p class="hint e-on e-sal">Covered by this employee's monthly salary.</p>
-  </fieldset>
-  <fieldset><legend>Reels, carousels, slides and photos</legend>
+  <p class="hint" id="fpayh"></p>
+  <label class="chk" id="fadvrow"><input type="checkbox" id="fadv"> Amount or advance received now (opens Record receipt after saving)</label>
+  <details class="fold" id="fmore"><summary><b>More</b><span class="hint" id="fmoreh"></span></summary>
+  <div class="fmb">
+   <fieldset data-fb="items"><legend>Items in detail: names, languages, stages and dates</legend>
   <div class="addl">
    <label>Add<input id="gn" type="number" min="1" max="200" value="1"></label>
    <label>Type<select id="gk"></select></label>
@@ -82,16 +49,69 @@
     <div class="bulkb"><button type="button" id="bapply" class="primary">Apply to selected</button><button type="button" id="bclr">Clear their dates</button><button type="button" id="brm" class="danger">Remove selected</button></div>
    </div>
   </div>
-  <label style="max-width:160px">Total items<input id="fn" type="number" min="0" max="200" value="1"></label>
   <div class="rr rh" aria-hidden="true"><span></span><span>Type</span><span>Name</span><span>Stage</span><span>Due (if different)</span><span>Delivered</span><span></span></div><div class="rl" id="rows"></div>
+   </fieldset>
+   <fieldset class="bx" data-fb="package"><legend>Package</legend>
+    <div class="row"><label>Reels or items included (optional)<input id="fincl" type="number" min="0" placeholder="e.g. 5"></label><label>Each extra one<input id="fextra" inputmode="decimal" placeholder="e.g. 2000"></label></div>
+    <p class="hint">For packages like 10,000 a day for 5 reels, then 2,000 per extra reel.</p>
+   </fieldset>
+   <fieldset id="fsshoot" data-fb="people"><legend>Shoot</legend>
+   <div class="row3">
+    <label>Shot by<select id="fby" class="ppl"></select></label>
+    <label class="s-on">Pay<select id="fsb"><option value="fixed">Fixed fee</option><option value="reel">Per reel</option><option value="day">Per day</option><option value="dayreel">Per day + per reel</option><option value="salary">Monthly salary</option></select></label>
+    <label class="s-on s-nosal">Fee paid<select id="fspaid"><option>No</option><option>Yes</option></select></label>
+   </div>
+   <div class="row3 s-on s-nosal">
+    <label class="s-rate"><span class="s-rl">Rate per reel</span><input id="fsr" inputmode="decimal" placeholder="e.g. 100"></label>
+    <label class="s-days">Days<input id="fsd" type="number" min="0" step="0.5" value="1"></label>
+    <label class="s-rate2">Rate per reel<input id="fsr2" inputmode="decimal" placeholder="e.g. 500"></label>
+    <label>Shoot fee<input id="fsfee" placeholder="e.g. 300"></label>
+   </div>
+   <p class="hint s-on s-sal">Covered by this employee's monthly salary.</p>
   </fieldset>
-  <fieldset><legend>Reimbursable expenses</legend>
+   <fieldset id="fsedit" data-fb="people"><legend>Editing</legend>
+   <div class="row3">
+    <label>Edited by<select id="feby" class="ppl"></select></label>
+    <label class="e-on">Pay<select id="feb"><option value="fixed">Fixed fee</option><option value="reel">Per reel</option><option value="day">Per day</option><option value="dayreel">Per day + per reel</option><option value="salary">Monthly salary</option></select></label>
+    <label class="e-on e-nosal">Fee paid<select id="fepaid"><option>No</option><option>Yes</option></select></label>
+   </div>
+   <div class="row3 e-on e-nosal">
+    <label class="e-rate"><span class="e-rl">Rate per reel</span><input id="fer" inputmode="decimal" placeholder="e.g. 100"></label>
+    <label class="e-days">Days<input id="fed" type="number" min="0" step="0.5" value="1"></label>
+    <label class="e-rate2">Rate per reel<input id="fer2" inputmode="decimal" placeholder="e.g. 500"></label>
+    <label>Edit fee<input id="fefee" placeholder="e.g. 300"></label>
+   </div>
+   <p class="hint e-on e-sal">Covered by this employee's monthly salary.</p>
+  </fieldset>
+   <fieldset data-fb="exps"><legend>Reimbursable expenses</legend>
    <div class="rl" id="exps"></div>
    <div><button type="button" id="expadd">+ Add expense</button></div>
    <p class="hint">Travel, stay and similar costs the client pays back at actual. They're added to bills without GST.</p>
-  </fieldset>
-  <label>Notes<textarea id="fnotes" rows="3"></textarea></label>
-  <label class="chk"><input type="checkbox" id="fnrep"> Show these notes in the client report</label>
+   </fieldset>
+   <fieldset data-fb="place"><legend>Place and files</legend>
+    <div class="row3"><label>Location<input id="floc"></label><label>Footage and project files kept on<input id="ffoot" list="footl" placeholder="e.g. Samsung T7 #2 › 2026/Nila"></label><label>Folder or link (optional)<input id="ffootp" placeholder="e.g. Drive link or path on the disk"></label></div>
+   </fieldset>
+   <fieldset data-fb="dates"><legend>Reminder and delivery</legend>
+    <div class="row">
+     <div id="fremrow"><label>Remind me<select id="fremind"><option value="">In “Due soon”, a few days ahead</option><option value="0">On the day</option><option value="1">1 day before</option><option value="2">2 days before</option><option value="3">3 days before</option><option value="7">1 week before</option><option value="14">2 weeks before</option><option value="30">1 month before</option></select></label><p class="hint">This job is in the future: it is on the calendar, and you get a reminder in Due soon and when you open the app.</p></div>
+     <label>Delivered to client on<input id="fdone" type="date"></label>
+    </div>
+    <p class="hint">The delivery date fills in by itself when every item is delivered.</p>
+   </fieldset>
+   <fieldset id="fpayrow" data-fb="paid"><legend>Already paid, without a receipt</legend>
+    <div class="row3">
+   <label>Receipt status<select id="fpay"><option>Unpaid</option><option>Advance paid</option><option>Paid</option></select></label>
+   <label>Amount received<input id="fgot" placeholder="e.g. 500"></label>
+   <label>Last payment on<input id="fpaid" type="date"></label>
+    </div>
+    <p class="hint">For old payments only. “Record receipt” on the job gives each payment its own receipt.</p>
+   </fieldset>
+   <fieldset data-fb="notes"><legend>Notes</legend>
+    <label>Notes for you<textarea id="fnotes" rows="3"></textarea></label>
+    <label class="chk"><input type="checkbox" id="fnrep"> Show these notes in the client report</label>
+   </fieldset>
+  </div>
+  </details>
   <div class="fa">
    <button type="button" class="close">Cancel</button>
    <button type="submit" class="primary">Save</button>
@@ -621,5 +641,5 @@
   <p class="hint">WhatsApp and email open with this message. The PDF is not added by itself: “Show the PDF” opens its folder, so you can drag it into the chat or the email. <span id="sndno"></span></p>
   <div class="fa"><button type="button" class="close">Close</button><button type="button" class="primary" id="sndok">Mark as sent</button></div>
 </div></dialog>
-<div id="toast" role="status"></div>
+<div id="toast" role="status" popover="manual"></div>
 
