@@ -31,8 +31,8 @@ const billKind=i=>i.kind==='cn'?'Credit note against '+(i.ref||''):i.kind==='rei
 const sentWords=i=>i.sent?`sent ${fmt(i.sent.on)}${i.sent.via?' by '+i.sent.via:''}`:'';
 function billRow(i){const st=billState(i),go=billStep(i,st),on=live(i),b=(k,t,c='')=>`<button type="button"${c?` class="${c}"`:''} data-${k}="${esc(i.id)}">${t}</button>`;
  const sub=[esc(fmt(i.date)),strike(billKind(i)),esc(money(i.total,i.cur))+(i.cur?` (₹${esc(inr(toInr(i.total,i.cur,i.fx)))})`:''),st.own&&st.left>0.009&&`${st.late?'was due':'due'} ${esc(fmt(billDue(i)))}`,st.left>0.009&&st.got>0.009&&`<b>${esc(money(st.left,i.cur))} left</b>`,esc(sentWords(i)),i.cancelled&&esc(`cancelled ${fmt(i.cancelled.date)}: ${i.cancelled.reason}`)].filter(Boolean).join(' · ');
- const more=[go?.[0]!=='rc'&&on&&st.own&&st.left>0.009&&b('rc','Record receipt'),go?.[0]!=='send'&&!i.cancelled&&b('send',i.sent?'Send again':'Send'),canRenew(i)&&b('upd','Update details'),on&&b('cn','Credit note'),on&&b('cx','Cancel bill'),b('bdel','Delete')].filter(Boolean).join('');
- return `<li class="brow"><div><span>${billNo(i)} · ${clientLink(i.client)} <span class="pay ${st.c}">${esc(st.w)}</span>${i.filed?` <span class="pay">GSTR-1 ${esc(i.filed)}</span>`:''}</span><span class="hint">${sub}</span></div><span class="acts">${go?b(go[0],go[1],'primary'):''}${b('view','Open')}<details class="more"><summary aria-label="More for ${esc(i.no)}">More</summary><div>${more}</div></details></span></li>`}
+ const more=[go?.[0]!=='rc'&&on&&st.own&&st.left>0.009&&b('rc','Record receipt'),go?.[0]!=='send'&&!i.cancelled&&b('send',i.sent?'Send again':'Send'),canRenew(i)&&b('upd','Update details'),i.versions?.some(v=>v.was)&&b('old','Earlier version'),on&&b('cn','Credit note'),on&&b('cx','Cancel bill'),b('bdel','Delete')].filter(Boolean).join('');
+ return `<li class="brow"><div><span>${billNo(i)} · ${clientLink(i.client)} <span class="pay ${st.c}">${esc(st.w)}</span>${i.rev>1?` <span class="pay">Version ${esc(i.rev)}</span>`:''}${i.filed?` <span class="pay">GSTR-1 ${esc(i.filed)}</span>`:''}</span><span class="hint">${sub}</span></div><span class="acts">${go?b(go[0],go[1],'primary'):''}${b('view','Open')}${on?b('ed','Edit'):''}<details class="more"><summary aria-label="More for ${esc(i.no)}">More</summary><div>${more}</div></details></span></li>`}
 /* a “More” menu closes after a choice and after a click anywhere else */
 document.addEventListener('click',e=>document.querySelectorAll('details.more[open]').forEach(d=>{if(!d.contains(e.target)||e.target.closest('.more>div'))d.open=false}));
 
@@ -73,9 +73,10 @@ function sndDraw(){const i=sndBill();if(!i)return;const p=profOf(i.client)||i.to
  $('#sndno').textContent=[!wa&&'There is no phone number in the client’s profile, so choose the chat in WhatsApp.',!em&&'There is no email address in the profile, so type it in the email.'].filter(Boolean).join(' ');
  {const w=i.tax&&!i.sent&&live(i)?ownWarn(i.from||{}):[],re=canRenew(i),old=re&&oldDetails(i),lk=re&&oldLook(i);$('#sndup').classList.toggle('hide',!old&&!lk);
   $('#sndw').textContent=[w.length&&`Check your own details on this bill before you send it. ${w.join(' ')}${ownWarn().length?' Correct them in Settings, then come back to this bill.':''}`,(old||lk)&&`${old?'Details in Settings or in the client’s profile were':'The bill layout or the payment terms in Settings were'} changed after this bill was made.`].filter(Boolean).join(' ')}
- $('#sndok').textContent=i.sent?'Mark as not sent':'Mark as sent';$('#sndok').classList.toggle('primary',!i.sent)}
+ $('#snded').classList.toggle('hide',!!bLocked(i));$('#sndok').textContent=i.sent?'Mark as not sent':'Mark as sent';$('#sndok').classList.toggle('primary',!i.sent)}
 async function sndMark(via){const i=sndBill();if(i&&await commit({inv:{patch:{id:i.id,sent:via===null?null:{on:today(),via,by:me}}}}))sndDraw()}
 $('#sndmsg').addEventListener('input',sndDraw);$('#sndup').addEventListener('click',async()=>{const i=sndBill();if(i&&await renewBill(i)){$('#sndmsg').value=billMsg(sndBill());sndDraw()}});
+$('#snded').addEventListener('click',()=>{const i=sndBill();if(i)openBillEdit(i)});
 $('#sndwa').addEventListener('click',()=>sndMark('WhatsApp'));$('#sndem').addEventListener('click',()=>sndMark('email'));
 $('#sndcp').addEventListener('click',async()=>{const t=$('#sndmsg').value;try{await navigator.clipboard.writeText(t);toast('Message copied. Paste it where you send the bill.')}catch(e){showPreviewText('Message for '+(sndBill()?.client||''),t)}});
 $('#sndpdf').addEventListener('click',async()=>{const i=sndBill();if(!i)return;if(!i.file||i.redo){if(!await makePdf('inv',i.id))return}
@@ -100,14 +101,16 @@ async function makeCreditNote(i,amount,reason,full){
 /* makes the PDF of a saved bill, credit note or receipt again, with its present number */
 async function makePdf(k,id,show=true){const bill=k==='inv',r=(bill?invoices:receipts).find(x=>x.id===id);if(!r)return false;
  try{await libs();const sg=await askSig((bill?r.kind==='cn'?'credit note ':'bill ':'receipt ')+r.no);if(sg===false)return false;pdfSig=sg||null;
-  const name=(r.no+' '+r.client).replace(/[^\w\- ]+/g,'').replace(/\s+/g,'-')+'.pdf';let path;
+  const name=billFile(bill?r:{no:r.no,client:r.client});let path;
   try{const logo=await logoData();path=await saveFile(bill?'invoices':'receipts',name,(bill?invoicePdf(r,logo,await billImages(r,true)):receiptPdf(r,logo)).output('datauristring').split(',')[1])}finally{pdfSig=null}
   if(!await commit({[k]:{patch:{id:r.id,file:name,redo:false,signed:!!sg}}}))return false;
   bill?drawBills():drawReceipts();toast(`PDF saved as ${r.no}`);if(show)desk.shell.openPath(path).catch(()=>{});return true}catch(err){toast('Could not make the PDF: '+err.message);return false}}
 $('#ilist').addEventListener('click',async e=>{
  const b=e.target.closest('button');if(!b)return;if(b.dataset.redo)return makePdf('inv',b.dataset.redo);
  if(b.id==='ilrem')return $('#rmb').click();
- const i=invoices.find(x=>x.id===(b.dataset.view||b.dataset.send||b.dataset.rc||b.dataset.cn||b.dataset.cx||b.dataset.bdel||b.dataset.upd));if(!i)return;
+ const i=invoices.find(x=>x.id===(b.dataset.view||b.dataset.send||b.dataset.rc||b.dataset.cn||b.dataset.cx||b.dataset.bdel||b.dataset.upd||b.dataset.ed||b.dataset.old));if(!i)return;
+ if(b.dataset.ed)return openBillEdit(i);
+ if(b.dataset.old){const v=i.versions.filter(x=>x.was).at(-1);await libs();return showPreview(invoicePdf(v.was,await logoData(),[]),`${v.no} · version ${v.rev} · ${i.client}`,null,`The version that was ${sentWords(v.was)}, before the change on ${fmt(iso(new Date(v.at)))}.`)}
  if(b.dataset.upd)return oldDetails(i)||oldLook(i)?renewBill(i):toast('This bill already has the details and the layout that are in Settings, and the details in the client’s profile.');
  if(b.dataset.view)return showBill(i);
  if(b.dataset.send)return openSend(i);

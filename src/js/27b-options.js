@@ -5,7 +5,7 @@ const LDEF={lFx:'1',lFxR:'1',lHead:'plain',lLogo:'left',lLogoH:'normal',lFont:'h
 /* choices about the app itself. No bill or receipt keeps them */
 const ADEF={billMode:'detail',billShow:'1',billDocs:'1',billDays:'',billNote:'',quoteNote:'',billOpen:'1',billSend:'1',rcPrefix:'RC-',pvPrefix:'PV-',cnPrefix:'CN-',rbPrefix:'RB-',
  mBill:'',mBillS:'',mCn:'',mRem:'',mRemS:'',mRem1:'',mRem2:'',mRem3:'',
- paise:'1',weekStart:'mon',startPage:'dash',menuPages:'',dashParts:'',dashTiles:'',dueOpen:'',jobTiles:'',jobFacts:'',jobSort:'added',jobOpen:'',planOpen:'',formParts:'',remKinds:'',soonKinds:'',ntCalKinds:'',dayMsg:'1'};
+ paise:'1',weekStart:'mon',startPage:'dash',menuPages:'',dashParts:'',dashTiles:'',dueOpen:'',jobTiles:'',jobFacts:'',jobSort:'added',jobOpen:'',planOpen:'',formParts:'',remKinds:'',soonKinds:'',ntCalKinds:'',dayMsg:'1',agent:'money'};
 const KINDN=[['bill','Bills to create'],['pay','Payments to collect'],['work','Work to deliver'],['shoot','Shoots and edits'],['rev','Revisions'],['pb','Bills to pay'],['staff','Staff to pay'],['fu','Follow-ups'],['note','Reminders in Story Notes']];
 /* Lists with a tick for each line, and arrows when the order counts. Stored as 'a,-b,c' (- is off); empty is the standard: all in this order, without those marked off.
    l: [key, name, 'off' at first or 'lock' for always on]. fix: the order can't be changed */

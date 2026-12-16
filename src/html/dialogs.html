@@ -289,6 +289,14 @@
   <fieldset data-sp="lsrcs"><legend>Lead sources</legend>
 <p class="hint">One item per line. These fill the drop-down lists across the app.</p><label>Lead sources<textarea id="s_leadSources" rows="8"></textarea></label>
   </fieldset>
+  <fieldset data-sp="agent"><legend>AI agents</legend>
+   <p class="hint">Claude, or another AI that can run commands on this Mac, can work in this app for you: add jobs from a message, write reel plans in Story Notes, set reminders, prepare bills. It sends short requests, so it needs no screen sharing. The AI itself is not in this app.</p>
+   <label>What an AI may do<select id="s_agent"><option value="money">Everyday work at once. Ask me about money, bills and deletions</option><option value="all">Ask me about every change</option><option value="off">Nothing</option></select></label>
+   <p class="hint">An AI can never change your bank and tax details, the app lock or this setting. Only this Mac’s own AI can reach the app, and the app must be open.</p>
+   <b class="sub">Claude on this Mac</b><p class="hint" id="agsk"></p>
+   <div class="acts"><button type="button" class="sm" id="agskb">Add the Claude skill</button><button type="button" class="sm" id="agcopy">Copy the instructions for another AI</button></div>
+   <b class="sub">What AI agents did on this Mac</b><ul class="led" id="aglog"></ul>
+  </fieldset>
   <fieldset data-sp="lock"><legend>App lock (this Mac)</legend>
     <p class="hint" id="lockh">Ask for a PIN when the app opens and after it sits idle. A simple lock against prying eyes; your data in Google Drive is not encrypted by it.</p>
     <div class="row3"><label>New PIN (4 to 8 digits)<input id="lpin" type="password" inputmode="numeric" autocomplete="new-password" maxlength="8"></label><label>Lock after idle (minutes)<input id="s_lockMins" type="number" min="1"></label><div class="acts" style="align-self:end"><button type="button" id="lset">Set PIN</button><button type="button" id="lrm">Remove PIN</button></div></div>
@@ -473,7 +481,9 @@
 
 <dialog id="bdlg" class="wide">
  <form id="bfrm">
-  <h3>Create bill</h3>
+  <h3 id="bdt">Create bill</h3>
+  <p class="note hide" id="bask"></p>
+  <p class="hint hide" id="bedh"></p>
   <div class="bdraft hide" id="bdraft"><span></span><button type="button" id="bskip">Skip this one</button></div>
   <div class="row">
    <label>Client<select id="bclient"></select></label>
@@ -495,6 +505,7 @@
   <label class="chk hide" id="bfxpl"><input type="checkbox" id="bfxp" checked> Print the exchange rate and INR value on this bill</label>
   <div id="bstbox" class="hide"><label><span id="bstt">Client’s state</span><select id="bstsel"></select></label><p class="hint">Needed for a tax invoice: it decides between CGST + SGST and IGST. It is saved in the client’s profile.</p></div>
   <div class="bsum" id="bsum"></div>
+  <div id="bpic" class="hide"><b class="sub">The bill as it will be</b><div id="bpicp"></div></div>
   <div class="fa"><button type="button" class="close">Cancel</button><button type="button" id="bprev">Preview</button><button type="submit" class="primary" id="bgo">Create bill (PDF)</button></div>
  </form>
 </dialog>
@@ -746,7 +757,7 @@
   <label>Message<textarea id="sndmsg" rows="10"></textarea></label>
   <div class="acts sndb"><a class="btn" id="sndwa" target="_blank" rel="noopener" href="#">WhatsApp</a><a class="btn" id="sndem" target="_blank" rel="noopener" href="#">Email</a><button type="button" id="sndcp">Copy message</button><button type="button" id="sndpdf">Show the PDF</button></div>
   <p class="hint">WhatsApp and email open with this message. The PDF is not added by itself: “Show the PDF” opens its folder, so you can drag it into the chat or the email. <span id="sndno"></span></p>
-  <div class="fa"><button type="button" class="close">Close</button><button type="button" class="primary" id="sndok">Mark as sent</button></div>
+  <div class="fa"><button type="button" class="close">Close</button><button type="button" id="snded">Edit bill</button><button type="button" class="primary" id="sndok">Mark as sent</button></div>
 </div></dialog>
 <div id="toast" role="status" popover="manual"></div>
 

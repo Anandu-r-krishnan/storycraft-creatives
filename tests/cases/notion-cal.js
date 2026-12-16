@@ -31,6 +31,6 @@ await setB({ntCalKinds:T.ORD.ntCalKinds.l.map(x=>'-'+x[0]).join()});T.render();a
 const n=T.ntRows(d).length;one(/Shoot one/).click();await Z(120);eq('a click opens the job, and adds no page',[!$('#vjobs').hidden,T.ntRows(d).length,!!$('#list .shoot[data-id="cj1"]')],[true,n,true]);$('#vback').click();await Z(150);eq('Back leads to the same calendar',[$('#ntdlg').open,T.ntOpen,has(/Shoot one/)],[true,d.id,true]);
 one(/Cal Landlord/).click();await Z(120);eq('a bill to pay opens',[T.ntRows(d).length,$('#xdlg').open],[n,true]);$('#xdlg').close();if(!$('#ntdlg').open){$('#ntb').click();await Z(120)}
 d.lock=true;T.ntDraw();await Z(40);one(/Call the studio/).click();await Z(80);eq('also in a locked database, and a note opens',T.ntOpen,other.id);d.lock=false;
-T.ntGo(d.id);await Z(60);$(`#ntpage [data-day="${t}"]`).click();await Z(80);eq('a click on the empty part of a day still adds a page',T.ntRows(d).length,n+1);
+T.ntGo(d.id);await Z(60);$(`#ntpage [data-day="${t}"]`).click();await Z(80);eq('a click on the empty part of a day asks what to add',[...$$('#calpop button')].map(e=>e.textContent.trim().replace(/^\S+ /,'')),['Page in this calendar','Job','Reminder','Follow-up','Bill to pay','Business expense']);$('#calpop button').click();await Z(80);eq('and can still add a page',T.ntRows(d).length,n+1);
 eq('nothing went wrong',__err,[]);
 await T.ntFlushAll();

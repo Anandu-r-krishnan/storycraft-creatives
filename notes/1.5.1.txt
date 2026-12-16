@@ -1,0 +1,4 @@
+- Claude, or another AI that can run commands on your Mac, can work in the app without screen sharing: add jobs from a message, write reel plans in Story Notes, set reminders, prepare bills. Set it up in Settings, "AI agents".
+- An AI never makes a bill by itself: the bill opens with every detail and the whole invoice, and you create it. Receipts, payments, changed prices and deletions also wait for your yes.
+- Bills can be edited: click Edit in the bills list. If the bill was already sent, it becomes version 2 and the earlier version is kept. Tax invoices that were sent, cancelled bills and bills in a filed return can't be edited.
+- Click a day in the calendar to add a job, a reminder, a follow-up, a bill to pay or a business expense. It works in the Story Notes calendar too.
