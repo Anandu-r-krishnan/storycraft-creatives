@@ -1,0 +1,2 @@
+- Settings, "Look": "Any colour" lets you choose your own colour for the app, beside the six ready ones. It applies at once and is kept on each Mac.
+- Text on and in your colour turns light or dark so that it stays readable.
