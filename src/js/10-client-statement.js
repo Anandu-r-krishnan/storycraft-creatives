@@ -9,14 +9,12 @@ function statementRows(c,allGst){
  return rows.sort((a,b)=>(a.d||'').localeCompare(b.d||'')||b.dr-a.dr);
 }
 function statementPdf(c,from,to,logo){
- const {jsPDF}=window.jspdf,doc=new jsPDF({unit:'pt',format:'a4'}),W=doc.internal.pageSize.getWidth(),b=B(),p=profOf(c)||{name:c},tc=hexRgb(b.color),all=statementRows(c);
+ const b=B(),doc=pdfDoc(b),W=doc.internal.pageSize.getWidth(),p=profOf(c)||{name:c},tc=hexRgb(b.color),all=statementRows(c);
  let open=0;for(const r of all)if((r.d||'')<from)open=r2(open+r.dr-r.cr);
  const K=curOf(c),fm=v=>fmtIn(v,K);let bal=open;const body=[['',T('Opening balance'),'','',fm(open)]];
  for(const r of all.filter(r=>(r.d||'')>=from&&(r.d||'')<=to)){bal=r2(bal+r.dr-r.cr);body.push([fmt(r.d),T(r.t),r.dr?fm(r.dr):'',r.cr?fm(r.cr):'',(bal<0?'-':'')+fm(Math.abs(bal))])}
- if(logo){const hh=70,w=logo.w/logo.h*hh;doc.addImage(logo.url,'PNG',34,20,w,hh)}
- doc.setFont('helvetica','bold');doc.setFontSize(20);doc.setTextColor(...tc);doc.text('STATEMENT OF ACCOUNT',W-40,50,{align:'right'});
- doc.setFontSize(10);doc.setTextColor(21,22,26);doc.text(T(p.billName||p.name||c),W-40,70,{align:'right'});doc.setFont('helvetica','normal');doc.setTextColor(95);doc.text(T(`${fmt(from)} to ${fmt(to)}`),W-40,84,{align:'right'});doc.text(T(b.legal||biz),40,108);
- doc.autoTable({startY:120,head:[['Date','Particulars',`Charged${K!=='INR'?' ('+K+')':''}`,'Received','Balance']],body,margin:{left:40,right:40},styles:{fontSize:9,cellPadding:5},headStyles:{fillColor:tc,textColor:255},columnStyles:{0:{cellWidth:72},2:{halign:'right',cellWidth:72},3:{halign:'right',cellWidth:72},4:{halign:'right',cellWidth:80}}});
+ const y0=pdfTop(doc,b,logo,{title:'STATEMENT OF ACCOUNT',size:20,y:50,h:70,ry:70,end:108,biz,rows:[{t:T(p.billName||p.name||c),b:1},{t:T(`${fmt(from)} to ${fmt(to)}`),c:[95]}]});doc.setFont('helvetica','normal');doc.setFontSize(10);doc.setTextColor(95);doc.text(T(b.legal||biz),40,y0);
+ doc.autoTable({startY:y0+12,head:[['Date','Particulars',`Charged${K!=='INR'?' ('+K+')':''}`,'Received','Balance']],body,margin:{left:40,right:40},styles:{fontSize:9,cellPadding:5},headStyles:{fillColor:tc,textColor:headInk(tc)},columnStyles:{0:{cellWidth:72},2:{halign:'right',cellWidth:72},3:{halign:'right',cellWidth:72},4:{halign:'right',cellWidth:80}}});
  let y=doc.lastAutoTable.finalY+20;doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setTextColor(21,22,26);doc.text(T(bal>0.009?`Balance due: ${pdfMoney(bal,K)}`:bal<-0.009?`Advance with us (client credit): ${pdfMoney(-bal,K)}`:'Nothing due. Thank you!'),W-40,y,{align:'right'});
  /* the app counts this work with the GST of its bill; a statement has only what is charged so far */
  const un=r2(clientMoney(c).it.filter(x=>x.ub&&!x.est&&(x.date||'')<=to).reduce((a,x)=>a+x.amt,0));if(un>0.009&&bal>0.009){doc.setFont('helvetica','normal');doc.setFontSize(9.5);doc.setTextColor(95);doc.text(T(`Includes ${pdfMoney(un,K)} of work not billed yet${b.gstReg&&K==='INR'?', before GST':''}`),W-40,y+16,{align:'right'});y+=14}

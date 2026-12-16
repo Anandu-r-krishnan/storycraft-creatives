@@ -26,10 +26,10 @@ const T=v=>String(v??'').replace(/₹/g,'Rs. ').replace(/[–—]/g,'-').replace
 /* the same for a text of several lines: T alone takes the line ends out */
 const TL=v=>String(v??'').split('\n').map(T).join('\n');
 function buildPdf(client,from,to,list,withPay,withRev){
- const {jsPDF}=window.jspdf,doc=new jsPDF({unit:'pt',format:'a4'}),W=doc.internal.pageSize.getWidth();
+ const b=B(),doc=pdfDoc(b),W=doc.internal.pageSize.getWidth(),rc=hexRgb(b.repColor);
  const reels=list.flatMap(s=>s.reels||[]),done=reels.filter(r=>r.delivered).length;
- doc.setFillColor(224,50,43);doc.rect(0,0,W,64,'F');
- doc.setTextColor(255);doc.setFont('helvetica','bold');doc.setFontSize(20);doc.text(T(biz),40,40);
+ doc.setFillColor(...rc);doc.rect(0,0,W,64,'F');
+ lumOf(rc)>.5?doc.setTextColor(21,22,26):doc.setTextColor(255);doc.setFont('helvetica','bold');doc.setFontSize(20);doc.text(T(biz),40,40);
  doc.setTextColor(21,22,26);doc.setFontSize(16);doc.text('Work summary for '+T(client),40,100);
  doc.setFont('helvetica','normal');doc.setFontSize(10.5);doc.setTextColor(90);
  doc.text(`Period: ${T(fmt(from))} to ${T(fmt(to))}     Prepared on ${T(fmt(today()))}`,40,118);
