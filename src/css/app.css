@@ -203,7 +203,7 @@ dialog.page{position:static;display:none;width:100%;max-width:none;margin:0;bord
 dialog.page[open]{display:block}
 dialog.page h3,dialog.page .close{display:none}
 dialog.page .fa:not(:has(button:not(.close))){display:none}
-dialog.page .hd{justify-content:flex-end}
+dialog.page .hd{justify-content:flex-end}dialog.page .hd:not(:has(>:not(h3))){display:none}
 .xsum{display:flex;flex-wrap:wrap;gap:6px 16px;margin:0 0 6px;font-size:13px}.dbar{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;margin-bottom:14px}
 .mnav{display:flex;gap:6px;align-items:center}
 .mnav input{width:auto}
@@ -468,7 +468,8 @@ details.rbar.rbar{border:1px solid color-mix(in srgb,var(--warn) 40%,var(--line)
 /* bill numbers: a click opens the bill; the number of a cancelled one is struck through */
 .bno{all:unset;cursor:pointer;font:inherit;color:inherit;white-space:nowrap;text-decoration:underline;text-decoration-color:color-mix(in srgb,currentColor 35%,transparent);text-underline-offset:3px}.bno:hover{text-decoration-color:currentColor}.bno:focus-visible{outline:2px solid var(--brand);outline-offset:2px;border-radius:4px}
 .bno.pay{padding:3px 9px;border-radius:999px;font-size:12px;font-weight:600;text-decoration:none}.bno.pay:hover{text-decoration:underline}.bno.hint{font-size:13px;color:var(--mute)}.brow .bno{font-weight:700}
-.bno.x,.bno.x:hover{text-decoration:none;color:var(--mute)}.bno.x span,s{text-decoration:line-through;text-decoration-thickness:1.5px}.bno.pay.x{background:var(--soft);color:var(--mute)}
+:root button.bno{min-height:0;box-shadow:none;transform:none}:root button.bno:not(.pay),:root button.bno:not(.pay):hover{background:none;border:0;padding:0;border-radius:4px;color:inherit}:root button.bno.hint,:root button.bno.hint:hover{color:var(--mute)}:root button.bno.pay{border-color:transparent}:root button.bno.pay:hover{border-color:currentColor}
+:root button.bno.x,:root button.bno.x:hover{text-decoration:none;color:var(--mute)}.bno.x span,s{text-decoration:line-through;text-decoration-thickness:1.5px}.bno.pay.x{background:var(--soft);color:var(--mute)}
 /* the one next step on a job card, beside “View details” */
 .brief .steps{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin-left:auto}.brief .steps .jtog{margin-left:0}.stepw{color:var(--mute)}
 button.next{background:var(--btn-h);border-color:var(--brand);font-weight:600}
@@ -477,4 +478,14 @@ details.more{position:relative;display:inline-block}.clist .more>summary,.more>s
 .more>div{position:absolute;right:0;top:calc(100% + 6px);z-index:6;display:grid;gap:4px;min-width:168px;padding:8px;background:var(--surf);border:1px solid var(--line);border-radius:12px;box-shadow:0 18px 40px rgba(0,0,0,.35)}.more>div button{justify-content:flex-start;text-align:left;width:100%}
 /* receipts: one line for each bill or job */
 .bg{border-bottom:1px solid var(--line);padding:6px 0}.bg:last-child{border-bottom:0}.bgh{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}.bgh>label{display:flex;flex:1 1 240px;gap:10px;align-items:flex-start;font-weight:400;margin:0}.bgh>label>span{display:grid;gap:1px}.bgh .bgc{width:18px;min-height:18px;margin-top:2px;flex:none;accent-color:var(--brand)}.bgh .amt{font-variant-numeric:tabular-nums}.bgh .gamt{width:130px;min-height:34px;padding:4px 8px;font-size:14px;text-align:right}.bgi{margin:6px 0 4px 28px;padding-left:10px;border-left:2px solid var(--line)}
-#toast button{margin-left:12px;vertical-align:middle}.sndb{margin:4px 0 8px}.done{color:var(--ok)}
+#toast button{margin-left:12px;vertical-align:middle}.sndb{margin:4px 0 8px}.sndb>*,.sndb a.btn{min-height:40px;font-size:14px;padding:0 14px;border-radius:10px}.done{color:var(--ok)}
+/* drop-downs have the height and the arrow of every other field */
+:root select{-webkit-appearance:none;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='m1 1.5 5 5 5-5' fill='none' stroke='%238a8f98' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;padding-right:32px;text-overflow:ellipsis}
+.lrow{display:flex;gap:8px;align-items:center;justify-content:space-between;min-height:24px}.lrow button{min-height:24px;padding:0 8px;font-size:12px}
+/* a card that opens: Due soon on the Dashboard, Monthly clients on the Jobs page */
+.fold>summary{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;cursor:pointer;list-style:none}.fold>summary::-webkit-details-marker{display:none}.fold>summary::before{content:"›";width:12px;color:var(--mute);font-size:18px;line-height:1;transition:transform .15s}.fold[open]>summary::before{transform:rotate(90deg)}.fold>summary h2{margin:0}.fold[open]>summary{margin-bottom:10px}.fold>summary .grow{flex:1}
+.card:has(>.fold:not([open])){padding-block:12px}
+/* due lists: name, what is due, amount and buttons */
+.duel li{gap:12px}.duel .amt{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;justify-content:flex-end}.duel .dam{font-variant-numeric:tabular-nums;font-weight:600;margin-right:4px;color:var(--ink)}
+.dsec{margin:0 0 18px}.dsec>h4{margin:0 0 4px;font-size:15px}.dsec:last-child{margin-bottom:0}.inl{display:inline-flex;gap:8px;align-items:center;font-size:13px;color:var(--mute);font-weight:500}.inl select{width:auto}
+#rmlist .rmh .acts{justify-content:flex-end}#rmsum{margin-bottom:18px}p.owe:empty{display:none}#plans td.mst{white-space:nowrap}.owed .led details,.rmc .led details{flex:1}.owed .led details>summary .amt{margin-left:auto}

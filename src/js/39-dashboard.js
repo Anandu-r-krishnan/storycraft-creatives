@@ -39,7 +39,7 @@ const sumBy=(l,m,cat)=>r2(l.filter(x=>x.m===m&&(!cat||x.cat===cat)).reduce((a,x)
 let dsel=null;
 function drawDash(){
  if(!$('#vdash')||$('#vdash').hidden)return;drawDashLeads();
- drawDue('#ddue');
+ drawDueCard();
  const L=ledger(),cur=today().slice(0,7);if(!dsel)dsel=cur;$('#dmon').value=dsel;
  const ms=lastMonths(dsel>cur?dsel:cur,12);
  const rows=ms.map(m=>{const i=sumBy(L.inc,m),o=sumBy(L.out,m);return {m,work:r2(L.work[m]||0),billed:r2(L.billed[m]||0),i,svc:sumBy(L.inc,m,'Services'),rb:sumBy(L.inc,m,'Reimbursements'),st:sumBy(L.out,m,'Staff pay'),je:sumBy(L.out,m,'Job expenses'),be:sumBy(L.out,m,'Business expenses'),o,net:r2(i-o)}});
@@ -86,7 +86,7 @@ function xWhen(show){const l=$('#xwhen').value==='later';$('#xwhenl').classList.
  if(later){$('#pbvl').innerHTML=[...new Set(payables.map(p=>p.vendor).filter(Boolean))].map(n=>`<option value="${esc(n)}">`).join('');if(!$('#xdue').value)$('#xdue').value=addDays($('#xdate').value||today(),7)}}
 $('#xwhen').addEventListener('change',()=>xWhen(true));
 $('#dpb').addEventListener('click',()=>$('#pbl').click());
-$('#dcal').addEventListener('click',()=>{calOn=true;$('#calt').setAttribute('aria-pressed','true');owedOpen=false;showView('jobs');render();$('#cal').scrollIntoView({block:'start'})});
+$('#dcal').addEventListener('click',()=>$('#calb').click());
 $('#xfrm').addEventListener('submit',async e=>{e.preventDefault();
  const amount=num($('#xamt').value);if(!(amount>0)){toast('Enter the amount');return}
  if(!xEdit&&!payingPb&&$('#xwhen').value==='later'&&!$('#xwhenl').classList.contains('hide')){
@@ -102,10 +102,10 @@ $('#xfrm').addEventListener('submit',async e=>{e.preventDefault();
  if(await commit(ch)){$('#xdlg').close();dsel=mOf(c.date);drawDash();if(pp&&$('#pbdlg').open)drawPb();toast(pp?left?`Part payment to ${pp.vendor} saved; ₹${inr(left)} still to pay`:`Paid ${pp.vendor}; added to business expenses${pp.repeat?' and the next one is scheduled':''}`:xEdit?'Business expense updated':'Business expense added');xEdit=null}
 });
 
-const PAGES={remind:['Reminders','Bills that are due to be created, client by client'],book:['Cash & bank','Every rupee in and out, with a running balance'],search:['Search everything','Find any client, job, bill, receipt or lead'],collect:['Collect payments','Who owes you money, with one-click reminders'],profit:['Profit','What each client and job earns you after staff and expenses'],taxsum:['Tax summary','GST by month, a rough income tax estimate and your TDS credit'],iex:['Import & export','Excel sheets for each part of your records, or everything at once'],dash:['Dashboard','Monthly income, expenses and profit'],jobs:['Jobs','Shoots, editing, deliveries and payments'],team:['Team & pay','Staff work, salaries and staff payments'],clients:['Clients','Client profiles, compliance details and default payments'],bills:['Bills','Invoices, tax invoices and reimbursement bills'],pays:['Amount received','Amounts received from clients, with receipts'],paid:['Amount paid','Staff payments, job expenses and business bills you have paid'],payables:['Bills to pay','Rent, equipment, software and other bills you owe'],quotes:['Quotations','Quotes that turn into jobs and bills'],rep:['Client reports','Work summaries to send to clients'],leads:['Leads (CRM)','Enquiries, follow-ups, contact history and where your work comes from'],set:['Settings','Business, bank, GST, employees and data folder']};
-const PD={leads:'#leadsdlg',payables:'#pbdlg',quotes:'#qdlg',clients:'#cdlg',bills:'#ldlg',pays:'#pldlg',paid:'#pidlg',iex:'#iedlg',search:'#srdlg',collect:'#colldlg',profit:'#pfdlg',book:'#cbdlg',remind:'#rmdlg',taxsum:'#txdlg',rep:'#rdlg',set:'#sdlg'};
+const PAGES={remind:['Reminders','Only what is due today or overdue'],due:['Due soon','What is late, what is due today and what comes next'],cal:['Calendar','Shoots, deliveries, bills and follow-ups, day by day'],book:['Cash & bank','Every rupee in and out, with a running balance'],search:['Search everything','Find any client, job, bill, receipt or lead'],collect:['Collect payments','Who owes you money, with one-click reminders'],profit:['Profit','What each client and job earns you after staff and expenses'],taxsum:['Tax summary','GST by month, a rough income tax estimate and your TDS credit'],iex:['Import & export','Excel sheets for each part of your records, or everything at once'],dash:['Dashboard','Monthly income, expenses and profit'],jobs:['Jobs','Shoots, editing, deliveries and payments'],team:['Team & pay','Staff work, salaries and staff payments'],clients:['Clients','Client profiles, compliance details and default payments'],bills:['Bills','Invoices, tax invoices and reimbursement bills'],pays:['Amount received','Amounts received from clients, with receipts'],paid:['Amount paid','Staff payments, job expenses and business bills you have paid'],payables:['Bills to pay','Rent, equipment, software and other bills you owe'],quotes:['Quotations','Quotes that turn into jobs and bills'],rep:['Client reports','Work summaries to send to clients'],leads:['Leads (CRM)','Enquiries, follow-ups, contact history and where your work comes from'],set:['Settings','Business, bank, GST, employees and data folder']};
+const PD={due:'#dudlg',cal:'#caldlg',leads:'#leadsdlg',payables:'#pbdlg',quotes:'#qdlg',clients:'#cdlg',bills:'#ldlg',pays:'#pldlg',paid:'#pidlg',iex:'#iedlg',search:'#srdlg',collect:'#colldlg',profit:'#pfdlg',book:'#cbdlg',remind:'#rmdlg',taxsum:'#txdlg',rep:'#rdlg',set:'#sdlg'};
 const GRP=[
- {k:'work',tabs:[['jobs','Jobs','[data-view="jobs"]'],['clients','Clients','#cli'],['leads','Leads','#crm'],['quotes','Quotations','#quo']]},
+ {k:'work',tabs:[['jobs','Jobs','[data-view="jobs"]'],['due','Due soon','#dub'],['cal','Calendar','#calb'],['clients','Clients','#cli'],['leads','Leads','#crm'],['quotes','Quotations','#quo']]},
  {k:'money',tabs:[['bills','Bills','#bills'],['pays','Received','#pays'],['paid','Paid','#paid'],['payables','Bills to pay','#pbl'],['collect','Collect payments','#cpb'],['book','Cash & bank','#cbb']]},
  {k:'insights',tabs:[['profit','Profit','#pfb'],['taxsum','Tax summary','#txb'],['rep','Client reports','#rep']]}];
 const lastTab={};
@@ -123,7 +123,7 @@ function showView(v){
  document.querySelectorAll('.nav [data-view],.nav [data-pg]').forEach(b=>b.setAttribute('aria-current',(b.dataset.view||b.dataset.pg)===v?'page':'false'));
  $('#vtitle').textContent=PAGES[v][0];$('#vsub').textContent=PAGES[v][1];
  $('#tpay').classList.toggle('hide',v!=='team');$('#add').classList.toggle('hide',v!=='jobs'&&v!=='dash');
- if(v==='dash')drawDash();if(v==='jobs'){drawDue('#due');drawOwed();if(listOld)drawList()}if(v==='team')drawEcal();
+ if(v==='dash')drawDash();if(v==='jobs'){drawOwed();if(listOld)drawList()}if(v==='team')drawEcal();
  window.scrollTo(0,0);
 }
 for(const[k,s]of Object.entries(PD)){const d=$(s);d.classList.add('page');d.classList.remove('wide');$('#vpage').appendChild(d);

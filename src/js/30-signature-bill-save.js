@@ -39,7 +39,8 @@ function invoicePdf(inv,logo,imgs){
  if(logo){const h=86,w=logo.w/logo.h*h;doc.addImage(logo.url,'PNG',34,20,w,h);}
  doc.setFont('helvetica','bold');doc.setFontSize(22);doc.setTextColor(...tc);doc.text(inv.kind==='quote'?'QUOTATION':inv.kind==='cn'?'CREDIT NOTE':inv.kind==='reimb'?'REIMBURSEMENT BILL':inv.tax?'TAX INVOICE':'INVOICE',W-40,52,{align:'right'});
  doc.setFontSize(10);ink();
- [[inv.kind==='quote'?'Quote no':inv.kind==='cn'?'Credit note no':inv.kind==='reimb'?'Bill no':'Invoice no',inv.no],['Date',fmt(inv.date)],...(inv.ref?[['Against invoice',inv.ref]]:[]),...(inv.due?[[inv.kind==='quote'?'Valid till':'Due date',fmt(inv.due)]]:[])].forEach(([l,v],i)=>{doc.setFont('helvetica','normal');grey();doc.text(T(l)+':',W-140,72+i*14,{align:'right'});doc.setFont('helvetica','bold');ink();doc.text(T(v),W-40,72+i*14,{align:'right'})});
+ [[inv.kind==='quote'?'Quote no':inv.kind==='cn'?'Credit note no':inv.kind==='reimb'?'Bill no':'Invoice no',inv.no],['Date',fmt(inv.date)],...(inv.ref?[['Against invoice',inv.ref]]:[]),...(inv.due?[[inv.kind==='quote'?'Valid till':'Due date',fmt(inv.due)]]:[])].forEach(([l,v],i)=>{doc.setFont('helvetica','normal');grey();doc.text(T(l)+':',W-140,72+i*14,{align:'right'});doc.setFont('helvetica','bold');ink();doc.text(T(v),W-40,72+i*14,{align:'right'});
+  if(!i&&inv.cancelled){doc.setDrawColor(21,22,26);doc.setLineWidth(1);doc.line(W-41-doc.getTextWidth(T(v)),68.7,W-39,68.7)}});
  y=118;
  const block=(x,title,lines)=>{doc.setFont('helvetica','bold');doc.setFontSize(9);doc.setTextColor(...tc);doc.text(title.toUpperCase(),x,y);let yy=y+15;doc.setFontSize(10);
   lines.filter(l=>l&&String(l[1]??l).trim()).forEach((l,i)=>{const [t,bold]=Array.isArray(l)?l:[l,i===0];doc.setFont('helvetica',bold?'bold':'normal');bold?ink():grey();doc.splitTextToSize(T(t),W/2-60).forEach(s=>{doc.text(s,x,yy);yy+=13})});return yy};
@@ -75,7 +76,7 @@ function invoicePdf(inv,logo,imgs){
  if(inv.tax||(pdfSig&&!inv.draft&&inv.kind!=='quote')){doc.setFont('helvetica','normal');doc.setFontSize(9.5);doc.text(T('For '+(b.legal||inv.biz)),W-40,y+6,{align:'right'});if(!inv.draft&&inv.kind!=='quote')sigDraw(doc,W-40,y+10,130,28);doc.text('Authorised signatory',W-40,y+46,{align:'right'})}
  for(const im of imgs||[]){doc.addPage();doc.setFont('helvetica','bold');doc.setFontSize(11);ink();doc.text(T('Supporting document: '+im.label),40,50);const s=Math.min((W-80)/im.w,(H-130)/im.h);doc.addImage(im.url,'JPEG',40,64,im.w*s,im.h*s)}
  const pages=doc.getNumberOfPages();
- for(let i=1;i<=pages;i++){doc.setPage(i);doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(150);doc.text(`${T(inv.no)} · This is a computer-generated ${inv.kind==='quote'?'quotation':inv.kind==='cn'?'credit note':inv.kind==='reimb'?'bill':'invoice'}.${pages>1?` · Page ${i} of ${pages}`:''}`,W/2,H-24,{align:'center'});stamp(doc,inv.draft?'DRAFT':inv.cancelled?'CANCELLED':'')}
+ for(let i=1;i<=pages;i++){doc.setPage(i);doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(150);const ft=`${T(inv.no)} · This is a computer-generated ${inv.kind==='quote'?'quotation':inv.kind==='cn'?'credit note':inv.kind==='reimb'?'bill':'invoice'}.${pages>1?` · Page ${i} of ${pages}`:''}`;doc.text(ft,W/2,H-24,{align:'center'});if(inv.cancelled){const x=W/2-doc.getTextWidth(ft)/2;doc.setDrawColor(150);doc.setLineWidth(.7);doc.line(x,H-26.7,x+doc.getTextWidth(T(inv.no)),H-26.7)}stamp(doc,inv.draft?'DRAFT':inv.cancelled?'CANCELLED':'')}
  return doc;
 }
 function billRecord(){

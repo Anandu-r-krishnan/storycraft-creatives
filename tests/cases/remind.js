@@ -27,7 +27,7 @@ await page('#bills');eq('bills page: the clients waiting for a bill come first',
 await page('#cpb');ok('collect payments: the amount with GST and the days late',/To bill ₹5,900\.00 · 2 items · oldest \d+ days late/.test($$('#cplist>li').find(name(A)).innerText),$$('#cplist>li').find(name(A)).innerText);
 await page('#rmb');eq('reminders page: still one entry for each client',[$$('#rmlist .rmc').filter(name(A)).length,$$('#rmlist .rmc').filter(name(P)).length],[1,1]);
 T.showView('jobs');T.render();$('#list .shoot[data-id="'+j1.id+'"] .jsum').click();await Z(100);{const c=$('#list .shoot[data-id="'+j1.id+'"]');ok('opened job card lists the items and the GST',/Bill to create/.test(c.innerText)&&c.querySelectorAll('.rbar li:not(.rgst)').length===2&&/GST 18%/.test(c.querySelector('.rgst').textContent),c.innerText)}
-ok('due soon has no bill reminder',!$$('#due [data-rbill],#ddue [data-rbill]').length);
+await page('#dub');eq('due soon has the same reminders',$$('#dulist [data-rbill]').map(b=>b.dataset.rbill).sort(),[P,A].sort());
 
 // 2. windows: the bill opens on top, and the window below keeps what was typed
 T.openClientPage(A);await Z(100);await opens('client page',$('#cpbody [data-rbill]'),A,due);ok('the client page stays open below',$('#cpdlg').open);await shut();$('#cpdlg').close();

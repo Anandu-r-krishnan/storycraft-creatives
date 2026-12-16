@@ -14,6 +14,8 @@
   <button id="set" data-pg="set" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>Settings</button>
   <div class="navhid" hidden>
   <button data-view="jobs" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3"/></svg>Jobs</button>
+  <button id="dub" data-pg="due" aria-current="false">Due soon</button>
+  <button id="calb" data-pg="cal" aria-current="false">Calendar</button>
   <button id="cli" data-pg="clients" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="12" cy="10" r="3"/><path d="M8 17c.8-1.8 2.2-2.6 4-2.6s3.2.8 4 2.6"/></svg>Clients</button>
   <button id="crm" data-pg="leads" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18l-7 8.5V19l-4 2v-8.5z"/></svg>Leads (CRM)</button>
   <button id="quo" data-pg="quotes" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h5M9 8h3"/></svg>Quotations</button>
@@ -42,8 +44,8 @@
  <div id="shellbox" class="note" hidden></div>
  <div id="vdash">
   <div class="dbar"><div class="mnav"><button type="button" id="dprev" aria-label="Previous month">‹</button><input type="month" id="dmon" aria-label="Month"><button type="button" id="dnext" aria-label="Next month">›</button></div><span class="acts"><button type="button" id="dcal">Calendar</button><button type="button" id="dpb">Bills to pay</button><button type="button" id="dca">Accounts for CA</button><button type="button" class="primary" id="dadd">+ Business expense</button></span></div>
-  <section class="card team due" id="ddue" hidden></section>
   <div class="stats" id="dkpi"></div>
+  <section class="card team due" id="ddue" hidden></section>
   <section class="card"><div class="ch"><h2>Income and expenses, last 12 months</h2><div class="lg"><span class="li">Income received</span><span class="lo">Expenses</span></div></div><div class="chart" id="dchart"></div></section>
   <div class="two">
    <section class="card"><div class="ch"><h2>Income · <span id="dml"></span></h2></div><div id="dinc"></div></section>
@@ -53,7 +55,6 @@
   <section class="card team"><div class="ch"><h2>Monthly summary</h2><span class="hint">Click a month to see its details</span></div><div class="scroll" id="dtable"></div></section>
  </div>
  <div id="vjobs" hidden>
-  <section class="card team due" id="due" hidden></section>
   <div class="stats" id="stats"></div>
   <section class="card team owed" id="owed" hidden></section>
   <div class="fbox">
@@ -66,12 +67,10 @@
     <button data-f="unpaid" aria-pressed="false">Amount due</button>
     <button data-f="up" aria-pressed="false">Upcoming</button>
    </div>
-   <button type="button" id="calt" aria-pressed="false">Calendar</button>
    <select id="who" aria-label="Person"><option value="">Everyone</option></select>
   </div>
   <div class="bar" id="jbar2"><select id="sort" aria-label="Sort jobs"><option value="added">Newest added first</option><option value="addedo">Oldest added first</option><option value="date">Job date, latest first</option><option value="dateo">Job date, earliest first</option><option value="client">Client A to Z</option><option value="work">Work type</option><option value="due">Delivery due soonest</option></select><select id="fcl" aria-label="Client"><option value="">All clients</option></select><select id="fwt" aria-label="Work type"><option value="">All work types</option><option value="shoot">Shoot + edit</option><option value="shootonly">Shoot only</option><option value="edit">Edit only</option></select><label>Job date from <input type="date" id="jfrom"></label><label>to <input type="date" id="jto"></label><button type="button" class="sm ghost" id="jclr">Clear</button></div>
   </div>
-  <section class="card" id="cal" hidden></section>
   <section class="team card" id="plans" hidden></section>
   <div id="list"></div>
  </div>

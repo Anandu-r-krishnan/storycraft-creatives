@@ -65,13 +65,16 @@ function psync(){
  document.querySelectorAll('.c_tier2').forEach(e=>e.classList.toggle('hide',b2!=='fixed'&&b2!=='day'));
  $('#c_jobWhent').textContent=b==='monthly'?'When work outside the plan is billed':'When the bill is made';jobWhenSync();
 }
-function checkIds(){
- const g=$('#c_gstin').value.trim(),p=$('#c_pan').value.trim(),w=[];
- if(p&&!/^[A-Z]{5}[0-9]{4}[A-Z]$/.test(p))w.push('PAN is usually 10 characters, like ABCDE1234F.');
+/* What looks wrong in a GSTIN and a PAN, in words. The last character of a GSTIN is worked out from the other 14, so one wrong character is found */
+const gstCheck=g=>{const A='0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';let t=0;for(let i=0;i<14;i++){const v=A.indexOf(g[i])*(i%2+1);t+=Math.floor(v/36)+v%36}return A[(36-t%36)%36]};
+function idWarn(g,p){g=(g||'').trim().toUpperCase();p=(p||'').trim().toUpperCase();const w=[],pan=/^[A-Z]{5}[0-9]{4}[A-Z]$/.test(p);
+ if(p&&!pan)w.push('PAN is usually 10 characters, like ABCDE1234F.');
  if(g&&!/^[0-9]{2}[A-Z0-9]{13}$/.test(g))w.push('GSTIN is usually 15 characters, starting with the 2-digit state code.');
- if(g&&p&&/^[0-9]{2}[A-Z0-9]{13}$/.test(g)&&g.slice(2,12)!==p)w.push('The PAN inside this GSTIN doesn’t match the PAN entered.');
- $('#cwarn').textContent=w.join(' ');
-}
+ else if(g){if(gstCheck(g)!==g[14])w.push('The last character of this GSTIN does not fit the others, so one character is probably wrong. Compare it with the GST certificate.');if(pan&&g.slice(2,12)!==p)w.push('The PAN inside this GSTIN doesn’t match the PAN entered.')}
+ return w}
+function checkIds(){$('#cwarn').textContent=idWarn($('#c_gstin').value,$('#c_pan').value).join(' ')}
+/* your own details, checked before a tax bill goes out */
+function ownWarn(b=B()){const w=b.gstin?idWarn(b.gstin,b.pan):['Your GSTIN is missing.'],a=(b.address||'').trim().split('\n')[0].trim();if(!a||/^address\W*$/i.test(a))w.push('Your address is not filled in.');return w}
 ['#c_gstin','#c_pan','#c_tan','#c_cin'].forEach(id=>$(id).addEventListener('input',e=>{const el=e.target,pos=el.selectionStart;el.value=el.value.toUpperCase();el.setSelectionRange(pos,pos);checkIds()}));
 ['#c_bill','#c_bill2'].forEach(id=>$(id).addEventListener('change',psync));
 function pchips(){const v=($('#c_pause').value||'').split(',').filter(Boolean).sort();$('#c_pchips').innerHTML=v.length?v.map(m=>`<button type="button" data-m="${esc(m)}" aria-label="Resume ${esc(mLabel(m))}">${esc(mLabel(m))} ×</button>`).join(''):'<span class="hint">None</span>'}

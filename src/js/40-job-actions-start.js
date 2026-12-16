@@ -8,6 +8,9 @@ $('#who').addEventListener('change',render);
 ['#sort','#fcl','#fwt','#jfrom','#jto'].forEach(id=>$(id).addEventListener('change',render));
 $('#jclr').addEventListener('click',()=>{resetJF();$('#sort').value='added';$('#who').value='';$('#q').value='';setFilter('all');render()});
 document.querySelectorAll('.fil button').forEach(b=>b.addEventListener('click',()=>{owedOpen=false;setFilter(b.dataset.f);render()}));
+/* everything that is not delivered yet, delivered today. Undo puts each item back as it was */
+async function allDelivered(s){const t=today(),was=new Map((s.reels||[]).map(r=>[r.id,r.delivered||''])),done=s.doneOn||'',n=(s.reels||[]).filter(r=>!r.delivered).length;
+ if(await commit({id:s.id,base:s,mine:{...s,reels:(s.reels||[]).map(r=>r.delivered?r:{...r,delivered:t}),doneOn:done||t}}))toast(`${s.client}: ${n?n+' '+itemWord(s.reels,n):'job'} marked delivered today`,['Undo',()=>{const x=shoots.find(y=>y.id===s.id);if(x)commit({id:x.id,base:x,mine:{...x,reels:(x.reels||[]).map(r=>was.has(r.id)?{...r,delivered:was.get(r.id)}:r),doneOn:done}})}])}
 $('#list').addEventListener('click',async e=>{
  if(e.target.id==='lmore'){listN+=100;drawList();return}
  const sum=e.target.closest('.jsum');
@@ -26,9 +29,7 @@ $('#list').addEventListener('click',async e=>{
  if(a==='receipt')return payJob(s);
  if(a==='bill')return openBill(s.client,{job:s.id});
  if(a==='send'){const i=invoices.find(x=>x.id===b.dataset.b);return i&&openSend(i)}
- /* everything that is not delivered yet, delivered today; Undo puts each item back as it was */
- if(a==='all'){const t=today(),was={reels:s.reels,doneOn:s.doneOn||''},n=(s.reels||[]).filter(r=>!r.delivered).length;
-  if(await up({...s,reels:(s.reels||[]).map(r=>r.delivered?r:{...r,delivered:t}),doneOn:s.doneOn||t}))toast(`${s.client}: ${n?n+' '+itemWord(s.reels,n):'job'} marked delivered today`,['Undo',()=>{const x=shoots.find(y=>y.id===s.id);if(x)commit({id:x.id,base:x,mine:{...x,reels:x.reels.map(r=>{const o=(was.reels||[]).find(y=>y.id===r.id);return o?{...r,delivered:o.delivered||''}:r}),doneOn:was.doneOn}})}]);return}
+ if(a==='all')return allDelivered(s);
  if(a==='paid'&&await up({...s,pay:'Paid',paidOn:s.paidOn||today(),got:String(jobTotal(s)||num(s.got)),reels:(s.reels||[]).map(r=>({...r,paid:r.paid||today(),paidAmt:String(reelVal(s,r))})),expenses:(s.expenses||[]).map(x=>({...x,paid:x.paid||today(),paidAmt:x.amount}))}))toast('Marked fully paid');
  if(a==='del'){
   if(armed!==s.id){armed=s.id;render();setTimeout(()=>{if(armed===s.id){armed=null;render()}},4000)}

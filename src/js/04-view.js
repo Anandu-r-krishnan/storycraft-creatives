@@ -1,7 +1,7 @@
 /* ---------- view ---------- */
 function names(){return [...new Set([...staff,...shoots.flatMap(s=>[shotOf(s),editOf(s)])])].filter(n=>n&&n!=='Me'&&n!=='Client')}
 function clients(){return [...new Set([...shoots.map(s=>(s.client||'').trim()),...allPlans().map(p=>p.client),...profiles.map(p=>p.name)].filter(Boolean))].sort((a,b)=>a.localeCompare(b))}
-let owedOpen=false,dueAll=false;
+let owedOpen=false;
 function stats(){
  const reels=shoots.flatMap(s=>s.reels||[]),done=reels.filter(r=>r.delivered).length;
  const o=owedAll(),out=o.all;
@@ -61,12 +61,13 @@ function reminderText(c){const it=owedItems(c).filter(x=>!x.ub),t=r2(it.reduce((
 async function copyReminder(c){const all=owedItems(c);if(all.every(x=>x.ub)){toast(all.length?`${c} has no billed amount to pay yet. Create the bill first.`:`Nothing is due from ${c}.`);return}
  const t=reminderText(c);try{await navigator.clipboard.writeText(t);toast('Reminder for '+c+' copied. Paste it into WhatsApp or email.')}catch(e){showPreviewText('Reminder for '+c,t)}}
 function showPreviewText(title,t){$('#pvt').textContent=title;$('#pvh').textContent='Select the text and copy it.';$('#pvsave').classList.add('hide');$('#pvmsg').classList.add('hide');$('#pvprint').classList.add('hide');$('#pvf').classList.remove('hide');$('#pvf').srcdoc=`<pre style="font:15px system-ui;white-space:pre-wrap;padding:16px">${esc(t)}</pre>`;$('#pvdlg').showModal()}
+/* the name of one line that a client owes, with a number that opens the bill */
+const owedName=x=>{const b=x.bill&&invoices.find(i=>i.id===x.bill);return b?`${x.sub?'Bill':'GST on bill'} ${billNo(b)} · ${esc(fmt(b.date))}`:esc(x.label)};
 function drawOwed(){
  const e=$('#owed');e.hidden=!owedOpen;if(!owedOpen)return;
  const rows=clients().map(clientMoney).filter(x=>x.all>0.009).sort((a,b)=>cInr(b.all,b.c)-cInr(a.all,a.c)),cnt=(n,w)=>n?`${n} ${w}${n===1?'':'s'}`:'';let cc='';
  const on=g=>[cnt(g.filter(y=>y.id).length,'job'),cnt(g.filter(y=>y.m).length,'plan month'),g.some(y=>!y.id&&!y.m)&&'GST'].filter(Boolean).join(', ');
- const bn=x=>{const b=x.bill&&invoices.find(i=>i.id===x.bill);return b?x.sub?`Bill ${billNo(b)} · ${esc(fmt(b.date))}`:`GST on bill ${billNo(b)} · ${esc(fmt(b.date))}`:esc(x.label)};
- const li=x=>x.sub?`<li><details><summary><span><b>${bn(x)}</b><small> · ${on(x.sub)}</small></span><span class="amt">${esc(cmoney(x.amt,cc))}</span></summary><ul class="led">${x.sub.map(li).join('')}</ul></details></li>`:`<li><span><b>${bn(x)}</b>${x.ub&&!x.est?'<small>not billed yet</small>':''}</span><span class="amt">${esc(cmoney(x.amt,cc))}</span></li>`;
+ const li=x=>x.sub?`<li><details><summary><span><b>${owedName(x)}</b><small> · ${on(x.sub)}</small></span><span class="amt">${esc(cmoney(x.amt,cc))}</span></summary><ul class="led">${x.sub.map(li).join('')}</ul></details></li>`:`<li><span><b>${owedName(x)}</b>${x.ub&&!x.est?'<small>not billed yet</small>':''}</span><span class="amt">${esc(cmoney(x.amt,cc))}</span></li>`;
  /* which part of the amount is billed */
  const split=m=>m.due>0.009&&m.open>0.009?`${dueWord(m.c)} ${cmoney(m.due,m.c)} · not billed yet ${cmoney(m.open,m.c)}`:m.due>0.009?dueWord(m.c):'Not billed yet',wait=rows.length&&raiseAll().l.some(r=>r.now.some(x=>x.m));
  e.innerHTML=`<div class="ch"><h2>Outstanding by client</h2><button type="button" class="sm ghost" id="owedx">Close</button></div>${wait?'<p class="hint">A plan month is counted here once its bill is created.</p>':''}${rows.length?rows.map(r=>`<details><summary><span><b>${esc(r.c)}</b> <small class="hint">${esc(split(r))}${clientCredit(r.c)>0.009?' · credit '+esc(cmoney(clientCredit(r.c),r.c)):''}${curOf(r.c)!=='INR'?' · ≈ ₹'+esc(inr(cInr(r.all,r.c))):''}</small> ${raiseChip(r.c)}</span><span class="amt owe">${esc(cmoney(r.all,r.c))}</span></summary>${raiseBar(r.c)}<ul class="led">${(cc=r.c,r.it.map(li).join(''))}</ul><div class="acts"><button type="button" class="sm" data-dr="${esc(r.c)}">Record receipt</button>${r.due>0.009?`<button type="button" class="sm" data-rm="${esc(r.c)}">Copy reminder</button>`:''}<button type="button" class="sm" data-st="${esc(r.c)}">Statement</button><button type="button" class="sm" data-cpg="${esc(r.c)}">Client page</button><button type="button" class="sm ghost" data-cj="${esc(r.c)}">Show jobs</button></div></details>`).join(''):'<p class="hint">Nothing outstanding. Every client is paid up.</p>'}`;
@@ -134,11 +135,6 @@ const raiseSlots=()=>document.querySelectorAll('[data-rc]').forEach(e=>{const wa
 document.addEventListener('click',e=>{const b=e.target.closest?.('[data-rbill]');if(!b)return;e.preventDefault();e.stopPropagation();const d=b.closest('#dlg,#pdlg');
  if(d&&dirty(d)&&!confirm('Some changes here are not saved yet, and the bill is made from what is saved. Create the bill anyway?'))return;
  b.dataset.rbm?billMonth(b.dataset.rbill,b.dataset.rbm):openRaise(b.dataset.rbill)},true);
-function raiseBadge(){const e=$('#rmn'),n=raiseAll().l.filter(r=>r.ready).length;e.hidden=!n;e.textContent=n;e.title=n?`${n} client${n===1?' has':'s have'} bills to create`:''}
-function drawRaise(){{const k=drafts().length;$('#rmall').classList.toggle('hide',!k);$('#rmgo').textContent=k===1?'Check the draft bill':`Check ${k} draft bills`}
- const rs=raiseBy(raiseLim()),t=today(),rd=rs.filter(r=>r.ready),n=x=>`${x} item${x===1?'':'s'}`;
- $('#rmsum').innerHTML=[['Clients to bill',rd.length],[B().gstReg?'To bill, with GST':'To bill','₹'+inr(r2(rd.reduce((a,r)=>a+cInr(r.amt,r.c),0)))],['Clients late',rd.filter(r=>r.late).length],['Coming up, next '+(+B().soonDays||7)+' days',n(rs.reduce((a,r)=>a+r.items.filter(x=>x.d>t).length,0))]].map(([l,v])=>`<div><span>${esc(l)}</span><b>${esc(v)}</b></div>`).join('');
- $('#rmlist').innerHTML=rs.length?rs.map(r=>`<li class="rmc"><div class="rmh"><div><b>${esc(r.c)}</b><span class="hint">${raiseWords(r,r.ready?' to bill':' coming up')}</span></div><b class="rma">${esc(cmoney(r.amt,r.c))}</b><button type="button" class="primary" data-rb="${esc(r.c+'|'+t)}">Create bill</button></div>${raiseLines(r)}</li>`).join(''):'<li><span class="hint">No bills waiting to be created.</span></li>'}
 /* the bill of a reminder. upto: the bill day that was clicked in the calendar */
 const openRaise=(c,upto)=>openBill(c,{upto});
 /* a bill for one plan month, from Monthly clients. The client's other work is in the list too, not ticked */
@@ -148,70 +144,14 @@ let draftQ=null;
 const draftSig=r=>r.c.toLowerCase()+'|'+r.now.map(x=>(x.m||x.id)+(x.part||'')).join();
 const drafts=()=>raiseBy(today()).filter(r=>r.ready&&!r.first.quiet);
 function draftNext(q){draftQ=null;const l=drafts().filter(r=>!q.seen.has(draftSig(r)));
- if(!l.length){if(view==='remind'||$('#rmdlg').open)drawRaise();q.made?toast(`${q.made} bill${q.made===1?'':'s'} created, not sent yet.`,['Open Bills',()=>$('#bills').click()]):toast('No more drafts');return}
+ if(!l.length){if(view==='remind')drawReminders();q.made?toast(`${q.made} bill${q.made===1?'':'s'} created, not sent yet.`,['Open Bills',()=>$('#bills').click()]):toast('No more drafts');return}
  q.seen.add(draftSig(l[0]));openRaise(l[0].c);if(!$('#bdlg').open)return;draftQ=q;$('#bdraft').classList.remove('hide');$('#bdraft span').innerHTML=`<b>Draft for ${esc(l[0].c)}</b>${l.length>1?` · ${l.length-1} more after this`:' · the last one'}`}
 $('#rmgo').addEventListener('click',()=>draftNext({seen:new Set(),made:0}));
 $('#bskip').addEventListener('click',()=>{const q=draftQ;$('#bdlg').close();if(q)draftNext(q)});
 const btick=f=>{document.querySelectorAll('#bjobs input').forEach(i=>i.checked=f(i.dataset.m||i.dataset.j,i.checked));bcalc()};
-/* “Due soon” looks ahead by the Settings number of days. Clicking its heading peeks 1 to 7 days or later, for this session only */
-let peek=null;
-const soonN=()=>peek==null?(+B().soonDays||7):peek,soonLim=()=>peek==='all'?'9999-12-31':addDays(today(),+soonN());
-const soonWords=()=>peek==='all'?'everything coming up':'next '+soonN()+' day'+(soonN()===1?'':'s');
-function dueItems(){
- const t=today(),lim=soonLim(),out=[],nm=s=>`${s.client}${s.project?' – '+s.project:''}`;
- for(const s of shoots){
-  if(!isDone(s)&&(s.date||'')<=t){const open=(s.reels||[]).filter(r=>!r.delivered),own=open.some(r=>r.due),groups={};
-   if(!open.length||!own){const du=dueOf(s);if(du)groups[du]=open}else for(const r of open)(groups[reelDue(s,r)]=groups[reelDue(s,r)]||[]).push(r);
-   for(const[du,rs]of Object.entries(groups)){if(du>lim)continue;const l=daysBetween(du,t),who=own?(rs.length>4?itemSum(rs):rs.map(r=>r.name).join(', '))+': ':'';out.push({p:l>0?0:1,d:du,tone:l>0?'bad':'warn',t:nm(s),s:`${who}${l>0?`delivery ${l} day${l===1?'':'s'} late`:l===0?'delivery due today':`delivery due ${fmt(du)}`}${!own&&rs.length?` · ${rs.length} ${itemWord(rs)} to go`:''}`.replace(/^d/,'D'),act:`<button type="button" data-dj="${esc(s.id)}">Open job</button>`})}}
-  if(revOnFor(s.client))for(const r of s.reels||[])(r.revs||[]).forEach((v,i)=>{if(!v.done)out.push({p:1,d:v.req||'',tone:'warn',t:nm(s),s:`${r.name}: revision ${i+1} pending${v.note?' · '+v.note:''}`,act:`<button type="button" data-dj="${esc(s.id)}">Open job</button>`})});
-  if((s.date||'')>t&&(s.date<=lim||remAt(s)&&remAt(s)<=t))out.push({p:2,d:s.date,tone:remAt(s)&&remAt(s)<=t?'warn':'',t:nm(s),s:`${isEdit(s)?'Editing starts':'Shoot'} ${fmt(s.date)}${staffShot(s)?' · '+shotOf(s):''}${s.location?' · '+s.location:''}`,act:`<button type="button" data-dj="${esc(s.id)}">Open job</button>`});
- }
- for(const c of clients()){const due=clientMoney(c).it.filter(x=>!x.ub&&owedDue(c,x)<=lim);if(!due.length)continue;
-  const amt=r2(due.reduce((a,x)=>a+x.amt,0)),dd=due.map(x=>owedDue(c,x)).sort()[0],l=daysBetween(dd,t);
-  out.push({p:3,d:dd,tone:l>0?'bad':'',t:c,s:`${cmoney(amt,c)} to collect${l>0?` · oldest ${l} day${l===1?'':'s'} overdue`:''}`,act:`<button type="button" data-rm="${esc(c)}">Remind</button><button type="button" data-dr="${esc(c)}">Record receipt</button>`})}
- for(const x of pbOpen()){if(x.due>lim)continue;const l=daysBetween(x.due,t);out.push({p:l>0?0:3,d:x.due,tone:l>0?'bad':x.due===t?'warn':'',t:x.vendor+' (bill to pay)',s:`₹${inr(pbLeft(x))}${pbPaid(x)?' left of ₹'+inr(x.amount):''}${x.desc?' · '+x.desc:''} · ${l>0?`${l} day${l===1?'':'s'} overdue`:l===0?'due today':'due '+fmt(x.due)}`,act:`<button type="button" data-pbp="${esc(x.id)}">Pay</button>`})}
- for(const f of followItems(lim)){const l=daysBetween(f.d,t);out.push({p:l>0?0:2,d:f.d,tone:l>0?'bad':l===0?'warn':'',t:f.t+(f.lead?' (lead)':''),s:`Follow up${f.note?': '+f.note:''} · ${l>0?`${l} day${l===1?'':'s'} late`:l===0?'today':fmt(f.d)}`,act:f.lead?`<button type="button" data-dl="${esc(f.lead)}">Open lead</button>`:`<button type="button" data-tl="${esc(f.client)}">Log contact</button><button type="button" data-cpg="${esc(f.client)}">Client page</button>`})}
- for(const n of names()){const d=staffDue(n).filter(x=>!x.due||x.due<=lim),a=r2(d.reduce((x,y)=>x+y.amt,0)),dd=d.map(x=>x.due).filter(Boolean).sort()[0]||'';if(a>0.009)out.push({p:dd&&dd<t?0:4,d:dd,tone:dd&&dd<t?'bad':'',t:n,s:`₹${inr(a)} to pay · ${d.length} item${d.length===1?'':'s'}${dd?' · due '+fmt(dd):''}`,act:`<button type="button" data-ds="${esc(n)}">Pay</button>`})}
- return out.sort((a,b)=>a.p-b.p||(a.d||'').localeCompare(b.d||''));
-}
-function drawDue(sel){
- const e=$(sel);if(!e||!ready){if(e)e.hidden=true;return}
- const it=dueItems();e.hidden=false;
- e.innerHTML=`<div class="ch"><h2>Due soon <button type="button" class="sm ghost" data-peek title="Click to look 1 to 7 days ahead, or later. This is only for now and goes back when you refresh.">${esc(soonWords())}${peek==null?'':' · peek'} ⟳</button></h2>${it.length>6?`<button type="button" class="sm ghost" data-dall>${dueAll?'Show less':'Show all '+it.length}</button>`:''}</div>${it.length?`<ul class="led duel">${(dueAll?it:it.slice(0,6)).map(x=>`<li class="${x.tone||''}"><span><b>${esc(x.t)}</b><small>${esc(x.s)}</small></span><span class="amt">${x.act}</span></li>`).join('')}</ul>`:`<p class="hint">Nothing due ${peek==='all'?'later':'in the '+esc(soonWords())}.</p>`}`;
-}
-let calOn=false,calM=null;
-function drawCal(){const e=$('#cal');e.hidden=!calOn;if(!calOn)return;if(!calM)calM=today().slice(0,7);
- const [y,m]=calM.split('-').map(Number),first=new Date(y,m-1,1),start=new Date(first);start.setDate(1-((first.getDay()+6)%7));const t=today(),ev={};
- const push=(d,x)=>{(ev[d]=ev[d]||[]).push(x)};
- {const cd=new Set();for(const r of raiseItems()){const k=r.c+'|'+r.d;if(r.quiet||cd.has(k))continue;cd.add(k);push(r.d,{c:r.d<t?'late':'plan',t:'Invoice · '+r.c,rb:k})}}
- for(const x of pbOpen())push(x.due,{c:x.due<t?'late':'pay',t:'Pay · '+x.vendor,pb:x.id});
- for(const f of followItems())push(f.d,{c:f.d<t?'late':'plan',t:'Follow up · '+f.t,dl:f.lead,tl:f.client});
- for(const s of shoots){if(s.date)push(s.date,{c:s.date>t?'up':'',t:(isEdit(s)?'✂ ':'● ')+s.client+(s.project?' – '+s.project:''),id:s.id});if(!isDone(s)){const ds=new Set((s.reels||[]).filter(r=>!r.delivered).map(r=>reelDue(s,r)));if(!ds.size&&dueOf(s))ds.add(dueOf(s));for(const du of ds)push(du,{c:du<t?'late':'due',t:'Due · '+s.client,id:s.id})}}
- let cells='';for(let i=0;i<42;i++){const d=new Date(start);d.setDate(start.getDate()+i);const k=iso(d);cells+=`<div class="dc${d.getMonth()!==m-1?' out':''}${k===t?' td':''}"><span class="dn">${d.getDate()}</span>${(ev[k]||[]).map(x=>`<button type="button" class="ev ${x.c}" ${x.rb?`data-rb="${esc(x.rb)}"`:x.pb?`data-pbp="${esc(x.pb)}"`:x.dl?`data-dl="${esc(x.dl)}"`:x.tl?`data-tl="${esc(x.tl)}"`:`data-dj="${esc(x.id)}"`} title="${esc(x.t)}">${esc(x.t)}</button>`).join('')}${k>=t?`<button type="button" class="evadd" data-nd="${k}" aria-label="Add a job on ${esc(fmt(k))}">+</button>`:''}</div>`}
- e.innerHTML=`<div class="ch"><div class="mnav"><button type="button" data-cm="-1" aria-label="Previous month">‹</button><h2>${esc(mLabel(calM))}</h2><button type="button" data-cm="1" aria-label="Next month">›</button></div><span class="hint">● shoot · ✂ edit job · Due = delivery · Invoice = bill to raise · Pay = bill to pay · Follow up = lead or client · + adds a job on that day</span></div><div class="cal">${['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(d=>`<div class="dh">${d}</div>`).join('')}${cells}</div>`}
-$('#calt').addEventListener('click',()=>{calOn=!calOn;$('#calt').setAttribute('aria-pressed',calOn);drawCal()});
-$('#cal').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.cm){let[y,m]=calM.split('-').map(Number);m+=+b.dataset.cm;if(m<1){m=12;y--}if(m>12){m=1;y++}calM=y+'-'+pad(m);drawCal();return}if(b.dataset.nd){openForm(null);$('#fdate').value=b.dataset.nd;$('#fdate').dispatchEvent(new Event('change'));return}if(b.dataset.rb||b.dataset.pbp||b.dataset.dl||b.dataset.tl)return dueClick(e);if(b.dataset.dj)openJob(b.dataset.dj)});
 function resetJF(){for(const id of ['#fcl','#fwt','#jfrom','#jto'])$(id).value=''}
 function openJob(id){openJobs.add(id);listJob=id;owedOpen=false;setFilter('all');$('#q').value='';$('#who').value='';resetJF();showView('jobs');render();const el=document.querySelector(`.shoot[data-id="${CSS.escape(id)}"]`);if(el){el.scrollIntoView({block:'center'});el.style.outline='2px solid var(--brand)';setTimeout(()=>el.style.outline='',2500)}}
 function showClientJobs(c){owedOpen=false;setFilter('all');$('#q').value=c;resetJF();showView('jobs');render()}
-async function dueClick(e){
- const b=e.target.closest('button');if(!b)return;
- if(b.hasAttribute('data-dall')){dueAll=!dueAll;render();return}
- if(b.hasAttribute('data-peek')){const ring=[1,2,3,4,5,6,7,'all'];peek=ring[(ring.indexOf(peek==null?soonN():peek)+1)%ring.length];render();return}
- if(b.id==='owedx'){owedOpen=false;setFilter('all');render();return}
- if(b.dataset.dj)return openJob(b.dataset.dj);
- if(b.dataset.dl)return openLead(leadOf(b.dataset.dl));
- if(b.dataset.tl)return openTouch({client:b.dataset.tl});
- if(b.dataset.dr)return openReceipt(b.dataset.dr);
- if(b.dataset.rb){const i=b.dataset.rb.lastIndexOf('|');return openRaise(b.dataset.rb.slice(0,i),b.dataset.rb.slice(i+1))}
- if(b.dataset.ds)return openStaffPay(b.dataset.ds);
- if(b.dataset.cj)return showClientJobs(b.dataset.cj);
- if(b.dataset.rm)return copyReminder(b.dataset.rm);
- if(b.dataset.st)return openStatement(b.dataset.st);
- if(b.dataset.cpg)return openClientPage(b.dataset.cpg);
- if(b.dataset.pbp)return payPb(payables.find(x=>x.id===b.dataset.pbp));
-}
-['#due','#ddue','#owed'].forEach(id=>$(id).addEventListener('click',dueClick));
 $('#stats').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;const t=b.dataset.t;
  if(t==='owed'){owedOpen=!owedOpen;setFilter(owedOpen?'unpaid':'all')}else{owedOpen=false;setFilter(t)}render();if(owedOpen)$('#owed').scrollIntoView({block:'nearest'})});
 function team(){
@@ -228,20 +168,26 @@ function team(){
  $('#team').hidden=false;
  $('#team').innerHTML=`<div class="ch"><h2>Staff work</h2><button type="button" class="primary" data-emp="">+ Add employee</button></div><div class="scroll"><table class="stack"><thead><tr><th>Employee</th><th class="n">Shoots</th><th class="n">Edits (reels)</th><th class="n">Job fees</th><th class="n">Salary / month</th><th class="n">Unpaid</th><th>Last job</th><th></th></tr></thead><tbody>${rows.sort((a,b)=>(b.sh+b.ed)-(a.sh+a.ed)).map(o=>`<tr><td>${esc(o.n)}</td><td class="n">${o.sh}</td><td class="n">${o.ed} (${o.er})</td><td class="n">${o.fee?esc(inr(o.fee)):'—'}</td><td class="n">${o.sal?esc(inr(num(o.sal))):'—'}</td><td class="n${o.owed?' owe':''}">${o.owed?esc(inr(o.owed)):'—'}</td><td>${esc(fmt(o.last))}</td><td class="ta">${o.owed?`<button type="button" class="sm" data-pay="${esc(o.n)}">Pay</button>`:''}${staff.includes(o.n)?`<button type="button" class="sm" data-emp="${esc(o.n)}">Edit</button>`:''}</td></tr>`).join('')}</tbody></table></div>`;
 }
-function planView(){
- const e=$('#plans');
- const plans=allPlans();
- if(!plans.length){e.hidden=true;return}
- const now=today().slice(0,7),rows=[];
- for(const p of plans){
-  const ms=monthsOf(p).reverse();
-  ms.forEach((m,i)=>{const v=months[mkey(p.client,m)];if(i<3||!v?.paid)rows.push({p,m,v})});
- }
+/* Monthly clients on the Jobs page: one line that opens. With a filter on, only the clients that the filter is about: the chosen client, the client of a job in the list, or a client whose name was searched for.
+   “Amount due” has the months that are not paid. When the filter is about no monthly client, nothing is shown. It is open by itself when the filter is about that client or about amounts due */
+const planFold={all:false,own:true,some:false};
+function planView(list,on){
+ const e=$('#plans'),val=i=>$(i).value.trim().toLowerCase(),q=val('#q'),fc=val('#fcl'),from=val('#jfrom').slice(0,7),to=val('#jto').slice(0,7),due=filter==='unpaid',now=today().slice(0,7),rows=[];
+ let pl=allPlans(),k=on?'some':'all';if(on){const has=new Set(list.map(s=>(s.client||'').trim().toLowerCase())),dueOnly=due&&!q&&!['#fcl','#fwt','#jfrom','#jto','#who'].some(val),named=c=>!!q&&c.includes(q);
+  pl=pl.filter(p=>{const c=p.client.toLowerCase();return fc?c===fc:dueOnly||has.has(c)||named(c)});if(fc||dueOnly||pl.some(p=>named(p.client.toLowerCase())))k='own'}
+ for(const p of pl)monthsOf(p).reverse().forEach((m,i)=>{const v=months[mkey(p.client,m)];if((i<3&&!due||!v?.paid)&&(!from||m>=from)&&(!to||m<=to))rows.push({p,m,v})});
+ e.hidden=!rows.length;if(!rows.length){e.innerHTML='';return}
  const dayCome=(p,m)=>{const d=planBillDay(profOf(p.client),m);return d?d<=today():m<now};
  const del=(c,m)=>shoots.filter(s=>(s.client||'').trim().toLowerCase()===c.toLowerCase()).flatMap(s=>s.reels||[]).filter(r=>(r.delivered||'').startsWith(m)).length;
- e.hidden=false;
- e.innerHTML=`<h2>Monthly clients</h2><div class="scroll"><table><thead><tr><th>Client</th><th>Month</th><th class="n">Fee</th><th class="n">Items delivered</th><th>Status</th><th></th></tr></thead><tbody>${rows.map(({p,m,v})=>`<tr><td>${esc(p.client)}</td><td>${esc(mLabel(m))}${m===now?' (this month)':''}</td><td class="n">${esc(inr(feeAt(p,m)))}</td><td class="n">${del(p.client,m)}</td><td class="${v?.paid||!planOwed(p,m)?'':'owe'}">${v?.paid?'Paid '+esc(fmt(v.paidOn)):num(v?.got)?'Part paid '+esc(inr(v.got)):planOwed(p,m)?'Unpaid'+(b=>b?' '+billNo(b,'hint'):'')(monthBilled(mkey(p.client,m))):monthBilled(mkey(p.client,m))||planBillDay(profOf(p.client),m)>today()?'Bill on '+esc(fmt(planOwedFrom(p,m))):'Not billed yet'}</td><td class="ta">${!v?.paid&&!monthBilled(mkey(p.client,m))?`<button type="button" class="${dayCome(p,m)?'primary':''}" data-rbill="${esc(p.client)}" data-rbm="${esc(m)}">Create bill</button> `:''}<button data-pm="${esc(mkey(p.client,m))}" data-fee="${esc(feeAt(p,m))}" data-paid="${v?.paid?1:''}">${v?.paid?'Undo':'Record receipt'}</button>${!v?.paid&&!num(v?.got)&&p.pid?`<button data-pause="${esc(p.pid)}" data-m="${esc(m)}">Pause month</button>`:''}</td></tr>`).join('')}</tbody></table></div>`;
+ /* the state of a month: that of its bill; before there is a bill, when it is to be made */
+ const lateOf=(p,m,v)=>{const b=!v?.paid&&monthBilled(mkey(p.client,m));return b?Math.max(0,daysBetween(billDue(b),today())):0};
+ const mst=(p,m,v)=>{if(v?.paid)return `<span class="pay paid">Paid${v.paidOn?' '+esc(fmt(v.paidOn)):''}</span>`;const b=monthBilled(mkey(p.client,m)),got=num(v?.got)>0.009,l=lateOf(p,m,v),d=planBillDay(profOf(p.client),m);
+  const [w,c]=l?['Overdue '+nOf(l,'day'),'unpaid']:got?['Part paid','part']:b?['Unpaid','part']:d>today()?['Bill on '+fmt(d),'']:['Not billed yet',dayCome(p,m)?'part':''];
+  return `<span class="pay ${c}">${esc(w)}</span>${got?` <small class="hint">${esc(inr(v.got))} received</small>`:''}${b?' '+billNo(b,'hint'):''}`};
+ const n=new Set(rows.map(r=>r.p.client)).size,wait=rows.filter(({p,m,v})=>!v?.paid&&!monthBilled(mkey(p.client,m))&&dayCome(p,m)).length,late=rows.filter(({p,m,v})=>lateOf(p,m,v)).length,owe=rows.filter(({p,m,v})=>!v?.paid&&planOwed(p,m)).length-late;
+ e.innerHTML=`<details class="fold" data-f="${k}"${planFold[k]?' open':''}><summary><h2>Monthly clients</h2><span class="hint">${n===1?esc(rows[0].p.client):nOf(n,'client')}</span>${wait?`<span class="pay part">${nOf(wait,'month')} to bill</span>`:''}${late?`<span class="pay unpaid">${nOf(late,'month')} overdue</span>`:''}${owe>0?`<span class="pay part">${nOf(owe,'month')} not paid yet</span>`:''}</summary><div class="scroll"><table><thead><tr><th>Client</th><th>Month</th><th class="n">Fee</th><th class="n">Items delivered</th><th>Status</th><th></th></tr></thead><tbody>${rows.map(({p,m,v})=>`<tr><td>${esc(p.client)}</td><td>${esc(mLabel(m))}${m===now?' (this month)':''}</td><td class="n">${esc(inr(feeAt(p,m)))}</td><td class="n">${del(p.client,m)}</td><td class="mst">${mst(p,m,v)}</td><td class="ta">${!v?.paid&&!monthBilled(mkey(p.client,m))?`<button type="button" class="${dayCome(p,m)?'primary':''}" data-rbill="${esc(p.client)}" data-rbm="${esc(m)}">Create bill</button> `:''}<button data-pm="${esc(mkey(p.client,m))}" data-fee="${esc(feeAt(p,m))}" data-paid="${v?.paid?1:''}">${v?.paid?'Undo':'Record receipt'}</button>${!v?.paid&&!num(v?.got)&&p.pid?`<button data-pause="${esc(p.pid)}" data-m="${esc(m)}">Pause month</button>`:''}</td></tr>`).join('')}</tbody></table></div></details>`;
 }
+$('#plans').addEventListener('toggle',e=>{planFold[e.target.dataset.f]=e.target.open},true);
 function salView(){
  const e=$('#sal');
  if(!salaries.length){e.hidden=true;return}
@@ -274,7 +220,7 @@ function render(){
  if(view==='quotes')drawQuotes();
  if($('#pbdlg').open)drawPb();pbNudge();if($('#cpdlg').open)drawClientPage();
  for(const id of ['#rcmode','#spmode','#xmode']){const el=$(id);if(!el||el.closest('dialog')?.open)continue;const v=el.value;el.innerHTML=optList('payModes',v);if(v)el.value=v}
- stats();team();if(view==='team')drawEcal();planView();salView();drawStaffPays();drawDash();if(view==='jobs'){drawDue('#due');drawOwed();drawCal()}if(view==='bills')drawBills();if(view==='collect')drawCollect();if(view==='remind')drawRaise();raiseBadge();if(view==='profit')drawProfit();if(view==='taxsum')drawTax();if(view==='pays')drawReceipts();if(view==='paid')drawPaid();if(view==='clients')drawClients();if(view==='search')drawSearch();
+ stats();team();if(view==='team')drawEcal();salView();drawStaffPays();drawDash();if(view==='jobs')drawOwed();if(view==='due')drawDuePage();if(view==='cal')drawCal();if(view==='bills')drawBills();if(view==='collect')drawCollect();if(view==='remind')drawReminders();raiseBadge();if(view==='profit')drawProfit();if(view==='taxsum')drawTax();if(view==='pays')drawReceipts();if(view==='paid')drawPaid();if(view==='clients')drawClients();if(view==='search')drawSearch();
  const w=$('#who'),cur=w.value,ns=names();
  w.innerHTML='<option value="">Everyone</option><option value="Me">Me</option>'+ns.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('');
  w.value=['','Me',...ns].includes(cur)?cur:'';
@@ -302,6 +248,7 @@ function drawList(){
  if(filter==='done')list=list.filter(isDone);
  if(filter==='up'){list=list.filter(s=>(s.date||'')>today());if(sk==='added')list.sort((a,b)=>a.date.localeCompare(b.date))}
  if(q)list=list.filter(s=>[s.client,s.project,s.location,s.notes,s.footage,s.footPath,payOf(s),...(q.length>2?payWord(s):[]),shotOf(s),editOf(s),workLabel(s),...(s.reels||[]).map(r=>r.name)].join(' ').toLowerCase().includes(q));
+ planView(list,filter!=='all'||!!q||['#fcl','#fwt','#jfrom','#jto','#who'].some(i=>$(i).value));
  if(!list.length){$('#list').innerHTML=`<div class="empty">${shoots.length?'No jobs match.':ready?'No jobs yet. Add your first one with “+ New job”.':''}</div>`;return}
  if(listJob){const i=list.findIndex(s=>s.id===listJob);if(i>=listN)listN=i+20;listJob=null}
  const more=list.length-listN;if(more>0)list=list.slice(0,listN);
@@ -312,7 +259,7 @@ function drawList(){
   const pt=k=>{const d=payDesc(s,k);return d?` · ${d}${basis(s,k)==='salary'?'':', '+(s[k+'Paid']?'paid':feePaid(s,k)?'part paid '+inr(feePaid(s,k)):'unpaid')}`:''};
   const sh=isEdit(s)?'Client footage':staffShot(s)?`${shotOf(s)}${pt('shoot')}`:'Me';
   const ed=staffEdit(s)?`${editOf(s)}${pt('edit')}`:'Me';
-  const bills=invoices.filter(i=>(i.jobIds||[]).includes(s.id));
+  const bills=billsOf(s.id);
   const docs=ex.reduce((a,e)=>a+(e.docs||[]).length,0),tot=jobTotal(s);
   const facts=[['Shoot',sh,staffShot(s)&&feeOwed(s,'shoot')],...(isShootOnly(s)?[]:[['Editing',ed,staffEdit(s)&&feeOwed(s,'edit')]]),['Billing',billText(s)+(s.custom?' (separate)':'')],
    (()=>{const du=dueOf(s),dn=doneOf(s),t=today();if(dn){const l=du?daysBetween(du,dn):0;return ['Delivery',`Delivered ${fmt(dn)}${du?l>0?` · ${l} day${l===1?'':'s'} late`:' · on time':''}`]}if(!du)return null;const l=daysBetween(du,t);return ['Delivery',`Due ${fmt(du)}${l>0?` · ${l} day${l===1?'':'s'} late`:l===0?' · today':-l<=(+B().soonDays||7)?` · in ${-l} day${l===-1?'':'s'}`:''}`,l>0?'late':-l<=(+B().soonDays||7)?'soon':'']})(),

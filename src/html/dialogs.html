@@ -107,6 +107,7 @@
 <div class="row"><label>Business name (shown on PDF reports)<input id="sbiz"></label><label>Your name on this Mac<input id="sme" placeholder="e.g. Ajai"></label></div><p class="hint">Your name is shown to the other Mac when you change a job.</p>   <div class="row"><label>Legal name on bills<input id="s_legal" placeholder="e.g. Storycraft – Creative Agency"></label><label>Phone<input id="s_phone"></label></div>
    <label>Address<textarea id="s_address" rows="2"></textarea></label>
    <div class="row3"><label>State<input id="s_state" list="stlist" placeholder="e.g. Kerala"></label><label>Email<input id="s_email"></label><label>PAN<input id="s_pan" maxlength="10"></label></div>
+   <p class="owe" data-idw></p>
   </fieldset>
   <fieldset data-sp="brand"><legend>Logo and signature</legend>
 <div class="hd"><span id="slogo"></span><button type="button" id="slogob">Choose logo</button></div>
@@ -134,6 +135,7 @@
   <fieldset data-sp="tax"><legend>GST and TDS</legend>
    <label class="chk"><input type="checkbox" id="s_gstReg"> I'm registered for GST (new bills default to Tax invoice, and GST on bills counts in what clients owe)</label>
    <div class="row3"><label>Your GSTIN<input id="s_gstin" maxlength="15"></label><label>GST rate %<input id="s_gstRate" inputmode="decimal"></label><label>SAC code<input id="s_sac"></label></div>
+   <p class="owe" data-idw></p>
    <p class="hint">Tax invoices use CGST + SGST when you and the client are in the same state, and IGST when not. SAC 998383 covers photography and videography; check it with your accountant.</p>
   
 <label>TDS rate clients usually deduct (%)<input id="s_tdsRate" inputmode="decimal"></label>
@@ -449,12 +451,18 @@
 <dialog id="rmdlg" class="wide">
  <div class="pad">
   <div class="hd"><h3>Reminders</h3></div>
-  <section class="sec"><h4>Bills to create</h4><p class="hint">Work that is not on a bill yet, one entry per client. Set the bill day for each client in their profile, or for everyone in Settings › Bill days.</p>
   <div class="paysum" id="rmsum"></div>
   <div class="acts hide" id="rmall"><button type="button" class="primary" id="rmgo"></button><span class="hint">Each bill is filled in for you. Check it, change it if needed, and create it. The next one opens by itself.</span></div>
-  <ul class="emps clist" id="rmlist"></ul></section>
+  <div id="rmlist"></div>
  </div>
 </dialog>
+<dialog id="dudlg" class="wide">
+ <div class="pad">
+  <div class="hd"><h3>Due soon</h3><span class="acts"><label class="inl">Show<select id="dukind"></select></label><label class="inl">Look ahead<select id="dudays"></select></label></span></div>
+  <div id="dulist"></div>
+ </div>
+</dialog>
+<dialog id="caldlg" class="wide"><div class="pad"><div class="hd"><h3>Calendar</h3></div><div id="cal"></div></div></dialog>
 
 <dialog id="cbdlg" class="wide">
  <div class="pad">
@@ -475,9 +483,10 @@
   <h3>Record receipt</h3>
   <div class="row"><label>Client<select id="rcclient"></select></label><label>Receipt date<input id="rcdate" type="date"></label></div>
   <div id="rcrb" data-rc=""></div>
-  <div class="row3"><label>Amount received (lower it for a part payment)<input id="rcamt" inputmode="decimal" placeholder="e.g. 5000"></label><label>TDS (on value before GST) <button type="button" class="sm ghost" id="rctdsb" style="min-height:24px;padding:0 6px">Apply %</button><input id="rctds" inputmode="decimal" placeholder="0"></label><label>Mode<select id="rcmode"><option>UPI</option><option>Bank transfer</option><option>Cash</option><option>Cheque</option><option>Card</option><option>Other</option></select></label><label>Reference (UTR, cheque no.)<input id="rcref"></label></div>
+  <div class="row"><label><span class="lrow">Amount received</span><input id="rcamt" inputmode="decimal" placeholder="e.g. 5000"></label><label><span class="lrow">TDS the client kept, on the value before GST <button type="button" id="rctdsb">Apply %</button></span><input id="rctds" inputmode="decimal" placeholder="0"></label></div>
+  <div class="row"><label>Mode<select id="rcmode"><option>UPI</option><option>Bank transfer</option><option>Cash</option><option>Cheque</option><option>Card</option><option>Other</option></select></label><label>Reference (UTR, cheque no.)<input id="rcref"></label></div>
   <div class="row hide" id="rcfxrow"><label><span id="rcfxl">Exchange rate on the receipt date (1 USD in INR)</span><input id="rcfx" inputmode="decimal" placeholder="e.g. 92.40"></label><p class="hint" id="rcfxh" style="align-self:end"></p></div>
-  <p class="hint" id="rchint">Tick the bills this receipt pays, or type only the amount received: the oldest bill is filled first. Anything extra is kept as client credit or as an advance on a job.</p>
+  <p class="hint" id="rchint">Tick the bills this receipt pays, or type only the amount received: the oldest bill is filled first. Lower the amount for a part payment. Anything extra is kept as client credit or as an advance on a job.</p>
   <div id="rcitems" class="picks tall"></div>
   <div id="rccrrow" class="hide"><label class="chk"><input type="checkbox" id="rcusecr"> <span id="rccrtxt"></span></label></div>
   <label id="rcadvrow" class="hide">Extra amount goes to<select id="rcadv"></select></label>
