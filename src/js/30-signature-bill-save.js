@@ -50,7 +50,7 @@ function invoicePdf(inv,logo,imgs){
  y=Math.max(y1,y2)+10;
  const am=inv.mode==='amount',head=am?(inv.tax?[['#','Description','SAC','Amount']]:[['#','Description','Amount']]):inv.tax?[['#','Description','SAC','Qty','Rate','Amount']]:[['#','Description','Qty','Rate','Amount']];
  const K=inv.cur||'INR',fm=v=>fmtIn(v,K);
- const body=inv.lines.map((l,i)=>{const d=T(l.desc)+(l.detail?'\n'+T(l.detail):'');const q=`${l.qty} ${l.qty==1||l.unit==='lot'?l.unit:kMany(l.unit)}`;return am?(inv.tax?[i+1,d,l.reimb?'':b.sac||'',fm(l.amount)]:[i+1,d,fm(l.amount)]):inv.tax?[i+1,d,l.reimb?'':b.sac||'',q,fm(l.rate),fm(l.amount)]:[i+1,d,q,fm(l.rate),fm(l.amount)]});
+ const body=inv.lines.map((l,i)=>{const d=T(l.desc)+(l.detail?'\n'+TL(l.detail):'');const q=`${l.qty} ${l.qty==1||l.unit==='lot'?l.unit:kMany(l.unit)}`;return am?(inv.tax?[i+1,d,l.reimb?'':b.sac||'',fm(l.amount)]:[i+1,d,fm(l.amount)]):inv.tax?[i+1,d,l.reimb?'':b.sac||'',q,fm(l.rate),fm(l.amount)]:[i+1,d,q,fm(l.rate),fm(l.amount)]});
  const amtCol=am?(inv.tax?3:2):inv.tax?5:4;
  doc.autoTable({startY:y,head,body,margin:{left:40,right:40},styles:{fontSize:9,cellPadding:6,valign:'top',lineColor:[220,220,224],lineWidth:.5},headStyles:{fillColor:tc,textColor:255,fontStyle:'bold'},
   columnStyles:{0:{cellWidth:22},[amtCol]:{halign:'right',cellWidth:78},...(am?{}:{[amtCol-1]:{halign:'right',cellWidth:70},[amtCol-2]:{cellWidth:52}}),...(inv.tax?{2:{cellWidth:50}}:{})},
@@ -64,13 +64,15 @@ function invoicePdf(inv,logo,imgs){
  doc.setFont('helvetica','bold');doc.setFontSize(9.5);ink();doc.text('Amount in words: ',40,y);doc.setFont('helvetica','normal');
  doc.text(doc.splitTextToSize(T(amountWords(inv.received?inv.balance:inv.total,K)),W-180),130,y);y+=26;
  const sec=(t,lines)=>{lines=lines.filter(Boolean);if(!lines.length)return;need(18+lines.length*13);doc.setFont('helvetica','bolditalic');doc.setFontSize(10);ink();doc.text(t,40,y);y+=15;doc.setFont('helvetica','normal');doc.setFontSize(9.5);grey();lines.forEach(l=>doc.splitTextToSize(T(l),W-80).forEach(s=>{doc.text(s,40,y);y+=13}));y+=10};
- const due=inv.kind==='quote'?r2(inv.total*num(inv.adv)/100):inv.received?inv.balance:inv.total;
- if(K==='INR'&&inv.kind!=='cn'&&!inv.cancelled&&b.upiQr&&b.upi&&due>0.009&&window.qrcode){try{need(130);const q=qrcode(0,'M');q.addData(`upi://pay?pa=${encodeURIComponent(b.upi)}&pn=${encodeURIComponent(b.legal||inv.biz)}&am=${due.toFixed(2)}&cu=INR&tn=${encodeURIComponent(inv.no)}`);q.make();const n=q.getModuleCount(),sz=104,c=sz/n,x0=W-40-sz;doc.setFillColor(21,22,26);for(let r=0;r<n;r++)for(let k=0;k<n;k++)if(q.isDark(r,k))doc.rect(x0+k*c,y+r*c,c,c,'F');doc.setFont('helvetica','bold');doc.setFontSize(8.5);doc.setTextColor(95);doc.text(T(`Scan to pay ${inv.kind==='quote'?'advance ':''}Rs. ${inr(due)} by UPI`),x0+sz/2,y+sz+11,{align:'center'})}catch(e){}}
+ const due=inv.kind==='quote'?r2(inv.total*num(inv.adv)/100):inv.received?inv.balance:inv.total;let qrEnd=null;
+ if(K==='INR'&&inv.kind!=='cn'&&!inv.cancelled&&b.upiQr&&b.upi&&due>0.009&&window.qrcode){try{need(130);const q=qrcode(0,'M');q.addData(`upi://pay?pa=${encodeURIComponent(b.upi)}&pn=${encodeURIComponent(b.legal||inv.biz)}&am=${due.toFixed(2)}&cu=INR&tn=${encodeURIComponent(inv.no)}`);q.make();const n=q.getModuleCount(),sz=104,c=sz/n,x0=W-40-sz;doc.setFillColor(21,22,26);for(let r=0;r<n;r++)for(let k=0;k<n;k++)if(q.isDark(r,k))doc.rect(x0+k*c,y+r*c,c,c,'F');doc.setFont('helvetica','bold');doc.setFontSize(8.5);doc.setTextColor(95);doc.text(T(`Scan to pay ${inv.kind==='quote'?'advance ':''}Rs. ${inr(due)} by UPI`),W-40,y+sz+11,{align:'right'});qrEnd={p:doc.getNumberOfPages(),y:y+sz+22}}catch(e){}}
  if(K!=='INR'&&inv.kind!=='quote')sec('Export of services',[b.gstReg?`Supply meant for export of services under LUT without payment of IGST${b.lut?' (LUT ARN '+b.lut+')':''}.`:'Export of services.',num(inv.fx)?`Exchange rate on ${fmt(inv.date)}: 1 ${K} = INR ${num(inv.fx)} · value INR ${inr(inv.total*num(inv.fx))}`:'']);
  if(inv.kind!=='cn')sec('Bank details',[b.bankName&&'Name: '+b.bankName,b.accNo&&'Account number: '+b.accNo,b.bank&&'Bank: '+b.bank,b.ifsc&&'IFSC: '+b.ifsc,K!=='INR'&&b.swift&&'SWIFT / BIC: '+b.swift,K==='INR'&&b.upi&&'UPI: '+b.upi]);
  if(inv.kind!=='cn')sec('Payment terms',inv.kind==='quote'?[num(inv.adv)?`${num(inv.adv)}% advance (${pdfMoney(r2(inv.total*num(inv.adv)/100),K)}) to confirm the booking.`:'',...(b.terms||'').split('\n').filter(t=>!/advance/i.test(t)||!num(inv.adv))]:(b.terms||'').split('\n'));
  sec('Notes',(inv.notes||'').split('\n'));
  if(inv.docs?.length)sec('Supporting documents',inv.docs.map((d,i)=>`${i+1}. ${d.label} – ${d.name}${isImg(d)&&imgs?.length?' (attached)':''}`));
+ /* the closing words and the signature stand below the QR code, never on it */
+ if(qrEnd?.p===doc.getNumberOfPages()&&y<qrEnd.y&&(inv.tax||pdfSig))y=qrEnd.y;
  need(60);
  doc.setFont('helvetica','bolditalic');doc.setFontSize(11);ink();doc.text(T(`Thank you for choosing ${inv.biz}!`),40,y+6);
  if(inv.tax||(pdfSig&&!inv.draft&&inv.kind!=='quote')){doc.setFont('helvetica','normal');doc.setFontSize(9.5);doc.text(T('For '+(b.legal||inv.biz)),W-40,y+6,{align:'right'});if(!inv.draft&&inv.kind!=='quote')sigDraw(doc,W-40,y+10,130,28);doc.text('Authorised signatory',W-40,y+46,{align:'right'})}

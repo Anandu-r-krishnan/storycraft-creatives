@@ -23,6 +23,8 @@ async function libs(){
  if(!window.jspdf.jsPDF.API.autoTable)await script('https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js');
 }
 const T=v=>String(v??'').replace(/₹/g,'Rs. ').replace(/[–—]/g,'-').replace(/[^\x20-\xFF]/g,'');
+/* the same for a text of several lines: T alone takes the line ends out */
+const TL=v=>String(v??'').split('\n').map(T).join('\n');
 function buildPdf(client,from,to,list,withPay,withRev){
  const {jsPDF}=window.jspdf,doc=new jsPDF({unit:'pt',format:'a4'}),W=doc.internal.pageSize.getWidth();
  const reels=list.flatMap(s=>s.reels||[]),done=reels.filter(r=>r.delivered).length;

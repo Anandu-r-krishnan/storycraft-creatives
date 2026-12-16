@@ -31,10 +31,18 @@ const billKind=i=>i.kind==='cn'?'Credit note against '+(i.ref||''):i.kind==='rei
 const sentWords=i=>i.sent?`sent ${fmt(i.sent.on)}${i.sent.via?' by '+i.sent.via:''}`:'';
 function billRow(i){const st=billState(i),go=billStep(i,st),on=live(i),b=(k,t,c='')=>`<button type="button"${c?` class="${c}"`:''} data-${k}="${esc(i.id)}">${t}</button>`;
  const sub=[esc(fmt(i.date)),strike(billKind(i)),esc(money(i.total,i.cur))+(i.cur?` (₹${esc(inr(toInr(i.total,i.cur,i.fx)))})`:''),st.own&&st.left>0.009&&`${st.late?'was due':'due'} ${esc(fmt(billDue(i)))}`,st.left>0.009&&st.got>0.009&&`<b>${esc(money(st.left,i.cur))} left</b>`,esc(sentWords(i)),i.cancelled&&esc(`cancelled ${fmt(i.cancelled.date)}: ${i.cancelled.reason}`)].filter(Boolean).join(' · ');
- const more=[go?.[0]!=='rc'&&on&&st.own&&st.left>0.009&&b('rc','Record receipt'),go?.[0]!=='send'&&!i.cancelled&&b('send',i.sent?'Send again':'Send'),on&&b('cn','Credit note'),on&&b('cx','Cancel bill'),b('bdel','Delete')].filter(Boolean).join('');
+ const more=[go?.[0]!=='rc'&&on&&st.own&&st.left>0.009&&b('rc','Record receipt'),go?.[0]!=='send'&&!i.cancelled&&b('send',i.sent?'Send again':'Send'),canRenew(i)&&b('upd','Update details'),on&&b('cn','Credit note'),on&&b('cx','Cancel bill'),b('bdel','Delete')].filter(Boolean).join('');
  return `<li class="brow"><div><span>${billNo(i)} · ${clientLink(i.client)} <span class="pay ${st.c}">${esc(st.w)}</span>${i.filed?` <span class="pay">GSTR-1 ${esc(i.filed)}</span>`:''}</span><span class="hint">${sub}</span></div><span class="acts">${go?b(go[0],go[1],'primary'):''}${b('view','Open')}<details class="more"><summary aria-label="More for ${esc(i.no)}">More</summary><div>${more}</div></details></span></li>`}
 /* a “More” menu closes after a choice and after a click anywhere else */
 document.addEventListener('click',e=>document.querySelectorAll('details.more[open]').forEach(d=>{if(!d.contains(e.target)||e.target.closest('.more>div'))d.open=false}));
+
+/* Details that were corrected after a bill was made. A bill that was not sent yet can take them over: its number, dates, work and amounts stay, the PDF is made again */
+const OWNK=['legal','address','city','state','pin','country','phone','email','pan','gstin','bankName','accNo','bank','ifsc','swift','upi'],TOK=['billName','contact','address','city','state','pin','country','phone','email','gstin','pan'];
+const canRenew=i=>live(i)&&!i.sent&&!i.filed&&!!i.from&&!!(i.jobIds?.length||i.monthKeys?.length);
+const oldDetails=i=>{const b=B(),p=profOf(i.client),ne=(x,y,k)=>String(x?.[k]||'').trim()!==String(y?.[k]||'').trim();return OWNK.some(k=>ne(i.from,b,k))||!!p&&TOK.some(k=>ne(i.to,p,k))};
+async function renewBill(i){const p=profOf(i.client),from={...B()},to=p?{...p}:i.to;
+ if(i.tax&&!i.export&&(!from.gstReg||isIntra(from,to)!==!!i.intra)){toast(`${from.gstReg?'The state is a different one now, so the GST of this bill would be split differently':'GST is turned off in Settings now, and this bill has GST'}. Cancel bill ${i.no} and create it again.`);return false}
+ return await commit({inv:{patch:{id:i.id,from,to}}})&&makePdf('inv',i.id)}
 
 let iArmed=null;
 /* clients whose bill day has come, one line each, above the bills made so far */
@@ -59,9 +67,11 @@ function sndDraw(){const i=sndBill();if(!i)return;const p=profOf(i.client)||i.to
  $('#sndh').innerHTML=`${esc(i.client)} · ${esc(money(i.total,i.cur))} · ${i.sent?`<b class="done">${esc(sentWords(i))}</b>`:'not sent yet'}`;
  $('#sndwa').href=`https://wa.me/${wa}?text=${t}`;$('#sndem').href=`https://mail.google.com/mail/?view=cm&to=${encodeURIComponent(em)}&su=${encodeURIComponent(`${i.kind==='cn'?'Credit note':'Bill'} ${i.no} from ${B().legal||biz}`)}&body=${t}`;
  $('#sndno').textContent=[!wa&&'There is no phone number in the client’s profile, so choose the chat in WhatsApp.',!em&&'There is no email address in the profile, so type it in the email.'].filter(Boolean).join(' ');
+ {const w=i.tax&&!i.sent&&live(i)?ownWarn(i.from||{}):[],old=canRenew(i)&&oldDetails(i);$('#sndup').classList.toggle('hide',!old);
+  $('#sndw').textContent=[w.length&&`Check your own details on this bill before you send it. ${w.join(' ')}${ownWarn().length?' Correct them in Settings, then come back to this bill.':''}`,old&&'Details in Settings or in the client’s profile were changed after this bill was made.'].filter(Boolean).join(' ')}
  $('#sndok').textContent=i.sent?'Mark as not sent':'Mark as sent';$('#sndok').classList.toggle('primary',!i.sent)}
 async function sndMark(via){const i=sndBill();if(i&&await commit({inv:{patch:{id:i.id,sent:via===null?null:{on:today(),via,by:me}}}}))sndDraw()}
-$('#sndmsg').addEventListener('input',sndDraw);
+$('#sndmsg').addEventListener('input',sndDraw);$('#sndup').addEventListener('click',async()=>{const i=sndBill();if(i&&await renewBill(i)){$('#sndmsg').value=billMsg(sndBill());sndDraw()}});
 $('#sndwa').addEventListener('click',()=>sndMark('WhatsApp'));$('#sndem').addEventListener('click',()=>sndMark('email'));
 $('#sndcp').addEventListener('click',async()=>{const t=$('#sndmsg').value;try{await navigator.clipboard.writeText(t);toast('Message copied. Paste it where you send the bill.')}catch(e){showPreviewText('Message for '+(sndBill()?.client||''),t)}});
 $('#sndpdf').addEventListener('click',async()=>{const i=sndBill();if(!i)return;if(!i.file||i.redo){if(!await makePdf('inv',i.id))return}
@@ -93,7 +103,8 @@ async function makePdf(k,id){const bill=k==='inv',r=(bill?invoices:receipts).fin
 $('#ilist').addEventListener('click',async e=>{
  const b=e.target.closest('button');if(!b)return;if(b.dataset.redo)return makePdf('inv',b.dataset.redo);
  if(b.id==='ilrem')return $('#rmb').click();
- const i=invoices.find(x=>x.id===(b.dataset.view||b.dataset.send||b.dataset.rc||b.dataset.cn||b.dataset.cx||b.dataset.bdel));if(!i)return;
+ const i=invoices.find(x=>x.id===(b.dataset.view||b.dataset.send||b.dataset.rc||b.dataset.cn||b.dataset.cx||b.dataset.bdel||b.dataset.upd));if(!i)return;
+ if(b.dataset.upd)return oldDetails(i)?renewBill(i):toast('This bill already has the details that are in Settings and in the client’s profile.');
  if(b.dataset.view)return showBill(i);
  if(b.dataset.send)return openSend(i);
  if(b.dataset.rc)return payBill(i);
