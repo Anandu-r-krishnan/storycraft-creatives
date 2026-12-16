@@ -44,7 +44,8 @@ function openLead(l,pre){
  $('#leaddlg').showModal();
 }
 function lsync(){$('#l_lostl').classList.toggle('hide',$('#l_stage').value!=='lost')}
-function histHtml(ts,btn){return `<div class="ch"><h4 style="margin:12px 0 4px">Contact history <span class="hint">(${ts.length})</span></h4>${btn}</div>${ts.length?`<ul class="thist">${ts.map(t=>`<li><b>${esc(t.type)} · ${esc(fmt(t.date))}</b><small>${esc(t.note||'')}${t.next?` · next: ${esc(fmt(t.next))}${t.nnote?' – '+esc(t.nnote):''}`:''}${t.by?' · '+esc(t.by):''}</small></li>`).join('')}</ul>`:'<p class="hint">No contact logged yet.</p>'}`}
+const histList=ts=>ts.length?`<ul class="thist">${ts.map(t=>`<li><b>${esc(t.type)} · ${esc(fmt(t.date))}</b><small>${esc(t.note||'')}${t.next?` · next: ${esc(fmt(t.next))}${t.nnote?' – '+esc(t.nnote):''}`:''}${t.by?' · '+esc(t.by):''}</small></li>`).join('')}</ul>`:'<p class="hint">No contact logged yet.</p>';
+function histHtml(ts,btn){return `<div class="ch"><h4 style="margin:12px 0 4px">Contact history <span class="hint">(${ts.length})</span></h4>${btn}</div>${histList(ts)}`}
 function leadRead(){const o={};for(const k of LK)o[k]=$('#l_'+k).value.trim();return o}
 $('#l_stage').addEventListener('change',lsync);
 $('#leadfrm').addEventListener('submit',async e=>{e.preventDefault();const o=leadRead();if(!o.name){toast('Enter a name');return}

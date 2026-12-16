@@ -10,18 +10,18 @@ const row=(sel,c)=>$$(sel).find(e=>e.textContent.includes(c)),first=e=>e.querySe
 // 1. the same items from every button
 const past=T.monthsOf(T.planOf(P)).filter(m=>m<cm||over),from={
  'the Bills page':async c=>{$('#bills').click();await Z(60);$('#bnew').click();set('#bclient',c)},
- 'the clients list':async c=>{$('#cli').click();await Z(60);row('#clist>li',c).querySelector('[data-cb]').click()},
+ 'the clients list':async c=>{$('#cli').click();await Z(60);first(row('#clist>li',c)).click()},
  'the client page':async c=>{T.openClientPage(c);await Z(60);$('#cpacts [data-cx="bill"]').click()},
  'the reminder on the client page':async c=>{T.openClientPage(c);await Z(60);first($('#cpbody')).click()},
  'Reminders':async c=>{$('#rmb').click();await Z(60);row('#rmlist .rmc',c).querySelector('[data-rb]').click()}};
 for(const[c,want]of [[A,[a1.id,a2.id]],[P,[...past,p1.id]],[Q,[q1.id]],[N,[n1.id]],[U,[u1.id]]]){const got=[];
- for(const[w,go]of Object.entries(from)){await go(c);await Z(80);got.push([w,$('#bclient').value===c&&$('#bdlg').open,ticked().join(),T.bState.total]);await shut();if($('#cpdlg').open)$('#cpdlg').close()}
+ for(const[w,go]of Object.entries(from)){await go(c);await Z(80);got.push([w,$('#bclient').value===c&&$('#bdlg').open,ticked().join(),T.bState.total]);await shut();T.showView('jobs')}
  ok(`${c}: the same bill from all five buttons`,got.every(g=>g[1]&&g[2]===[...want].sort().join()&&g[3]===got[0][3]),got)}
 T.openBill(A);ok('work not delivered yet is listed, not ticked, and says so',listed().includes(a3.id)===(T.raiseOf(A).items.length>2)&&!ticked().includes(a3.id));await shut();
 T.openBill();eq('without a client: it starts with a client who waits for a bill',!!T.raiseOf($('#bclient').value)?.ready,true);await shut();
 
 // 2. “To bill” is the total of that bill, and all pages show that amount
-const pages={'clients list':async c=>{$('#cli').click();await Z(60);return row('#clist>li',c).querySelector('summary .rbc').textContent.split(' · ')[1]},'client page':async c=>{T.openClientPage(c);await Z(60);const x=[...$('#cpbody').querySelectorAll('.cgrid>div')].find(e=>/^To bill/.test(e.textContent)).querySelector('dd').textContent;$('#cpdlg').close();return x},
+const pages={'clients list':async c=>{$('#cli').click();await Z(60);return row('#clist>li',c).querySelector('.rbc').textContent.split(' · ')[1]},'client page':async c=>{T.openClientPage(c);await Z(60);const x=[...$('#cpbody').querySelectorAll('.cgrid>div')].find(e=>/^To bill/.test(e.textContent)).querySelector('dd').textContent;return x},
  'reminders':async c=>{$('#rmb').click();await Z(60);return row('#rmlist .rmc',c).querySelector('.rma').textContent},'collect':async c=>{$('#cpb').click();await Z(60);const t=row('#cplist>li',c)?.textContent||'';return (/To bill (\S+)/.exec(t)||[])[1]},
  'bills page':async c=>{$('#bills').click();await Z(60);return row('#ilist .rbl',c)?.querySelector('.rma').textContent}};
 for(const c of [A,P,Q,N,U]){const t=T.raiseOf(c).amt,got={};for(const[w,f]of Object.entries(pages)){const x=await f(c);if(x!==undefined)got[w]=num(x)}

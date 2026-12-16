@@ -14,7 +14,7 @@ const shut=async()=>{$('#bdlg').close();await Z(40)};
 
 // 1. pages: one reminder for each place the client has there, none for the “No reminder” client; gone after the bill is made
 const pages=[['job cards',()=>{T.showView('jobs');T.render()},'#list .shoot',[1,1,1]],['outstanding by client',()=>{T.showView('jobs');T.render();$('#stats [data-t="owed"]').click()},'#owed>details',[2]],
- ['clients list',()=>page('#cli'),'#clist>li',[2]],['received',()=>page('#pays'),'#rclist>li',[1]],['quotations',()=>page('#quo'),'#qlist>li',[1]],['profit',()=>page('#pfb'),'#pftab tbody tr',[1]],
+ ['clients list',()=>page('#cli'),'#clist>li',[1]],['received',()=>page('#pays'),'#rclist>li',[1]],['quotations',()=>page('#quo'),'#qlist>li',[1]],['profit',()=>page('#pfb'),'#pftab tbody tr',[1]],
  ['search, on the first result only',()=>page('#srb',A),'#srlist>li',null],['client report',()=>{$('#rep').click();set('#rclient',A)},'#rdlg',[1]]];
 for(const[where,go,sel,want]of pages){await go();await Z(120);
  const has=btns(sel,A);if(want)eq(where+': the reminder shows',has,want);else eq(where,[has[0],has.reduce((a,x)=>a+x,0)],[1,1]);
@@ -30,8 +30,8 @@ T.showView('jobs');T.render();$('#list .shoot[data-id="'+j1.id+'"] .jsum').click
 await page('#dub');eq('due soon has the same reminders',$$('#dulist [data-rbill]').map(b=>b.dataset.rbill).sort(),[P,A].sort());
 
 // 2. windows: the bill opens on top, and the window below keeps what was typed
-T.openClientPage(A);await Z(100);await opens('client page',$('#cpbody [data-rbill]'),A,due);ok('the client page stays open below',$('#cpdlg').open);await shut();$('#cpdlg').close();
-T.openClientPage(Q);await Z(60);ok('client page of a “No reminder” client has none',!$('#cpbody [data-rbill]'));$('#cpdlg').close();
+T.openClientPage(A);await Z(100);await opens('client page',$('#cpbody [data-rbill]'),A,due);ok('the client page stays open below',$('#cpdlg').open);await shut();
+T.openClientPage(Q);await Z(60);ok('client page of a “No reminder” client has none',!$('#cpbody [data-rbill]'));
 T.openProfile(T.profiles.find(p=>p.name===A));await Z(80);await opens('client profile',$('#c_rb [data-rbill]'),A,due);await shut();$('#pdlg').close();
 T.openTouch({client:A});await Z(60);await opens('log contact',$('#trb [data-rbill]'),A,due);await shut();$('#tdlg').close();
 T.openStatement(A);await Z(60);await opens('statement',$('#scrb [data-rbill]'),A,due);await shut();$('#scdlg').close();
@@ -55,8 +55,8 @@ await opens('box at the top, the rest',$(`#notice [data-rbill="${A}"]`),A,[j2.id
 
 // 4. a bill day in the next days: listed on the client's own page, not in the lists
 const next=T.addDays(d,1);await prof(N,{state:'Kerala',bill:'monthly',fee:'5000',from:next.slice(0,7),invWhen:'day',invDay:String(+next.slice(8))});
-await page('#cli');ok('coming up: no button in the list row',!$$('#clist>li').find(name(N)).querySelector('summary .rbc'));
-T.openClientPage(N);await Z(60);ok('coming up: shown on the client page',/Bill coming up/.test($('#cpbody').innerText),$('#cpbody').innerText.slice(0,200));await opens('coming up',$('#cpbody [data-rbill]'),N,[next.slice(0,7)]);await shut();$('#cpdlg').close();
+await page('#cli');ok('coming up: no button in the list row',!$$('#clist>li').find(name(N)).querySelector('.rbc'));
+T.openClientPage(N);await Z(60);ok('coming up: shown on the client page',/Bill coming up/.test($('#cpbody').innerText),$('#cpbody').innerText.slice(0,200));await opens('coming up',$('#cpbody [data-rbill]'),N,[next.slice(0,7)]);await shut();
 const n1=job(N,ago(70),2);await T.commit({add:[n1]});localStorage.removeItem('sc.reminded');T.remindNow();await Z(60);await opens('late work and a month coming up',$(`#notice [data-rbill="${N}"]`),N,[n1.id]);await make();
 ok('the line goes when only the month coming up is left',!lines().includes(N)&&T.raiseOf(N)&&!T.raiseOf(N).ready,lines());
 

@@ -29,12 +29,10 @@ function clientSum(n){
 function drawClients(){
  const q=clientQ.toLowerCase(),seen=new Set(profiles.map(p=>(p.name||'').trim().toLowerCase()));
  const loose=[...new Set(shoots.map(s=>(s.client||'').trim()).filter(n=>n&&!seen.has(n.toLowerCase())))];
- const cnt=n=>shoots.filter(s=>(s.client||'').trim().toLowerCase()===(n||'').trim().toLowerCase()).length;
  const rows=[...profiles.slice().sort((a,b)=>(a.name||'').localeCompare(b.name||'')).map(p=>({p,n:p.name||'Unnamed client'})),...loose.sort().map(n=>({n}))]
   .filter(r=>!q||[r.n,r.p?.contact,r.p?.phone,r.p?.gstin,r.p?.pan,r.p?.city].join(' ').toLowerCase().includes(q));
- $('#clist').innerHTML=rows.length?rows.map(({p,n})=>{const x=clientSum(n);return `<li class="cli"><details><summary><div><b>${esc(n)}</b><span class="hint">${p?esc([p.contact,p.phone,p.gstin&&'GSTIN '+p.gstin,defText(p)&&'Default: '+defText(p)].filter(Boolean).join(' · ')||'Profile saved'):'No profile yet'} · ${x.jobs} job${x.jobs===1?'':'s'}</span></div><span class="cdue ${x.m.due>0.009?'owe':'hint'}">${raiseChip(n)} ${curOf(n)!=='INR'?`<span class="pay">${curOf(n)}</span> `:''}${x.m.due>0.009?dueWord(n)+' '+esc(cmoney(x.m.due,n)):x.m.r?.ready?'':x.m.open>0.009?'Not billed yet '+esc(cmoney(x.m.open,n)):'Nothing due'}</span></summary>
-  ${raiseBar(n)}<dl class="cgrid">${[['Jobs done',x.jobs],['Items delivered',`${x.done} of ${x.reels}`],['Items pending',x.pend],['Work value',cmoney(x.work,n)],['Billed',cmoney(x.billed,n)],['Received',cmoney(x.rcvd,n)],...moneyCards(n),['Client credit',cmoney(x.cr,n)],x.pl&&['Monthly plan',`${cmoney(x.pl.fee,n)} · from ${mLabel(x.pl.from)}${x.pl.to?' to '+mLabel(x.pl.to):''}`],x.last&&['Last job',fmt(x.last)]].filter(Boolean).map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
-  <div class="acts">${p?`<button type="button" data-pid="${esc(p.id)}">Edit profile</button>`:`<button type="button" data-new="${esc(n)}">Add profile</button>`}<button type="button" data-cj="${esc(n)}">Show jobs</button><button type="button" data-crc="${esc(n)}">Record receipt</button><button type="button" class="primary" data-cpg="${esc(n)}">Client page</button><button type="button" data-cb="${esc(n)}">Create bill</button><button type="button" data-st="${esc(n)}">Statement</button>${x.m.due>0.009?`<button type="button" data-rm="${esc(n)}">Copy reminder</button>`:''}</div></details></li>`}).join(''):'<li><span class="hint">No clients yet. Add one with “+ New client”.</span></li>';
+ const jn=new Map();for(const x of shoots){const k=(x.client||'').trim().toLowerCase();jn.set(k,(jn.get(k)||0)+1)}
+ $('#clist').innerHTML=rows.length?rows.map(({p,n})=>{const m=clientMoney(n);return `<li class="cli" data-cpg="${esc(n)}"><button type="button" class="clb" data-cpg="${esc(n)}"><b>${esc(n)}</b><span class="hint">${p?esc([p.contact,p.phone,p.gstin&&'GSTIN '+p.gstin,defText(p)&&'Default: '+defText(p)].filter(Boolean).join(' · ')||'Profile saved'):'No profile yet'} · ${nOf(jn.get(n.trim().toLowerCase())||0,'job')}</span></button><span class="cdue ${m.due>0.009?'owe':'hint'}">${raiseChip(n)} ${curOf(n)!=='INR'?`<span class="pay">${curOf(n)}</span> `:''}${m.due>0.009?dueWord(n)+' '+esc(cmoney(m.due,n)):m.r?.ready?'':m.open>0.009?'Not billed yet '+esc(cmoney(m.open,n)):'Nothing due'}</span></li>`}).join(''):`<li><span class="hint">${q?'No client found.':'No clients yet. Add one with “+ New client”.'}</span></li>`;
 }
 function openProfile(p,name){
  pBase=p?JSON.parse(JSON.stringify(p)):null;pArmed=false;
@@ -83,10 +81,10 @@ $('#c_pchips').addEventListener('click',e=>{const b=e.target.closest('[data-m]')
 $('#cli').addEventListener('click',()=>{if(!ready){toast('Connect to Google Drive first — see the box at the top.');return}clientQ='';$('#cq').value='';drawClients();$('#cdlg').showModal()});
 $('#cq').addEventListener('input',e=>{clientQ=e.target.value.trim();drawClients()});
 $('#cnew').addEventListener('click',()=>openProfile(null,''));
-$('#clist').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.cpg)return openClientPage(b.dataset.cpg);if(b.dataset.cj)return showClientJobs(b.dataset.cj);if(b.dataset.st)return openStatement(b.dataset.st);if(b.dataset.rm)return copyReminder(b.dataset.rm);if(b.dataset.crc)return openReceipt(b.dataset.crc);if(b.dataset.cb)return openBill(b.dataset.cb);if(b.dataset.pid)openProfile(profiles.find(p=>p.id===b.dataset.pid));else if(b.dataset.new!==undefined)openProfile(null,b.dataset.new)});
+$('#clist').addEventListener('click',e=>{const b=e.target.closest('[data-cpg]');if(b)openClientPage(b.dataset.cpg)});
 $('#pdel').addEventListener('click',async()=>{
  if(!pArmed){pArmed=true;$('#pdel').textContent='Tap again to delete';setTimeout(()=>{pArmed=false;$('#pdel').textContent='Delete client'},4000);return}
- if(await commit({prof:{id:pBase.id,del:true}})){$('#pdlg').close();drawClients();toast('Client profile deleted. Their jobs are kept.')}
+ const n=pBase.name;if(await commit({prof:{id:pBase.id,del:true}})){$('#pdlg').close();if(!clients().some(c=>sameName(c,n))){trail=trail.filter(t=>!sameName(t.c,n));if(view==='client'){navFresh();$('#cli').click()}}toast('Client profile deleted. Their jobs are kept.')}
 });
 $('#pfrm').addEventListener('submit',async e=>{
  e.preventDefault();
@@ -120,7 +118,7 @@ $('#pfrm').addEventListener('submit',async e=>{
   const a=await askScope({title:'From which month is the new fee?',text:`Monthly fee changes from ${inr(pBase.fee)} to ${inr(mine.fee)}. Months already paid stay paid.`,opts:[['now',`From this month (${mLabel(cm)}) onwards`],['from','From a month you choose — it can be an earlier month (months before it keep the old fee)',bw],['all','Every month, including past months',bw]],kind:'month',def:cm,label:'From month'});
   if(!a)return;const fm=a.mode==='now'?cm:(a.from||cm);
   if(a.mode==='all')mine.fees='';else{const old=parseFees(pBase.fees);const hist=old.length?old:[[pBase.from||'2000-01',pBase.fee]];mine.fees=[...hist.filter(([f])=>f<fm),[fm,mine.fee]].map(x=>x.join(':')).join(';')}}
- if(await commit({prof:{id:mine.id,base:pBase,mine,rename},jobs:jobsCh})){$('#pdlg').close();if($('#cdlg').open)drawClients();toast((rename?'Client saved and their jobs renamed':'Client saved')+(jobsCh.length?` · ${jobsCh.length} job${jobsCh.length===1?'':'s'} repriced`:''))}
+ if(await commit({prof:{id:mine.id,base:pBase,mine,rename},jobs:jobsCh})){$('#pdlg').close();if(rename){for(const t of trail)if(sameName(t.c,rename.from))t.c=rename.to;if(sameName(cpName,rename.from)){cpName=rename.to;drawClientPage()}drawBack()}toast((rename?'Client saved and their jobs renamed':'Client saved')+(jobsCh.length?` · ${jobsCh.length} job${jobsCh.length===1?'':'s'} repriced`:''),view==='client'?null:['Open client',()=>openClientPage(mine.name)])}
 });
 
 /* the job form uses the client's default payment unless "separate payment" is chosen */

@@ -32,7 +32,7 @@ const sentWords=i=>i.sent?`sent ${fmt(i.sent.on)}${i.sent.via?' by '+i.sent.via:
 function billRow(i){const st=billState(i),go=billStep(i,st),on=live(i),b=(k,t,c='')=>`<button type="button"${c?` class="${c}"`:''} data-${k}="${esc(i.id)}">${t}</button>`;
  const sub=[esc(fmt(i.date)),strike(billKind(i)),esc(money(i.total,i.cur))+(i.cur?` (₹${esc(inr(toInr(i.total,i.cur,i.fx)))})`:''),st.own&&st.left>0.009&&`${st.late?'was due':'due'} ${esc(fmt(billDue(i)))}`,st.left>0.009&&st.got>0.009&&`<b>${esc(money(st.left,i.cur))} left</b>`,esc(sentWords(i)),i.cancelled&&esc(`cancelled ${fmt(i.cancelled.date)}: ${i.cancelled.reason}`)].filter(Boolean).join(' · ');
  const more=[go?.[0]!=='rc'&&on&&st.own&&st.left>0.009&&b('rc','Record receipt'),go?.[0]!=='send'&&!i.cancelled&&b('send',i.sent?'Send again':'Send'),on&&b('cn','Credit note'),on&&b('cx','Cancel bill'),b('bdel','Delete')].filter(Boolean).join('');
- return `<li class="brow"><div><span>${billNo(i)} · ${esc(i.client)} <span class="pay ${st.c}">${esc(st.w)}</span>${i.filed?` <span class="pay">GSTR-1 ${esc(i.filed)}</span>`:''}</span><span class="hint">${sub}</span></div><span class="acts">${go?b(go[0],go[1],'primary'):''}${b('view','Open')}<details class="more"><summary aria-label="More for ${esc(i.no)}">More</summary><div>${more}</div></details></span></li>`}
+ return `<li class="brow"><div><span>${billNo(i)} · ${clientLink(i.client)} <span class="pay ${st.c}">${esc(st.w)}</span>${i.filed?` <span class="pay">GSTR-1 ${esc(i.filed)}</span>`:''}</span><span class="hint">${sub}</span></div><span class="acts">${go?b(go[0],go[1],'primary'):''}${b('view','Open')}<details class="more"><summary aria-label="More for ${esc(i.no)}">More</summary><div>${more}</div></details></span></li>`}
 /* a “More” menu closes after a choice and after a click anywhere else */
 document.addEventListener('click',e=>document.querySelectorAll('details.more[open]').forEach(d=>{if(!d.contains(e.target)||e.target.closest('.more>div'))d.open=false}));
 
@@ -41,10 +41,10 @@ let iArmed=null;
 function billsDue(){const l=raiseAll().l.filter(r=>r.ready),n=l.length-3;return l.slice(0,3).map(r=>`<li class="rbl">${raiseBar(r.c,true)}</li>`).join('')+(n>0?`<li><span class="hint">${n} more client${n===1?' is':'s are'} waiting for a bill.</span><span class="acts"><button type="button" id="ilrem">Open Reminders</button></span></li>`:'')}
 function drawBills(){
  const l=invoices.slice().sort((a,b)=>(b.date+b.no).localeCompare(a.date+a.no));
- $('#ilist').innerHTML=(B().gstReg?'<li><span class="hint">Monthly GST return</span><span class="acts"><button type="button" id="gstr1">GSTR-1 export</button></span></li>':'')+billsDue()+(l.length?l.map(billRow).join(''):'<li><span class="hint">No bills yet. Make one with “Create bill”.</span></li>');
+ $('#gstr1').hidden=!B().gstReg;$('#ilist').innerHTML=billsDue()+(l.length?l.map(billRow).join(''):'<li><span class="hint">No bills yet. Make one with “Create bill”.</span></li>');
 }
 $('#bills').addEventListener('click',()=>{if(!ready){toast('Connect to Google Drive first — see the box at the top.');return}drawBills();$('#ldlg').showModal()});
-$('#bnew').addEventListener('click',()=>openBill());
+$('#bnew').addEventListener('click',()=>openBill());$('#gstr1').addEventListener('click',()=>gstr1());
 
 /* ---------- sending a bill: the message is ready, the PDF is one click away, and the bill remembers when it was sent ---------- */
 let sndId=null;
@@ -92,7 +92,7 @@ async function makePdf(k,id){const bill=k==='inv',r=(bill?invoices:receipts).fin
   bill?drawBills():drawReceipts();toast(`PDF saved as ${r.no}`);desk.shell.openPath(path).catch(()=>{});return true}catch(err){toast('Could not make the PDF: '+err.message);return false}}
 $('#ilist').addEventListener('click',async e=>{
  const b=e.target.closest('button');if(!b)return;if(b.dataset.redo)return makePdf('inv',b.dataset.redo);
- if(b.id==='gstr1')return gstr1();if(b.id==='ilrem')return $('#rmb').click();
+ if(b.id==='ilrem')return $('#rmb').click();
  const i=invoices.find(x=>x.id===(b.dataset.view||b.dataset.send||b.dataset.rc||b.dataset.cn||b.dataset.cx||b.dataset.bdel));if(!i)return;
  if(b.dataset.view)return showBill(i);
  if(b.dataset.send)return openSend(i);

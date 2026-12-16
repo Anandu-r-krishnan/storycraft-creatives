@@ -273,9 +273,7 @@ dialog.pv{width:min(980px,96vw)}#pvf{width:100%;height:min(74vh,900px);border:1p
 .owed .led{margin:6px 0 6px 14px;max-height:none}
 .owed .led details{border:0;padding:0}
 .owed .led details .led{margin-left:14px}
-.clist li.cli{display:block}
-.clist summary>div{display:grid;gap:2px}
-.cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px 16px;margin:12px 0 10px 14px}
+.cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px 16px;margin:16px 0 6px}
 .cgrid div{display:grid}.cgrid dt{font-size:11px;color:var(--mute);font-weight:600;text-transform:uppercase;letter-spacing:.03em}.cgrid dd{margin:0;font-weight:600}
 .clist .acts{margin-left:14px}
 .cdue{font-size:13px;font-weight:600;white-space:nowrap}
@@ -489,3 +487,15 @@ details.more{position:relative;display:inline-block}.clist .more>summary,.more>s
 .duel li{gap:12px}.duel .amt{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;justify-content:flex-end}.duel .dam{font-variant-numeric:tabular-nums;font-weight:600;margin-right:4px;color:var(--ink)}
 .dsec{margin:0 0 18px}.dsec>h4{margin:0 0 4px;font-size:15px}.dsec:last-child{margin-bottom:0}.inl{display:inline-flex;gap:8px;align-items:center;font-size:13px;color:var(--mute);font-weight:500}.inl select{width:auto}
 #rmlist .rmh .acts{justify-content:flex-end}#rmsum{margin-bottom:18px}p.owe:empty{display:none}#plans td.mst{white-space:nowrap}.owed .led details,.rmc .led details{flex:1}.owed .led details>summary .amt{margin-left:auto}
+
+/* a row that opens a page: the name is the button, and the whole row takes the click */
+.clist li.cli{display:flex;align-items:center;gap:8px 14px;padding:0 8px 0 0;cursor:pointer}.clist li.cli::after{content:"›";color:var(--mute);font-size:18px;line-height:1}.clist li.cli:hover{background:var(--soft)}
+:root .clb,:root .clb:hover{flex:1;min-width:0;display:grid;gap:2px;justify-items:start;justify-content:start;text-align:left;white-space:normal;background:none;border:0;box-shadow:none;color:inherit;padding:12px 8px;font:inherit;min-height:0;height:auto}.clb b{font-weight:600}.clb .hint{font-weight:400}
+:root .cln,:root .cln:hover{background:none;border:0;box-shadow:none;padding:0;min-height:0;font:inherit;font-weight:500;color:inherit;text-align:left;white-space:normal}:root .cln:hover{text-decoration:underline}
+#vback{background:none;border:0;box-shadow:none;padding:0;min-height:26px;margin:-6px 0 2px;color:var(--mute);font-size:13px;font-weight:500;gap:5px}#vback:hover{color:var(--ink);background:none}
+.hit{outline:2px solid var(--brand);outline-offset:2px;border-radius:8px}
+/* the client page */
+#cpacts{justify-content:flex-start;margin-bottom:4px}.cps{margin-top:26px}.cps>.ch{margin-bottom:4px}.cps h2{font-size:16px}
+.cps table{width:100%;border-collapse:collapse;font-size:14px}.cps :is(th,td){text-align:left;padding:10px 12px 10px 0;border-bottom:1px solid var(--line);vertical-align:middle}.cps th{font-size:10.5px;text-transform:uppercase;letter-spacing:.09em;color:var(--mute);font-weight:600}.cps .n{text-align:right;font-variant-numeric:tabular-nums;padding-right:28px}.cps .ta{text-align:right;white-space:nowrap;padding-right:0}.cps .ta button{min-height:30px;font-size:12px;padding:0 10px}.cps .ta button+button{margin-left:6px}.cps tbody tr:last-child td{border-bottom:0}.cps .scroll+button{margin-top:6px}
+@media(max-width:600px){.clist li.cli{flex-wrap:wrap;padding-bottom:10px}.clist li.cli::after{content:none}.clb{flex-basis:100%;padding-bottom:0}.clist .cli .cdue{white-space:normal;margin-left:8px}.cps .ta{text-align:start!important}}
+.hd>input[type=search]{flex:1 1 240px;width:auto}#bjobs .pick>span{display:block}.mnav h2{white-space:nowrap}

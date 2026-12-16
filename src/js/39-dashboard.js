@@ -2,14 +2,14 @@
 const COSTCATS=['Rent','Equipment','Software and subscriptions','Travel','Marketing','Internet and phone','Repairs','Fuel','Other'];
 const mOf=d=>(d||'').slice(0,7);
 function ledger(cash){ /* cash: everything by the date it was paid, whatever the Settings say about plan months */
- const inc=[],out=[],add=(a,m,cat,label,amt,date,src,mode)=>{amt=r2(num(amt));if(m&&Math.abs(amt)>0.009)a.push({m,cat,label,amt,date:date||m+'-01',src,mode})};
+ const inc=[],out=[],add=(a,m,cat,label,amt,date,src,mode,id)=>{amt=r2(num(amt));if(m&&Math.abs(amt)>0.009)a.push({m,cat,label,amt,date:date||m+'-01',src,mode,id})};
  const rcJob={},rcMon={};
  const byPlan=!cash&&B().planIncome!=='received';
  for(const r of receipts)for(const a of r.allocs||[]){
   if(a.k==='m')rcMon[a.id]=(rcMon[a.id]||0)+num(a.amt);else if(a.j)rcJob[a.j]=(rcJob[a.j]||0)+num(a.amt);
   if(r.mode==='Client credit'||r.mode==='Credit note')continue;
   const pm=a.k==='m'&&byPlan?a.id.split('|')[1]:mOf(r.date);
-  const fx=r.cur&&r.cur!=='INR';add(inc,pm,a.k==='exp'?'Reimbursements':a.k==='gst'?'GST collected':'Services',`${r.no} · ${r.client} · ${a.label||'Advance'}${fx?` (${r.cur} ${fmtIn(a.amt,r.cur)} at ${num(r.fx)||fxLast(r.cur)})`:''}`,toInr(a.amt,r.cur,r.fx),pm===mOf(r.date)?r.date:pm+'-01',undefined,r.mode);
+  const fx=r.cur&&r.cur!=='INR';add(inc,pm,a.k==='exp'?'Reimbursements':a.k==='gst'?'GST collected':'Services',`${r.no} · ${r.client} · ${a.label||'Advance'}${fx?` (${r.cur} ${fmtIn(a.amt,r.cur)} at ${num(r.fx)||fxLast(r.cur)})`:''}`,toInr(a.amt,r.cur,r.fx),pm===mOf(r.date)?r.date:pm+'-01',undefined,r.mode,r.id);
  }
  for(const s of shoots){
   const extra=num(s.got)-(rcJob[s.id]||0);
@@ -26,8 +26,8 @@ function ledger(cash){ /* cash: everything by the date it was paid, whatever the
   const extra=num(v.got||(v.paid?0:0))-(rcMon[k]||0);
   if(extra>0.009){const[c,m]=k.split('|'),pl=planOf(c);add(inc,byPlan?m:mOf(v.paidOn||m+'-01'),'Services',`Monthly plan ${mLabel(m)} · ${pl?.client||c}`,cInr(extra,pl?.client||c),v.paidOn,'man')}
  }
- for(const v of staffPays)add(out,mOf(v.date),'Staff pay',`${v.no} · ${v.name}`,v.amount,v.date,undefined,v.mode);
- for(const c of costs)add(out,mOf(c.date),'Business expenses',`${c.cat}${c.desc?' – '+c.desc:''}${(c.docs||[]).length?' · 📎'+c.docs.length:''}`,c.amount,c.date,undefined,c.mode);
+ for(const v of staffPays)add(out,mOf(v.date),'Staff pay',`${v.no} · ${v.name}`,v.amount,v.date,undefined,v.mode,v.id);
+ for(const c of costs)add(out,mOf(c.date),'Business expenses',`${c.cat}${c.desc?' – '+c.desc:''}${(c.docs||[]).length?' · 📎'+c.docs.length:''}`,c.amount,c.date,undefined,c.mode,c.id);
  const work={};
  for(const s of shoots)if(!isMonthly(s)&&num(s.amount))work[mOf(s.date)]=(work[mOf(s.date)]||0)+cInr(s.amount,s.client);
  for(const p of allPlans())for(const m of monthsOf(p))work[m]=(work[m]||0)+cInr(feeAt(p,m),p.client);
@@ -53,8 +53,8 @@ function drawDash(){
  $('#dchart').innerHTML=rows.map(r=>`<button type="button" class="col${r.m===dsel?' on':''}" data-m="${r.m}" title="${esc(mLabel(r.m))}: income ${esc(R(r.i))}, expenses ${esc(R(r.o))}"><span class="bars"><i class="bi" style="height:${r.i/mx*100}%"></i><i class="bo" style="height:${r.o/mx*100}%"></i></span><span class="ml">${esc(pd(r.m+'-01').toLocaleDateString(undefined,{month:'short'}))}</span></button>`).join('');
  const T2=k=>r2(rows.reduce((a,r)=>a+r[k],0));
  $('#dtable').innerHTML=`<table class="stack"><thead><tr><th>Month</th><th class="n">Work done</th><th class="n">Billed</th><th class="n">Received</th><th class="n">Staff pay</th><th class="n">Job expenses</th><th class="n">Business exp.</th><th class="n">Net</th></tr></thead><tbody>${rows.slice().reverse().map(r=>`<tr class="${r.m===dsel?'on':''}" data-m="${r.m}"><td>${esc(mLabel(r.m))}</td>${['work','billed','i','st','je','be'].map(k=>`<td class="n">${r[k]?esc(inr(r[k])):'—'}</td>`).join('')}<td class="n ${r.net<0?'owe':'pos'}">${esc(sinr(r.net))}</td></tr>`).join('')}</tbody><tfoot><tr><td>12 months</td>${['work','billed','i','st','je','be'].map(k=>`<td class="n">${esc(inr(T2(k)))}</td>`).join('')}<td class="n ${T2('net')<0?'owe':'pos'}">${esc(sinr(T2('net')))}</td></tr></tfoot></table>`;
- const li=(l,del)=>l.length?`<ul class="led">${l.sort((a,b)=>b.date.localeCompare(a.date)).map(x=>`<li><span><b>${strike(x.label)}</b><small>${esc(fmt(x.date))} · ${esc(x.cat)}</small></span><span class="amt">${esc(inr(x.amt))}${del&&x.id?`<button type="button" class="sm ghost" data-ce="${esc(x.id)}">Edit</button><button type="button" class="sm ghost" data-cd="${esc(x.id)}">${cArmed===x.id?'Tap again':'Remove'}</button>`:''}</span></li>`).join('')}</ul>`:'<p class="hint">Nothing recorded this month.</p>';
- const ci=L.out.filter(x=>x.m===dsel);for(const x of ci)if(x.cat==='Business expenses'){const c=costs.find(c=>mOf(c.date)===dsel&&r2(num(c.amount))===x.amt&&`${c.cat}${c.desc?' – '+c.desc:''}${(c.docs||[]).length?' · 📎'+c.docs.length:''}`===x.label);if(c)x.id=c.id}
+ const li=(l,del)=>l.length?`<ul class="led">${l.sort((a,b)=>b.date.localeCompare(a.date)).map(x=>`<li><span><b>${strike(x.label)}</b><small>${esc(fmt(x.date))} · ${esc(x.cat)}</small></span><span class="amt">${esc(inr(x.amt))}${del&&x.cat==='Business expenses'?`<button type="button" class="sm ghost" data-ce="${esc(x.id)}">Edit</button><button type="button" class="sm ghost" data-cd="${esc(x.id)}">${cArmed===x.id?'Tap again':'Remove'}</button>`:''}</span></li>`).join('')}</ul>`:'<p class="hint">Nothing recorded this month.</p>';
+ const ci=L.out.filter(x=>x.m===dsel);
  $('#dml').textContent=mLabel(dsel);$('#dml2').textContent=mLabel(dsel);
  $('#dinc').innerHTML=li(L.inc.filter(x=>x.m===dsel));
  {const g={};for(const x of ci)g[x.cat]=r2((g[x.cat]||0)+x.amt);const bc={};for(const c of costs)if(mOf(c.date)===dsel)bc[c.cat]=r2((bc[c.cat]||0)+num(c.amount));
@@ -69,8 +69,8 @@ $('#dchart').addEventListener('click',e=>{const b=e.target.closest('[data-m]');i
 $('#dtable').addEventListener('click',e=>{const b=e.target.closest('tr[data-m]');if(b){dsel=b.dataset.m;drawDash()}});
 $('#dprev').addEventListener('click',()=>{dsel=lastMonths(dsel,2)[0];drawDash()});
 $('#dnext').addEventListener('click',()=>{let[y,m]=dsel.split('-').map(Number);if(++m>12){m=1;y++}dsel=y+'-'+pad(m);drawDash()});
-$('#dout').addEventListener('click',async e=>{const eb=e.target.closest('[data-ce]');
- if(eb){const c=costs.find(x=>x.id===eb.dataset.ce);if(!c)return;xEdit=c;$('#xcat').innerHTML=optList('costCats');$('#xdate').value=c.date;$('#xcat').value=c.cat;$('#xdesc').value=c.desc||'';$('#xamt').value=c.amount;$('#xmode').value=c.mode||$('#xmode').value;$('#xdocs').dataset.docs=JSON.stringify(c.docs||[]);docChips($('#xdocs'));$('#xdlg h3').textContent='Edit business expense';xWhen(false);$('#xdlg').showModal();return}
+function editCost(c){if(!c)return;xEdit=c;$('#xcat').innerHTML=optList('costCats');$('#xdate').value=c.date;$('#xcat').value=c.cat;$('#xdesc').value=c.desc||'';$('#xamt').value=c.amount;$('#xmode').value=c.mode||$('#xmode').value;$('#xdocs').dataset.docs=JSON.stringify(c.docs||[]);docChips($('#xdocs'));$('#xdlg h3').textContent='Edit business expense';xWhen(false);$('#xdlg').showModal()}
+$('#dout').addEventListener('click',async e=>{const eb=e.target.closest('[data-ce]');if(eb)return editCost(costs.find(x=>x.id===eb.dataset.ce));
  const b=e.target.closest('[data-cd]');if(!b)return;const id=b.dataset.cd;
  if(cArmed!==id){cArmed=id;drawDash();setTimeout(()=>{if(cArmed===id){cArmed=null;drawDash()}},4000);return}
  cArmed=null;const c=costs.find(x=>x.id===id),pbl=c?.payable&&payables.find(x=>x.id===c.payable),reopen=pbl?.paid&&r2(pbPaid(pbl)-num(c.amount))<num(pbl.amount)-0.009;
@@ -102,8 +102,8 @@ $('#xfrm').addEventListener('submit',async e=>{e.preventDefault();
  if(await commit(ch)){$('#xdlg').close();dsel=mOf(c.date);drawDash();if(pp&&$('#pbdlg').open)drawPb();toast(pp?left?`Part payment to ${pp.vendor} saved; ₹${inr(left)} still to pay`:`Paid ${pp.vendor}; added to business expenses${pp.repeat?' and the next one is scheduled':''}`:xEdit?'Business expense updated':'Business expense added');xEdit=null}
 });
 
-const PAGES={remind:['Reminders','Only what is due today or overdue'],due:['Due soon','What is late, what is due today and what comes next'],cal:['Calendar','Shoots, deliveries, bills and follow-ups, day by day'],book:['Cash & bank','Every rupee in and out, with a running balance'],search:['Search everything','Find any client, job, bill, receipt or lead'],collect:['Collect payments','Who owes you money, with one-click reminders'],profit:['Profit','What each client and job earns you after staff and expenses'],taxsum:['Tax summary','GST by month, a rough income tax estimate and your TDS credit'],iex:['Import & export','Excel sheets for each part of your records, or everything at once'],dash:['Dashboard','Monthly income, expenses and profit'],jobs:['Jobs','Shoots, editing, deliveries and payments'],team:['Team & pay','Staff work, salaries and staff payments'],clients:['Clients','Client profiles, compliance details and default payments'],bills:['Bills','Invoices, tax invoices and reimbursement bills'],pays:['Amount received','Amounts received from clients, with receipts'],paid:['Amount paid','Staff payments, job expenses and business bills you have paid'],payables:['Bills to pay','Rent, equipment, software and other bills you owe'],quotes:['Quotations','Quotes that turn into jobs and bills'],rep:['Client reports','Work summaries to send to clients'],leads:['Leads (CRM)','Enquiries, follow-ups, contact history and where your work comes from'],set:['Settings','Business, bank, GST, employees and data folder']};
-const PD={due:'#dudlg',cal:'#caldlg',leads:'#leadsdlg',payables:'#pbdlg',quotes:'#qdlg',clients:'#cdlg',bills:'#ldlg',pays:'#pldlg',paid:'#pidlg',iex:'#iedlg',search:'#srdlg',collect:'#colldlg',profit:'#pfdlg',book:'#cbdlg',remind:'#rmdlg',taxsum:'#txdlg',rep:'#rdlg',set:'#sdlg'};
+const PAGES={remind:['Reminders','Only what is due today or overdue'],due:['Due soon','What is late, what is due today and what comes next'],cal:['Calendar','Shoots, deliveries, bills and follow-ups, day by day'],book:['Cash & bank','Every rupee in and out, with a running balance'],search:['Search everything','Find any client, job, bill, receipt or lead'],collect:['Collect payments','Who owes you money, with one-click reminders'],profit:['Profit','What each client and job earns you after staff and expenses'],taxsum:['Tax summary','GST by month, a rough income tax estimate and your TDS credit'],iex:['Import & export','Excel sheets for each part of your records, or everything at once'],dash:['Dashboard','Monthly income, expenses and profit'],jobs:['Jobs','Shoots, editing, deliveries and payments'],team:['Team & pay','Staff work, salaries and staff payments'],clients:['Clients','Client profiles, compliance details and default payments'],client:['Client',''],bills:['Bills','Invoices, tax invoices and reimbursement bills'],pays:['Amount received','Amounts received from clients, with receipts'],paid:['Amount paid','Staff payments, job expenses and business bills you have paid'],payables:['Bills to pay','Rent, equipment, software and other bills you owe'],quotes:['Quotations','Quotes that turn into jobs and bills'],rep:['Client reports','Work summaries to send to clients'],leads:['Leads (CRM)','Enquiries, follow-ups, contact history and where your work comes from'],set:['Settings','Business, bank, GST, employees and data folder']};
+const PD={due:'#dudlg',cal:'#caldlg',leads:'#leadsdlg',payables:'#pbdlg',quotes:'#qdlg',clients:'#cdlg',client:'#cpdlg',bills:'#ldlg',pays:'#pldlg',paid:'#pidlg',iex:'#iedlg',search:'#srdlg',collect:'#colldlg',profit:'#pfdlg',book:'#cbdlg',remind:'#rmdlg',taxsum:'#txdlg',rep:'#rdlg',set:'#sdlg'};
 const GRP=[
  {k:'work',tabs:[['jobs','Jobs','[data-view="jobs"]'],['due','Due soon','#dub'],['cal','Calendar','#calb'],['clients','Clients','#cli'],['leads','Leads','#crm'],['quotes','Quotations','#quo']]},
  {k:'money',tabs:[['bills','Bills','#bills'],['pays','Received','#pays'],['paid','Paid','#paid'],['payables','Bills to pay','#pbl'],['collect','Collect payments','#cpb'],['book','Cash & bank','#cbb']]},
@@ -111,13 +111,24 @@ const GRP=[
 const lastTab={};
 const goTab=sel=>document.querySelector('.navhid '+sel)?.click();
 const TTABS=[['staff','Staff and calendar'],['pay','Pay and salaries']];let teamTab='staff';
-function drawTabs(v){const g=GRP.find(x=>x.tabs.some(t=>t[0]===v));if(g)lastTab[g.k]=v;
+function drawTabs(v){if(v==='client')v='clients';const g=GRP.find(x=>x.tabs.some(t=>t[0]===v));if(g)lastTab[g.k]=v;
  document.querySelectorAll('.nav [data-grp]').forEach(b=>b.setAttribute('aria-current',g&&b.dataset.grp===g.k?'page':'false'));
  const e=$('#vtabs'),tt=v==='team';e.hidden=!g&&!tt;e.innerHTML=g?g.tabs.map(t=>`<button type="button" role="tab" data-tab="${t[0]}" aria-selected="${t[0]===v}">${esc(t[1])}</button>`).join(''):tt?TTABS.map(([k,l])=>`<button type="button" role="tab" data-tt="${k}" aria-selected="${k===teamTab}">${l}</button>`).join(''):'';$('#vteam').dataset.t=teamTab}
-$('#vtabs').addEventListener('click',e=>{const tb=e.target.closest('[data-tt]');if(tb){teamTab=tb.dataset.tt;drawTabs('team');return}const b=e.target.closest('[data-tab]');if(!b||b.dataset.tab===view)return;const t=GRP.flatMap(g=>g.tabs).find(x=>x[0]===b.dataset.tab);goTab(t[2])});
+$('#vtabs').addEventListener('click',e=>{const tb=e.target.closest('[data-tt]');if(tb){teamTab=tb.dataset.tt;drawTabs('team');return}const b=e.target.closest('[data-tab]');if(!b||b.dataset.tab===view)return;navFresh();const t=GRP.flatMap(g=>g.tabs).find(x=>x[0]===b.dataset.tab);goTab(t[2])});
 document.querySelectorAll('.nav [data-grp]').forEach(b=>b.addEventListener('click',()=>{const g=GRP.find(x=>x.k===b.dataset.grp),t=g.tabs.find(x=>x[0]===lastTab[g.k])||g.tabs[0];goTab(t[2])}));
+/* “Back”: a page that was opened from inside another page leads back to it, to the same client and the same place on the page.
+   A click in the sidebar or on a tab starts afresh */
+let trail=[],navNew=false,navBack=false;
+const navFresh=()=>{navNew=true;setTimeout(()=>navNew=false)};
+document.querySelector('.nav').addEventListener('click',e=>{if(!e.target.closest('.navhid'))navFresh()},true);
+function stepAway(){if(navBack)return;if(navNew)trail=[];else trail.push({v:view,c:view==='client'?cpName:'',y:window.scrollY});if(trail.length>30)trail.shift()}
+function drawBack(){const p=trail[trail.length-1],b=$('#vback');b.hidden=!p;if(p)b.lastElementChild.textContent=p.c||PAGES[p.v][0]}
+function goBack(){const p=trail.pop();if(!p)return;navBack=true;try{if(p.c)cpName=p.c;if(PD[p.v])$(PD[p.v]).showModal();else showView(p.v);render();window.scrollTo(0,p.y)}finally{navBack=false}}
+$('#vback').addEventListener('click',goBack);
+document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key==='['&&trail.length&&!document.querySelector('dialog:modal')){e.preventDefault();goBack()}});
 function showView(v){
- view=v;drawTabs(v);
+ if(v!==view)stepAway();else if(navNew)trail=[];
+ view=v;drawTabs(v);drawBack();
  $('#vdash').hidden=v!=='dash';$('#vjobs').hidden=v!=='jobs';$('#vteam').hidden=v!=='team';
  for(const[k,s]of Object.entries(PD)){const d=$(s);if(k!==v&&d.open)HTMLDialogElement.prototype.close.call(d)}
  document.querySelectorAll('.nav [data-view],.nav [data-pg]').forEach(b=>b.setAttribute('aria-current',(b.dataset.view||b.dataset.pg)===v?'page':'false'));

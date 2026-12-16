@@ -281,8 +281,7 @@
 </dialog>
 <dialog id="cdlg" class="wide">
  <div class="pad">
-  <div class="hd"><h3>Clients</h3><button type="button" class="primary" id="cnew">+ New client</button></div>
-  <input id="cq" type="search" placeholder="Search name, contact, GSTIN, PAN, city" aria-label="Search clients">
+  <div class="hd"><h3>Clients</h3><input id="cq" type="search" placeholder="Search name, contact, GSTIN, PAN, city" aria-label="Search clients"><button type="button" class="primary" id="cnew">+ New client</button></div>
   <ul class="emps clist" id="clist"></ul>
   <div class="fa"><button type="button" class="close">Close</button></div>
  </div>
@@ -342,7 +341,7 @@
 
 <dialog id="ldlg" class="wide">
  <div class="pad">
-  <div class="hd"><h3>Bills</h3><button type="button" class="primary" id="bnew">Create bill</button></div>
+  <div class="hd"><h3>Bills</h3><span class="acts"><button type="button" id="gstr1" title="The monthly GST return" hidden>GSTR-1 export</button><button type="button" class="primary" id="bnew">Create bill</button></span></div>
   <ul class="emps clist" id="ilist"></ul>
   <div class="fa"><button type="button" class="close">Close</button></div>
  </div>
@@ -541,7 +540,7 @@
  </form>
 </dialog>
 <dialog id="pvdlg" class="pv"><div class="pad"><div class="hd"><h3 id="pvt">Preview</h3></div><p id="pvmsg" style="margin:6px 0 2px">The PDF is open in the <b>Preview</b> app. Check it there; you can print from Preview with ⌘P.</p><iframe id="pvf" title="Document preview" class="hide"></iframe><p class="hint" id="pvh"></p><div class="fa"><button type="button" class="close">Back</button><button type="button" id="pvprint">Open again</button><button type="button" class="primary" id="pvsave">Save PDF</button></div></div></dialog>
-<dialog id="cpdlg" class="wide"><div class="pad"><div class="hd"><h3 id="cpt">Client</h3><span class="acts" id="cpacts"></span></div><div id="cpbody"></div><div class="fa"><button type="button" class="close">Close</button></div></div></dialog>
+<dialog id="cpdlg" class="wide"><div class="pad"><div class="acts" id="cpacts"></div><div id="cpbody"></div></div></dialog>
 <dialog id="pbdlg" class="wide"><div class="pad"><div class="hd"><h3>Bills to pay</h3><button type="button" class="primary" id="pbnew">+ Add bill</button></div><p class="hint" id="pbsum"></p><ul class="emps clist" id="pblist"></ul><div class="fa"><button type="button" class="close">Close</button></div></div></dialog>
 <dialog id="pbfdlg"><form id="pbfrm"><h3 id="pbft">Add a bill to pay</h3>
  <div class="row"><label>From (vendor or person)<input id="pbv" list="pbvl" required placeholder="e.g. Landlord, Adobe, Rahul"></label><label>Category<select id="pbcat"></select></label></div>

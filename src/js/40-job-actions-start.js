@@ -68,7 +68,7 @@ async function shellCheck(){const want=+document.querySelector('meta[name="story
  e.hidden=false;e.innerHTML=`<div class="nh"><b>Install the newer Mac app once</b><button type="button" id="shlater">Remind me in 2 weeks</button></div><p>Your screens are up to date, but the Mac app around them is an older one${have<2?'. It can’t move deleted files to the Bin':''}${have<3?`${have<2?', and it':'. It'} doesn’t warn you about unsaved changes when you quit`:''}. Your data is not affected.</p><ol><li><a class="btn" target="_blank" rel="noopener" href="https://github.com/Anandu-r-krishnan/storycraft-creatives/releases/latest">Open the download page</a> and download the file ending in .dmg.</li><li>Quit StoryCraft Creatives. Open the DMG, drag the app to Applications and choose Replace.</li><li>Open it. If macOS blocks it, choose System Settings › Privacy &amp; Security › Open Anyway.</li></ol>`;
  $('#shlater').addEventListener('click',()=>{try{localStorage.setItem('sc.shellLater',addDays(today(),14))}catch(x){}e.hidden=true})}
 document.querySelectorAll('input[type=month]').forEach(monthUI);
-showView('dash');
+showView('dash');trail=[];drawBack();
 render();
 (async()=>{
  try{desk=await claude.use('desktop')}catch(e){desk=null}

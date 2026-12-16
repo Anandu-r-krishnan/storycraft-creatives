@@ -14,8 +14,9 @@ $('#set').addEventListener('click',()=>{
  $('#sbiz').value=biz;$('#sme').value=me;$('#spath').textContent=macOnly?lp(''):folder;$('#sdleg').textContent=macOnly?'Where your data is kept':'Data in Google Drive';$('#smaconly').textContent=macOnly?'Your data is kept only on this Mac, with daily and monthly backups here but no online backup. Move it to Google Drive to get automatic online backups and use it on another Mac.':'Every change is saved in Google Drive (with a dated backup there each day) and copied to this Mac for working offline.';$('#stodrive').classList.toggle('hide',!macOnly);$('#sfold').classList.toggle('hide',macOnly);showSig();$('#sdlg').showModal();
 });
 /* your GSTIN and PAN are checked while you type */
-const ownIds=()=>{const w=idWarn($('#s_gstin').value,$('#s_pan').value).join(' ');document.querySelectorAll('#sfrm [data-idw]').forEach(e=>e.textContent=w)};
+const ownIds=()=>{const v=k=>$('#s_'+k).value,w=($('#s_gstReg').checked?ownWarn({gstin:v('gstin'),pan:v('pan'),address:v('address')}):idWarn(v('gstin'),v('pan'))).join(' ');document.querySelectorAll('#sfrm [data-idw]').forEach(e=>e.textContent=w)};
 ['#s_gstin','#s_pan'].forEach(id=>$(id).addEventListener('input',e=>{const el=e.target,pos=el.selectionStart;el.value=el.value.toUpperCase();el.setSelectionRange(pos,pos);ownIds()}));
+['#s_address','#s_gstReg'].forEach(id=>$(id).addEventListener('input',ownIds));
 /* Settings › a new job starts with */
 const defRow=x=>`<div class="addl defr"><label>How many<input class="dn" type="number" min="1" max="200" value="${x.n}"></label><label>Type<select class="dk">${kindOpts(x.k,false)}</select></label><label>Languages (optional)<input class="dg" placeholder="e.g. English, Hindi" value="${esc(x.g)}"></label><button type="button" class="dx" aria-label="Remove this line">×</button></div>`;
 function drawDefs(){$('#defs').innerHTML=defLines($('#s_newItems').value).map(defRow).join('')}

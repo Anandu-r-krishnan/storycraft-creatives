@@ -150,7 +150,12 @@ $('#rmgo').addEventListener('click',()=>draftNext({seen:new Set(),made:0}));
 $('#bskip').addEventListener('click',()=>{const q=draftQ;$('#bdlg').close();if(q)draftNext(q)});
 const btick=f=>{document.querySelectorAll('#bjobs input').forEach(i=>i.checked=f(i.dataset.m||i.dataset.j,i.checked));bcalc()};
 function resetJF(){for(const id of ['#fcl','#fwt','#jfrom','#jto'])$(id).value=''}
-function openJob(id){openJobs.add(id);listJob=id;owedOpen=false;setFilter('all');$('#q').value='';$('#who').value='';resetJF();showView('jobs');render();const el=document.querySelector(`.shoot[data-id="${CSS.escape(id)}"]`);if(el){el.scrollIntoView({block:'center'});el.style.outline='2px solid var(--brand)';setTimeout(()=>el.style.outline='',2500)}}
+function openJob(id){openJobs.add(id);listJob=id;owedOpen=false;setFilter('all');$('#q').value='';$('#who').value='';resetJF();showView('jobs');render();focusRow(`.shoot[data-id="${CSS.escape(id)}"]`)}
+/* shows one row of a page: scrolled into view, with an outline for a moment */
+function focusRow(sel){const e=document.querySelector(sel)?.closest('.shoot,li,tr');if(!e)return false;document.querySelectorAll('.hit').forEach(x=>x.classList.remove('hit'));e.scrollIntoView({block:'center'});e.classList.add('hit');setTimeout(()=>e.classList.remove('hit'),2500);return true}
+/* a client's name that opens the client page */
+const clientLink=n=>n?`<button type="button" class="cln" data-cln="${esc(n)}" title="Open the client page">${esc(n)}</button>`:'';
+document.addEventListener('click',e=>{const b=e.target.closest?.('[data-cln]');if(b){e.preventDefault();e.stopPropagation();openClientPage(b.dataset.cln)}},true);
 function showClientJobs(c){owedOpen=false;setFilter('all');$('#q').value=c;resetJF();showView('jobs');render()}
 $('#stats').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;const t=b.dataset.t;
  if(t==='owed'){owedOpen=!owedOpen;setFilter(owedOpen?'unpaid':'all')}else{owedOpen=false;setFilter(t)}render();if(owedOpen)$('#owed').scrollIntoView({block:'nearest'})});
@@ -171,21 +176,27 @@ function team(){
 /* Monthly clients on the Jobs page: one line that opens. With a filter on, only the clients that the filter is about: the chosen client, the client of a job in the list, or a client whose name was searched for.
    “Amount due” has the months that are not paid. When the filter is about no monthly client, nothing is shown. It is open by itself when the filter is about that client or about amounts due */
 const planFold={all:false,own:true,some:false};
+/* the months of monthly plans: the rows, the state of a month and the table. The Jobs page and the client page both use them */
+const planRows=pl=>pl.flatMap(p=>monthsOf(p).reverse().map((m,i)=>({p,m,i,v:months[mkey(p.client,m)]})));
+const dayCome=(p,m)=>{const d=planBillDay(profOf(p.client),m);return d?d<=today():m<today().slice(0,7)};
+const monthLate=({p,m,v})=>{const b=!v?.paid&&monthBilled(mkey(p.client,m));return b?Math.max(0,daysBetween(billDue(b),today())):0};
+/* the state of a month is that of its bill; before there is a bill, it says when the bill is to be made */
+function monthState({p,m,v}){if(v?.paid)return `<span class="pay paid">Paid${v.paidOn?' '+esc(fmt(v.paidOn)):''}</span>`;
+ const b=monthBilled(mkey(p.client,m)),got=num(v?.got)>0.009,l=monthLate({p,m,v}),d=planBillDay(profOf(p.client),m);
+ const [w,c]=l?['Overdue '+nOf(l,'day'),'unpaid']:got?['Part paid','part']:b?['Unpaid','part']:d>today()?['Bill on '+fmt(d),'']:['Not billed yet',dayCome(p,m)?'part':''];
+ return `<span class="pay ${c}">${esc(w)}</span>${got?` <small class="hint">${esc(inr(v.got))} received</small>`:''}${b?' '+billNo(b,'hint'):''}`}
+function monthTable(rows,own){const now=today().slice(0,7),n=new Map();
+ const del=c=>{if(!n.has(c)){const k={};for(const s of shoots)if(sameName(s.client,c))for(const r of s.reels||[])if(r.delivered){const m=r.delivered.slice(0,7);k[m]=(k[m]||0)+1}n.set(c,k)}return n.get(c)};
+ return `<div class="scroll"><table class="stack"><thead><tr>${own?'':'<th>Client</th>'}<th>Month</th><th class="n">Fee</th><th class="n">Items delivered</th><th>Status</th><th></th></tr></thead><tbody>${rows.map(r=>{const{p,m,v}=r,open=!v?.paid&&!monthBilled(mkey(p.client,m));
+  return `<tr>${own?'':`<td>${clientLink(p.client)}</td>`}<td>${esc(mLabel(m))}${m===now?' (this month)':''}</td><td class="n">${esc(inr(feeAt(p,m)))}</td><td class="n">${del(p.client)[m]||0}</td><td class="mst">${monthState(r)}</td><td class="ta">${open?`<button type="button" class="${dayCome(p,m)?'primary':''}" data-rbill="${esc(p.client)}" data-rbm="${esc(m)}">Create bill</button> `:''}<button type="button" data-pm="${esc(mkey(p.client,m))}" data-fee="${esc(feeAt(p,m))}" data-paid="${v?.paid?1:''}">${v?.paid?'Undo':'Record receipt'}</button>${open&&!num(v?.got)&&p.pid?`<button type="button" data-pause="${esc(p.pid)}" data-m="${esc(m)}">Pause month</button>`:''}</td></tr>`}).join('')}</tbody></table></div>`}
 function planView(list,on){
- const e=$('#plans'),val=i=>$(i).value.trim().toLowerCase(),q=val('#q'),fc=val('#fcl'),from=val('#jfrom').slice(0,7),to=val('#jto').slice(0,7),due=filter==='unpaid',now=today().slice(0,7),rows=[];
+ const e=$('#plans'),val=i=>$(i).value.trim().toLowerCase(),q=val('#q'),fc=val('#fcl'),from=val('#jfrom').slice(0,7),to=val('#jto').slice(0,7),due=filter==='unpaid';
  let pl=allPlans(),k=on?'some':'all';if(on){const has=new Set(list.map(s=>(s.client||'').trim().toLowerCase())),dueOnly=due&&!q&&!['#fcl','#fwt','#jfrom','#jto','#who'].some(val),named=c=>!!q&&c.includes(q);
   pl=pl.filter(p=>{const c=p.client.toLowerCase();return fc?c===fc:dueOnly||has.has(c)||named(c)});if(fc||dueOnly||pl.some(p=>named(p.client.toLowerCase())))k='own'}
- for(const p of pl)monthsOf(p).reverse().forEach((m,i)=>{const v=months[mkey(p.client,m)];if((i<3&&!due||!v?.paid)&&(!from||m>=from)&&(!to||m<=to))rows.push({p,m,v})});
+ const rows=planRows(pl).filter(({m,i,v})=>(i<3&&!due||!v?.paid)&&(!from||m>=from)&&(!to||m<=to));
  e.hidden=!rows.length;if(!rows.length){e.innerHTML='';return}
- const dayCome=(p,m)=>{const d=planBillDay(profOf(p.client),m);return d?d<=today():m<now};
- const del=(c,m)=>shoots.filter(s=>(s.client||'').trim().toLowerCase()===c.toLowerCase()).flatMap(s=>s.reels||[]).filter(r=>(r.delivered||'').startsWith(m)).length;
- /* the state of a month: that of its bill; before there is a bill, when it is to be made */
- const lateOf=(p,m,v)=>{const b=!v?.paid&&monthBilled(mkey(p.client,m));return b?Math.max(0,daysBetween(billDue(b),today())):0};
- const mst=(p,m,v)=>{if(v?.paid)return `<span class="pay paid">Paid${v.paidOn?' '+esc(fmt(v.paidOn)):''}</span>`;const b=monthBilled(mkey(p.client,m)),got=num(v?.got)>0.009,l=lateOf(p,m,v),d=planBillDay(profOf(p.client),m);
-  const [w,c]=l?['Overdue '+nOf(l,'day'),'unpaid']:got?['Part paid','part']:b?['Unpaid','part']:d>today()?['Bill on '+fmt(d),'']:['Not billed yet',dayCome(p,m)?'part':''];
-  return `<span class="pay ${c}">${esc(w)}</span>${got?` <small class="hint">${esc(inr(v.got))} received</small>`:''}${b?' '+billNo(b,'hint'):''}`};
- const n=new Set(rows.map(r=>r.p.client)).size,wait=rows.filter(({p,m,v})=>!v?.paid&&!monthBilled(mkey(p.client,m))&&dayCome(p,m)).length,late=rows.filter(({p,m,v})=>lateOf(p,m,v)).length,owe=rows.filter(({p,m,v})=>!v?.paid&&planOwed(p,m)).length-late;
- e.innerHTML=`<details class="fold" data-f="${k}"${planFold[k]?' open':''}><summary><h2>Monthly clients</h2><span class="hint">${n===1?esc(rows[0].p.client):nOf(n,'client')}</span>${wait?`<span class="pay part">${nOf(wait,'month')} to bill</span>`:''}${late?`<span class="pay unpaid">${nOf(late,'month')} overdue</span>`:''}${owe>0?`<span class="pay part">${nOf(owe,'month')} not paid yet</span>`:''}</summary><div class="scroll"><table><thead><tr><th>Client</th><th>Month</th><th class="n">Fee</th><th class="n">Items delivered</th><th>Status</th><th></th></tr></thead><tbody>${rows.map(({p,m,v})=>`<tr><td>${esc(p.client)}</td><td>${esc(mLabel(m))}${m===now?' (this month)':''}</td><td class="n">${esc(inr(feeAt(p,m)))}</td><td class="n">${del(p.client,m)}</td><td class="mst">${mst(p,m,v)}</td><td class="ta">${!v?.paid&&!monthBilled(mkey(p.client,m))?`<button type="button" class="${dayCome(p,m)?'primary':''}" data-rbill="${esc(p.client)}" data-rbm="${esc(m)}">Create bill</button> `:''}<button data-pm="${esc(mkey(p.client,m))}" data-fee="${esc(feeAt(p,m))}" data-paid="${v?.paid?1:''}">${v?.paid?'Undo':'Record receipt'}</button>${!v?.paid&&!num(v?.got)&&p.pid?`<button data-pause="${esc(p.pid)}" data-m="${esc(m)}">Pause month</button>`:''}</td></tr>`).join('')}</tbody></table></div></details>`;
+ const n=new Set(rows.map(r=>r.p.client)).size,wait=rows.filter(({p,m,v})=>!v?.paid&&!monthBilled(mkey(p.client,m))&&dayCome(p,m)).length,late=rows.filter(monthLate).length,owe=rows.filter(({p,m,v})=>!v?.paid&&planOwed(p,m)).length-late;
+ e.innerHTML=`<details class="fold" data-f="${k}"${planFold[k]?' open':''}><summary><h2>Monthly clients</h2><span class="hint">${n===1?esc(rows[0].p.client):nOf(n,'client')}</span>${wait?`<span class="pay part">${nOf(wait,'month')} to bill</span>`:''}${late?`<span class="pay unpaid">${nOf(late,'month')} overdue</span>`:''}${owe>0?`<span class="pay part">${nOf(owe,'month')} not paid yet</span>`:''}</summary>${monthTable(rows)}</details>`;
 }
 $('#plans').addEventListener('toggle',e=>{planFold[e.target.dataset.f]=e.target.open},true);
 function salView(){
@@ -218,7 +229,7 @@ function render(){
  bix=pix=rix=jix=gix=mix=null;if(!$('#notice').hidden)drawNotes();raiseSlots();
  $('#biz').textContent=biz;if($('#leadsdlg')?.open)drawLeads();setTimeout(fxWarm,1500);
  if(view==='quotes')drawQuotes();
- if($('#pbdlg').open)drawPb();pbNudge();if($('#cpdlg').open)drawClientPage();
+ if($('#pbdlg').open)drawPb();pbNudge();if(view==='client')drawClientPage();
  for(const id of ['#rcmode','#spmode','#xmode']){const el=$(id);if(!el||el.closest('dialog')?.open)continue;const v=el.value;el.innerHTML=optList('payModes',v);if(v)el.value=v}
  stats();team();if(view==='team')drawEcal();salView();drawStaffPays();drawDash();if(view==='jobs')drawOwed();if(view==='due')drawDuePage();if(view==='cal')drawCal();if(view==='bills')drawBills();if(view==='collect')drawCollect();if(view==='remind')drawReminders();raiseBadge();if(view==='profit')drawProfit();if(view==='taxsum')drawTax();if(view==='pays')drawReceipts();if(view==='paid')drawPaid();if(view==='clients')drawClients();if(view==='search')drawSearch();
  const w=$('#who'),cur=w.value,ns=names();
