@@ -78,7 +78,7 @@ $('#cafrm').addEventListener('submit',async e=>{e.preventDefault();const f=$('#c
 
 /* A preview is drawn in the window itself: no PDF file is made. Only "Print" needs one, and it is removed when the preview is closed */
 let pvSave=null,pvDoc=null,pvPath='',pvN=0;
-function dropPics(){$('#pvpages').querySelectorAll('img').forEach(i=>URL.revokeObjectURL(i.src));$('#pvpages').textContent=''}
+function dropPics(){$('#pvpages').textContent=''}
 /* the file is emptied before it goes to the Bin, so that it takes no space there */
 async function dropFile(p){try{await fs.writeFile(p,'','base64')}catch(e){}try{const rm=fsRm();if(rm)await rm.call(fs,p)}catch(e){}}
 /* previews left from before, also the ones older versions kept */
@@ -88,12 +88,12 @@ async function showPreview(doc,title,onSave,hint){
  $('#pvf').classList.add('hide');$('#pvmsg').classList.add('hide');box.classList.remove('hide');$('#pvprint').classList.toggle('hide',!desk);
  if(!$('#pvdlg').open)$('#pvdlg').showModal();
  try{for(let i=1,all=doc.getNumberOfPages();i<=all&&n===pvN;i++){const c=document.createElement('canvas');await pdfPaint(doc,c,i,800);
-   const blob=await new Promise(ok=>c.toBlob(ok));c.width=c.height=0;if(n!==pvN||!$('#pvdlg').open)return;
-   const img=new Image();img.alt=`Page ${i} of ${all}`;img.src=URL.createObjectURL(blob);box.append(img)}}
+   const url=c.toDataURL('image/jpeg',.9);c.width=c.height=0;if(n!==pvN||!$('#pvdlg').open)return;
+   const img=new Image();img.alt=`Page ${i} of ${all}`;img.src=url;box.append(img)}}
  catch(e){$('#pvmsg').classList.remove('hide');$('#pvmsg').textContent='Could not draw the preview: '+e.message}
 }
 $('#pvprint').addEventListener('click',async()=>{if(!pvDoc)return;const n=pvN;
  try{const dir=lp('preview');await fs.mkdir(dir,{recursive:true});pvPath=dir+'/Preview.pdf';await fs.writeFile(pvPath,pvDoc.output('datauristring').split(',')[1],'base64');
-  if(n!==pvN||!$('#pvdlg').open)return dropFile(pvPath);await desk.shell.openPath(pvPath)}catch(e){toast('Could not open it: '+e.message)}});
+  if(n!==pvN||!$('#pvdlg').open)return dropFile(pvPath);await desk.shell.openPath(pvPath);$('#pvh').textContent='Print from Preview before you close this window: closing it removes the file.'}catch(e){toast('Could not open it: '+e.message)}});
 $('#pvdlg').addEventListener('close',()=>{if($('#pvdlg').open)return;pvN++;pvDoc=null;dropPics();const p=pvPath;pvPath='';if(p)dropFile(p)});
 $('#pvsave').addEventListener('click',()=>{const f=pvSave;$('#pvdlg').close();f?.()});
