@@ -97,17 +97,17 @@ $('#bfrm').addEventListener('submit',async e=>{
  if(inv.tax&&!stCode(inv.from.gstin,inv.from.state)){toast('Add your GSTIN or state in Settings › Business details first');return}
  if(needState(bState)){toast(`Choose the state of ${inv.client} first`);$('#bstsel').focus();return}
  if(inv.cur&&!(inv.fx>0)){toast('Enter the exchange rate for '+inv.cur+' first');$('#bfx').focus();return}
- $('#bgo').disabled=true;$('#bgo').textContent='Creating…';
+ const free=()=>{$('#bgo').disabled=!bState?.lines.length;$('#bgo').textContent='Create bill (PDF)'};$('#bgo').disabled=true;$('#bgo').textContent='Creating…';
  try{
   await libs();
-  const sg=await askSig('bill '+no);if(sg===false){$('#bgo').disabled=false;$('#bgo').textContent='Create bill (PDF)';return}pdfSig=sg;if(sg)inv.signed=true;
+  const sg=await askSig('bill '+no);if(sg===false)return free();pdfSig=sg;if(sg)inv.signed=true;
   let doc;try{doc=invoicePdf(inv,await logoData(),await billImages(inv,$('#bdocs').checked&&!$('#bdocsl').classList.contains('hide')))}finally{pdfSig=null}
   const path=await saveFile('invoices',inv.file,doc.output('datauristring').split(',')[1]);
-  const dq=draftQ;if(await commit({inv:{add:inv}})){$('#bdlg').close();if($('#rcdlg').open)rcAgain();if(inv.redo){drawBills();const ok=await makePdf('inv',inv.id);if(dq){dq.made++;return draftNext(dq)}if(ok)return;toast('Bill '+inv.no+' is saved. Use Make PDF in the bills list.');return}if(dq){dq.made++;return draftNext(dq)}toast('Bill '+no+(mode==='local'?' saved on this Mac (syncs to Google Drive later)':' saved in Google Drive › invoices'));desk.shell.openPath(path).catch(()=>{})}
+  const dq=draftQ;if(await commit({inv:{add:inv}})){$('#bdlg').close();free();if($('#rcdlg').open)rcAgain();if(inv.redo){drawBills();const ok=await makePdf('inv',inv.id);if(dq){dq.made++;return draftNext(dq)}if(ok)return;toast('Bill '+inv.no+' is saved. Use Make PDF in the bills list.');return}if(dq){dq.made++;return draftNext(dq)}toast('Bill '+no+(mode==='local'?' saved on this Mac (syncs to Google Drive later)':' saved in Google Drive › invoices'));desk.shell.openPath(path).catch(()=>{})}
  }catch(err){toast('Could not create the bill: '+err.message)}
- $('#bgo').disabled=false;$('#bgo').textContent='Create bill (PDF)';
+ free();
 });
-['#bclient','#bfrom','#bto'].forEach(id=>$(id).addEventListener('change',bpicks));
+$('#bclient').addEventListener('change',()=>bfill());['#bfrom','#bto'].forEach(id=>$(id).addEventListener('change',()=>bpicks(true)));
 $('#bdate').addEventListener('change',()=>{const on=new Set([...document.querySelectorAll('#bjobs input:checked')].map(i=>i.dataset.m||i.dataset.j));bpicks();btick(k=>on.has(k))});
 $('#bdate').addEventListener('change',()=>{if(B().fyNum)$('#bno').value=nextNo()});
 ['#bmode','#btype','#bgst','#bshow'].forEach(id=>$(id).addEventListener('change',bcalc));
@@ -115,5 +115,5 @@ $('#bfx').addEventListener('input',()=>{$('#bfx').dataset.t=$('#bfx').value?'1':
 $('#bkind').addEventListener('change',()=>{$('#bno').value=nextNo();bpicks()});
 $('#bgst').addEventListener('input',bcalc);
 $('#bjobs').addEventListener('change',bcalc);
-$('#bpre').addEventListener('click',e=>{const b=e.target.closest('button[data-p]');if(b)bpreset(b.dataset.p)});
+$('#bpre').addEventListener('click',e=>{const b=e.target.closest('button[data-p]');if(b)bpreset(b.dataset.p,true)});
 

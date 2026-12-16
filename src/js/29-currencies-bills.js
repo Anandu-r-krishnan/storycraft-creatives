@@ -61,46 +61,76 @@ function stCode(gstin,state){const g=(gstin||'').trim().slice(0,2);if(GST_STATES
 /* same state: CGST + SGST. Different states: IGST */
 function isIntra(b,p){const x=stCode(b?.gstin,b?.state),y=stCode(p?.gstin,p?.state);return !x||!y||x===y}
 
+/* the totals of a bill, from its services and its expenses at cost. GST and the round-off are worked out only here: the bill window and every “To bill” figure use it, so they always agree */
+function billMath(c,sv,ex,o={}){const cur=curOf(c),exp=cur!=='INR',b=B(),tax=o.kind!=='reimb'&&!exp&&(o.tax===undefined?!!b.gstReg:o.tax),g=tax?num(o.g===undefined?b.gstRate||'18':o.g):0,intra=!tax||isIntra(b,profOf(c)),sub=r2(sv),reimb=r2(ex);
+ const cgst=tax&&intra?r2(sub*g/200):0,sgst=cgst,igst=tax&&!intra?r2(sub*g/100):0,raw=sub+cgst+sgst+igst+reimb,total=exp?r2(raw):Math.round(raw);
+ return {cur,exp,tax,g,intra,sub,reimb,cgst,sgst,igst,total,round:r2(total-raw)}}
+/* the bills that a client's unbilled work needs, in order: nearly always one. A job with only its services or only its expenses on a bill needs a bill of the other kind, and what does not fit goes on the next one */
+function billPlan(c,items){const out=[],sum=(l,k)=>l.reduce((a,x)=>a+num(x[k]),0);let l=items;
+ while(l.length&&out.length<4){
+  const kind=l.some(x=>x.part==='services')?'services':l.every(x=>x.part==='reimb'||!x.m&&!x.sv)?'reimb':'all',on=l.filter(x=>kind==='services'?x.m||x.sv>0:kind==='reimb'?x.ex>0:!x.part);
+  if(!on.length)break;
+  out.push({...billMath(c,kind==='reimb'?0:sum(on.filter(x=>x.m),'amt')+sum(on,'sv'),kind==='services'?0:sum(on,'ex'),{kind}),kind,on});
+  l=l.map(x=>!on.includes(x)?x:kind==='services'&&x.ex>0?{...x,sv:0,part:'reimb'}:kind==='reimb'&&x.sv>0?{...x,ex:0,part:'services'}:null).filter(Boolean)}
+ return out}
+
 /* the bill being prepared */
 let bState=null;
-function openBill(client){
+/* “Create bill”, wherever the button is, fills in the same bill for a client (bfill). job: the job whose own button was clicked, it is always on the bill.
+   upto: a later bill day, clicked in the calendar. bare: not filled in, for a bill of one plan month */
+function openBill(client,o={}){
  if(!ready){toast('Connect to Google Drive first — see the box at the top.');return}
  const cs=clients();if(!cs.length){toast('Add a job or a client first.');return}
- $('#bclient').innerHTML=cs.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('');if(client&&cs.includes(client))$('#bclient').value=client;
+ const same=n=>cs.find(x=>x.toLowerCase()===(n||'').trim().toLowerCase());
+ $('#bclient').innerHTML=cs.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('');$('#bclient').value=client&&cs.includes(client)?client:same(client)||same(raiseAll().l.find(r=>r.ready)?.c)||cs[0];
  const b=B();
  draftQ=null;$('#bdraft').classList.add('hide');$('#bkind').value='all';$('#bno').value=nextNo();$('#bfx').value='';$('#bfx').dataset.t='';bfxFor='';$('#bdate').value=today();$('#bnotes').value='';
  $('#btype').value=b.gstReg?'tax':'invoice';$('#bgst').value=b.gstRate||'18';
- bpreset('this');
+ $('#bgo').textContent='Create bill (PDF)';
+ o.bare?bpreset('this'):bfill(o);
  $('#ldlg').close();$('#bdlg').showModal();
 }
-function bpreset(p){
+const mEnd=m=>m+'-'+pad(new Date(+m.slice(0,4),+m.slice(5,7),0).getDate());
+/* ticks the work whose bill day has come; when there is none, what is coming up in the next days. This is what the reminder shows, so its amount is the total of this bill.
+   A client with neither: all delivered work that was never billed. The client's other work in these dates is listed too, not ticked */
+function bfill({job,upto}={}){
+ const c=$('#bclient').value,t=today(),cut=upto>t?upto:t,lim=raiseLim(),r=raiseBy(cut>lim?cut:lim,cut).find(x=>x.c.toLowerCase()===c.toLowerCase()),s=job&&jobById(job),x=s&&raiseItem(s),now=r?r.now.slice():[],list=r?r.items.slice():[];
+ const setKind=k=>{if($('#bkind').value!==k){$('#bkind').value=k;$('#bno').value=nextNo()}};
+ if(x&&(r||x.part)&&!now.some(y=>y.id===job)){now.push(x);if(!list.some(y=>y.id===job))list.push(x)}
+ if(!now.length){setKind('all');bpreset('this');if(x)btick((k,on)=>on||k===job);return}
+ const plan=billPlan(c,now),p=x&&plan.find(q=>q.on.some(y=>y.id===job))||plan[0],on=new Set(p.on.map(y=>y.m||y.id));setKind(p.kind);
+ $('#bfrom').value=list.map(y=>y.m?y.m+'-01':y.sd).sort()[0];$('#bto').value=list.map(y=>y.m?mEnd(y.m):y.sd).sort().pop();bpicks();btick(k=>on.has(k))}
+/* chosen: you picked the dates yourself */
+function bpreset(p,chosen){
  const n=new Date();let a,b;
  if(p==='next'){a=new Date(n.getFullYear(),n.getMonth()+1,1);b=new Date(n.getFullYear(),n.getMonth()+2,0)}
  if(p==='this'){a=new Date(n.getFullYear(),n.getMonth(),1);b=new Date(n.getFullYear(),n.getMonth()+1,0)}
  if(p==='last'){a=new Date(n.getFullYear(),n.getMonth()-1,1);b=new Date(n.getFullYear(),n.getMonth(),0)}
  if(p==='year'){a=new Date(n.getFullYear(),0,1);b=new Date(n.getFullYear(),11,31)}
  if(p==='all'){const ds=shoots.map(s=>s.date).filter(Boolean).sort();a=pd(ds[0]||today());b=pd(ds.pop()||today())}
- $('#bfrom').value=iso(a);$('#bto').value=iso(b);bpicks();
+ $('#bfrom').value=iso(a);$('#bto').value=iso(b);bpicks(chosen);
 }
-function bpicks(){
+function bpicks(chosen){
  const c=$('#bclient').value,f=$('#bfrom').value,t=$('#bto').value,pl=planOf(c),prof=profOf(c);
  const kind=$('#bkind').value,inK=s=>kind==='reimb'?expTotal(s)>0:kind==='services'?!isMonthly(s):(!isMonthly(s)||expTotal(s)>0);
  /* jobs and plan months from before this period that were never billed (and are not paid) are listed too, so nothing gets missed */
- const early=s=>s.date<f&&!billedIn(s.id,kind)&&payOf(s)!=='Paid'&&(kind==='reimb'||num(s.amount)>0);
- const jobs=shoots.filter(s=>(s.client||'').trim().toLowerCase()===c.toLowerCase()&&s.date<=t&&(s.date>=f||early(s))&&inK(s)).sort((a,b)=>a.date.localeCompare(b.date));
+ const early=s=>s.date<f&&!billedIn(s.id,kind)&&payOf(s)!=='Paid'&&(kind==='reimb'||num(s.amount)>0||kind==='all'&&expTotal(s)>0);
+ const jobs=jobsOf(c).filter(s=>s.date<=t&&(s.date>=f||early(s))&&inK(s)).sort((a,b)=>a.date.localeCompare(b.date));
  const cm=today().slice(0,7),ahead=[];if(pl)for(let m=nextMonth(cm),i=0;i<12;i++,m=nextMonth(m))if(m>=(pl.from||'')&&(!pl.to||m<=pl.to)&&!(pl.pause||'').split(',').includes(m))ahead.push(m);
  const ms=pl&&kind!=='reimb'?[...new Set([...monthsOf(pl),...ahead])].sort().filter(m=>m<=t.slice(0,7)&&(m>=f.slice(0,7)||(m<=cm&&!monthBilled(mkey(pl.client,m))&&!months[mkey(pl.client,m)]?.paid))):[];
- const tick=m=>m<=cm||f.slice(0,7)>cm; /* months ahead are ticked only when you chose a period ahead */
+ /* ticked at first: delivered work, and plan months that are over or whose bill day has come. This month or a month ahead only when you chose those dates yourself */
+ const wd=m=>planBillDay(prof,m),tick=m=>m<cm||!!wd(m)&&wd(m)<=today()||!!chosen&&f.slice(0,7)>=cm;
+ const note=s=>{if(billedIn(s.id,kind))return '';if(!doneOf(s))return ' <i>(not delivered yet)</i>';const x=jobBillDay(s);return x>today()?` <i>(bill day ${esc(fmt(x))})</i>`:s.date<f?' <i>(earlier, not billed yet)</i>':''};
  const terms=parseInt(prof?.terms,10);
  const d=pd($('#bdate').value||today());if(!isNaN(terms)){d.setDate(d.getDate()+terms);$('#bdue').value=iso(d)}else $('#bdue').value='';
  $('#bjobs').innerHTML=(jobs.length||ms.length)?[
-  ...ms.map(m=>{const k=mkey(pl.client,m),bi=monthBilled(k);return `<label class="pick"><input type="checkbox" data-m="${esc(m)}"${bi||!tick(m)?'':' checked'}><span><b>Monthly plan – ${esc(mLabel(m))}</b>${m>cm?' (in advance)':m<f.slice(0,7)?' <i>(earlier, not billed yet)</i>':''} · ${esc(inr(feeAt(pl,m)))}${bi?` · <i>already on ${esc(bi.no)}</i>`:''}</span></label>`}),
-  ...jobs.map(s=>{const bi=billedIn(s.id,kind);return `<label class="pick"><input type="checkbox" data-j="${esc(s.id)}"${bi?'':' checked'}><span><b>${esc(fmt(s.date))}</b>${s.date<f?' <i>(earlier, not billed yet)</i>':''} · ${esc(s.project||workLabel(s))} · ${esc(kind==='reimb'?'Expenses '+inr(expTotal(s))+' ('+(s.expenses||[]).map(e=>e.type).join(', ')+')':billText(s)||'no amount')}${bi?` · <i>already on ${esc(bi.no)}</i>`:''}</span></label>`})
+  ...ms.map(m=>{const k=mkey(pl.client,m),bi=monthBilled(k);return `<label class="pick"><input type="checkbox" data-m="${esc(m)}"${bi||!tick(m)?'':' checked'}><span><b>Monthly plan – ${esc(mLabel(m))}</b>${m>cm?' (in advance)':!bi&&wd(m)>today()?` <i>(bill day ${esc(fmt(wd(m)))})</i>`:m<f.slice(0,7)?' <i>(earlier, not billed yet)</i>':''} · ${esc(inr(feeAt(pl,m)))}${bi?` · <i>already on ${esc(bi.no)}</i>`:''}</span></label>`}),
+  ...jobs.map(s=>{const bi=billedIn(s.id,kind);return `<label class="pick"><input type="checkbox" data-j="${esc(s.id)}"${bi||!doneOf(s)?'':' checked'}><span><b>${esc(fmt(s.date))}</b>${note(s)} · ${esc(s.project||workLabel(s))} · ${esc(kind==='reimb'?'Expenses '+inr(expTotal(s))+' ('+(s.expenses||[]).map(e=>e.type).join(', ')+')':billText(s)||'no amount')}${bi?` · <i>already on ${esc(bi.no)}</i>`:''}</span></label>`})
  ].join(''):'<p class="hint">No billable jobs for this client in this period. Jobs on a monthly plan are billed through the plan months.</p>';
  bcalc();
 }
 function bbuild(){
- const c=$('#bclient').value,prof=profOf(c),pl=planOf(c),mode=$('#bmode').value,showR=$('#bshow').checked,kind=$('#bkind').value,cur=curOf(c),exp=cur!=='INR',tax=kind!=='reimb'&&!exp&&$('#btype').value==='tax',b=B();
+ const c=$('#bclient').value,prof=profOf(c),pl=planOf(c),mode=$('#bmode').value,showR=$('#bshow').checked,kind=$('#bkind').value;
  const jobs=[...document.querySelectorAll('#bjobs [data-j]:checked')].map(e=>shoots.find(s=>s.id===e.dataset.j)).filter(Boolean);
  const ms=[...document.querySelectorAll('#bjobs [data-m]:checked')].map(e=>e.dataset.m);
  /* items delivered on the same date are one line, worded like the customer report: Reels 1–3 · English, Reels 1–3 · Hindi. Only a different date (or revision) gives a separate line */
@@ -146,19 +176,18 @@ function bbuild(){
     lines.push({desc:jobDesc(s),detail:fmt(s.date)+(s.location?', '+s.location:''),qty:1,unit:'job',rate:amt,amount:r2(amt-xr)});
     if(xr>0.009)lines.push({desc:'Additional '+itemWord(s.reels,2),detail:'',qty:1,unit:'lot',rate:xr,amount:xr})}
    else{const ar=mj.flatMap(s=>s.reels||[]),amt=mj.reduce((a,s)=>a+num(s.amount),0);
-    lines.push({desc:noVideo(ar)?'Shoot and editing services':'Videography and editing services',detail:`${fmt(mj.map(x=>x.date).sort()[0]<$('#bfrom').value?mj.map(x=>x.date).sort()[0]:$('#bfrom').value)} to ${fmt($('#bto').value)} · ${mj.length} job${mj.length===1?'':'s'}${showR?` · ${ar.length} ${itemWord(ar)}`:''}`,qty:1,unit:'lot',rate:amt,amount:amt})}
+    /* the dates chosen above, but only those of the month on this bill: other work in the list must not stretch them */
+    const ds=mj.map(x=>x.date).sort(),a=$('#bfrom').value,z=$('#bto').value,fr=[a>m+'-01'?a:m+'-01',ds[0]].sort()[0],to=[z<mEnd(m)?z:mEnd(m),ds.at(-1)].sort()[1];
+    lines.push({desc:noVideo(ar)?'Shoot and editing services':'Videography and editing services',detail:`${fmt(fr)} to ${fmt(to)} · ${mj.length} job${mj.length===1?'':'s'}${showR?` · ${ar.length} ${itemWord(ar)}`:''}`,qty:1,unit:'lot',rate:amt,amount:amt})}
   }
  }
  const ex=kind==='services'?[]:jobs.flatMap(s=>(s.expenses||[]).filter(e=>num(e.amount)).map(e=>({s,e})));
  if(mode==='detail')ex.forEach(({s,e})=>lines.push({desc:'Reimbursement – '+e.type,detail:[e.desc,fmt(e.date||s.date),s.project].filter(Boolean).join(' · '),qty:1,unit:'item',rate:num(e.amount),amount:num(e.amount),reimb:true}));
  else if(ex.length){const t=ex.reduce((a,x)=>a+num(x.e.amount),0);lines.push({desc:'Reimbursable expenses (at actual)',detail:[...new Set(ex.map(x=>x.e.type))].join(', '),qty:1,unit:'lot',rate:t,amount:t,reimb:true})}
- const sub=r2(lines.filter(l=>!l.reimb).reduce((a,l)=>a+l.amount,0)),reimb=r2(lines.filter(l=>l.reimb).reduce((a,l)=>a+l.amount,0)),g=tax?num($('#bgst').value):0;
- const intra=!tax||isIntra(b,prof);
- const cgst=tax&&intra?r2(sub*g/200):0,sgst=cgst,igst=tax&&!intra?r2(sub*g/100):0;
- const raw=sub+cgst+sgst+igst+reimb,total=exp?r2(raw):Math.round(raw),round=r2(total-raw);
+ const {cur,exp,tax,g,intra,sub,reimb,cgst,sgst,igst,total,round}=billMath(c,lines.filter(l=>!l.reimb).reduce((a,l)=>a+l.amount,0),lines.filter(l=>l.reimb).reduce((a,l)=>a+l.amount,0),{kind,tax:$('#btype').value==='tax',g:$('#bgst').value});
  const expPaid=s=>(s.expenses||[]).reduce((a,e)=>a+num(e.paidAmt),0);
  const rec0=s=>num(s.got)||(payOf(s)==='Paid'?num(s.amount):0),rec=s=>kind==='reimb'?expPaid(s):kind==='services'?Math.max(0,rec0(s)-expPaid(s)):rec0(s);
- const received=r2(jobs.reduce((a,s)=>a+rec(s),0)+(kind==='reimb'?0:ms.length)*0+ms.reduce((a,m)=>{const v=months[mkey(pl.client,m)];return a+(v?.paid?num(v.got||pl.fee):0)},0));
+ const received=r2(jobs.reduce((a,s)=>a+rec(s),0)+(kind==='reimb'?0:ms.length)*0+ms.reduce((a,m)=>{const v=months[mkey(pl.client,m)];return a+(v?.paid?num(v.got||pl.fee):num(v?.got))},0));
  const docs=ex.flatMap(({s,e})=>(e.docs||[]).map(d=>({...d,label:e.type+(e.desc?' – '+e.desc:'')+' · '+fmt(e.date||s.date)})));
  return {cur,exp,kind,docs,c,prof,mode,tax,g,intra,lines,sub,reimb,cgst,sgst,igst,round,total,received,balance:Math.max(0,r2(total-received)),jobIds:jobs.map(s=>s.id),monthKeys:pl?ms.map(m=>mkey(pl.client,m)):[]};
 }

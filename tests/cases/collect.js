@@ -2,8 +2,8 @@
 const ago=n=>T.addDays(T.today(),-n);
 const js=[[0,1],[20,2],[50,3],[200,4]].map(([n,q])=>job('Local Client',ago(n),q));await T.commit({add:js});
 for(const[i,n]of [0,20,50,200].entries())if(i)await T.commit({inv:{add:bill('b'+i,'SC/T/00'+i,'Local Client',(i+1)*1000,{date:ago(n),jobIds:[js[i].id]})}});
-eq('ages: 7 days to pay; bills are 20, 50 and 200 days old',T.ageOf('Local Client'),[0,2000,0,4000,1000].map((x,i)=>i===2?3000:x));
-for(const c of T.clients())ok('ages add up for '+c,Math.abs(T.ageOf(c).reduce((a,x)=>a+x,0)-T.clientBalance(c))<.01,T.ageOf(c));
+eq('ages: 7 days to pay; bills are 20, 50 and 200 days old; work not billed yet with its GST',T.ageOf('Local Client'),[0,2000,3000,4000,1180]);
+for(const c of T.clients())ok('ages add up for '+c,Math.abs(T.ageOf(c).reduce((a,x)=>a+x,0)-T.clientMoney(c).all)<.01,T.ageOf(c));
 T.showView('collect');T.render();await Z(200);
 ok('table is shown',/31–60 days late/i.test($('#cpage').innerText)&&/Total/i.test($('#cpage').innerText),$('#cpage').innerText);
 

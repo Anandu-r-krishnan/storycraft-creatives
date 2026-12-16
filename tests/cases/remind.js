@@ -24,9 +24,9 @@ for(const[where,go,sel,want]of pages){await go();await Z(120);
  await T.commit({inv:{del:inv.id}});await Z(60)}
 await page('#srb',j1.date.slice(0,4));ok('search with the client in many results: still one',$$(`#srlist [data-rbill="${A}"]`).length===1,$$(`#srlist [data-rbill="${A}"]`).length);
 await page('#bills');eq('bills page: the clients waiting for a bill come first',$$('#ilist .rbl').map(e=>e.querySelector('[data-rbill]').dataset.rbill).sort(),[P,A].sort());await opens('bills page',$(`#ilist [data-rbill="${A}"]`),A,due);await shut();
-await page('#cpb');ok('collect payments: the amount and the days late',/Bill to create: ₹5,000\.00 · 2 items · oldest \d+ days late/.test($$('#cplist>li').find(name(A)).innerText),$$('#cplist>li').find(name(A)).innerText);
+await page('#cpb');ok('collect payments: the amount with GST and the days late',/To bill ₹5,900\.00 · 2 items · oldest \d+ days late/.test($$('#cplist>li').find(name(A)).innerText),$$('#cplist>li').find(name(A)).innerText);
 await page('#rmb');eq('reminders page: still one entry for each client',[$$('#rmlist .rmc').filter(name(A)).length,$$('#rmlist .rmc').filter(name(P)).length],[1,1]);
-T.showView('jobs');T.render();$('#list .shoot[data-id="'+j1.id+'"] .jsum').click();await Z(100);{const c=$('#list .shoot[data-id="'+j1.id+'"]');ok('opened job card lists the items',/Bill to create/.test(c.innerText)&&c.querySelectorAll('.rbar li').length===2,c.innerText)}
+T.showView('jobs');T.render();$('#list .shoot[data-id="'+j1.id+'"] .jsum').click();await Z(100);{const c=$('#list .shoot[data-id="'+j1.id+'"]');ok('opened job card lists the items and the GST',/Bill to create/.test(c.innerText)&&c.querySelectorAll('.rbar li:not(.rgst)').length===2&&/GST 18%/.test(c.querySelector('.rgst').textContent),c.innerText)}
 ok('due soon has no bill reminder',!$$('#due [data-rbill],#ddue [data-rbill]').length);
 
 // 2. windows: the bill opens on top, and the window below keeps what was typed

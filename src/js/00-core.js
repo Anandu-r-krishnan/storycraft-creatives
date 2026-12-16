@@ -41,6 +41,11 @@ const jobTotal=s=>(isMonthly(s)?0:num(s.amount))+expTotal(s);
 const reelVal=(s,r)=>isMonthly(s)?0:bill(s)==='reel'&&num(s.rate)?num(s.rate):Math.round(num(s.amount)/Math.max(1,(s.reels||[]).length)*100)/100;
 const statusOf=(got,total)=>total>0&&got>=total-0.009?'Paid':got>0.009?'Advance paid':'Unpaid';
 const jobDue=s=>jobTotal(s)>0&&payOf(s)!=='Paid';
+/* the jobs of each client, looked up many times in one redraw. Made again when the list of jobs changes */
+let jix=null;
+function jobIx(){if(jix&&jix.of===shoots&&jix.n===shoots.length)return jix;const m=new Map(),id=new Map();for(const s of shoots){id.set(s.id,s);const k=(s.client||'').trim().toLowerCase(),l=m.get(k);if(l)l.push(s);else m.set(k,[s])}return jix={of:shoots,n:shoots.length,m,id}}
+const jobsOf=c=>jobIx().m.get((c||'').trim().toLowerCase())||[];
+const jobById=id=>jobIx().id.get(id);
 let pix=null;
 const profOf=c=>{if(!pix||pix.of!==profiles||pix.n!==profiles.length){pix={of:profiles,n:profiles.length,m:new Map()};for(const p of profiles){const k=(p.name||'').trim().toLowerCase();if(!pix.m.has(k))pix.m.set(k,p)}}return pix.m.get((c||'').trim().toLowerCase())};
 function allPlans(){const out=[],seen=new Set();for(const p of profiles)if(p.bill==='monthly'&&p.name){out.push({client:p.name,fee:p.fee||'',from:p.from||today().slice(0,7),to:p.to||'',pause:p.pause||'',fees:p.fees||'',pid:p.id});seen.add(p.name.toLowerCase())}for(const p of plans)if(!seen.has(p.client.toLowerCase()))out.push(p);return out}
@@ -75,10 +80,14 @@ const clientCredit=c=>r2(receipts.filter(r=>(r.client||'').toLowerCase()===(c||'
 /* GST (and round-off) on tax invoices that the client still owes, when Settings says you are registered. Jobs and plan months hold
    amounts before GST, so it is kept per bill and settled by receipt lines {k:'gst',id:<bill id>}. skip: a receipt being edited */
 const billGst=i=>r2(num(i.cgst)+num(i.sgst)+num(i.igst)+(Number(i.round)||0));
-function gstOpen(c,skip){if(!B().gstReg)return [];const lc=c?c.trim().toLowerCase():null,paid={};
- for(const r of receipts)if(r.id!==skip)for(const a of r.allocs||[])if(a.k==='gst')paid[a.id]=(paid[a.id]||0)+num(a.amt);
- return invoices.filter(i=>live(i)&&i.tax&&(lc===null||(i.client||'').trim().toLowerCase()===lc)).map(i=>({i,due:r2(billGst(i)-(paid[i.id]||0)),got:r2(paid[i.id]||0)})).filter(x=>x.due>0.009)}
-const gstOwed=c=>r2(gstOpen(c).reduce((a,x)=>a+toInr(x.due,x.i.cur,x.i.fx),0));
+let gix=null;
+function gstIx(skip){const on=!!B().gstReg;if(!skip&&gix&&gix.i===invoices&&gix.r===receipts&&gix.n===invoices.length+receipts.length&&gix.on===on)return gix;
+ const paid={},m=new Map(),by=new Map();
+ if(on){for(const r of receipts)if(r.id!==skip)for(const a of r.allocs||[])if(a.k==='gst')paid[a.id]=(paid[a.id]||0)+num(a.amt);
+  /* a bill with no job or month in the app (imported) has no GST left to pay once what it says is still due is covered */
+  for(const i of invoices)if(live(i)&&i.tax){const own=(i.jobIds||[]).length+(i.monthKeys||[]).length,g=own?billGst(i):Math.min(billGst(i),num(i.balance)),x={i,due:r2(g-(paid[i.id]||0)),got:r2(paid[i.id]||0)},k=(i.client||'').trim().toLowerCase();m.set(i.id,x);if(by.has(k))by.get(k).push(x);else by.set(k,[x])}}
+ const x={i:invoices,r:receipts,n:invoices.length+receipts.length,on,m,by};if(!skip)gix=x;return x}
+function gstOpen(c,skip){const x=gstIx(skip);return (c?x.by.get(c.trim().toLowerCase())||[]:[...x.m.values()]).filter(y=>y.due>0.009)}
 const lst=k=>(B()[k]||'').split('\n').map(x=>x.trim()).filter(Boolean);
 const optList=(k,cur)=>{const l=lst(k);if(cur&&!l.includes(cur))l.push(cur);return l.map(o=>`<option>${esc(o)}</option>`).join('')};
 const workLabel=s=>isEdit(s)?'Edit only':isShootOnly(s)?'Shoot only':'Shoot + edit';

@@ -4,26 +4,45 @@ function clients(){return [...new Set([...shoots.map(s=>(s.client||'').trim()),.
 let owedOpen=false,dueAll=false;
 function stats(){
  const reels=shoots.flatMap(s=>s.reels||[]),done=reels.filter(r=>r.delivered).length;
- const out=r2(shoots.reduce((a,s)=>a+cInr(Math.max(0,jobTotal(s)-num(s.got)),s.client),0)+dueMonths().reduce((a,x)=>a+cInr(feeAt(x.p,x.m)-num(months[mkey(x.p.client,x.m)]?.got),x.p.client),0)+gstOwed());
+ const o=owedAll(),out=o.all;
  const mo=today().slice(0,7),thisM=shoots.filter(s=>(s.date||'').startsWith(mo)).length;
- $('#stats').innerHTML=[['all','Jobs',shoots.length,thisM+' this month · show all'],['done','Items delivered',done,'of '+reels.length+' total · show delivered jobs'],['pending','Items pending',reels.length-done,'to edit or deliver · show them',reels.length-done>0],['owed','Outstanding','₹'+inr(out),(shoots.filter(jobDue).length+dueMonths().length)+' payments due'+(gstOwed()>0.009?' · includes GST':'')+' · see by client',out>0]]
+ $('#stats').innerHTML=[['all','Jobs',shoots.length,thisM+' this month · show all'],['done','Items delivered',done,'of '+reels.length+' total · show delivered jobs'],['pending','Items pending',reels.length-done,'to edit or deliver · show them',reels.length-done>0],['owed','Outstanding','₹'+inr(out),o.words+' · see by client',out>0]]
   .map(([t,l,v,s,hot])=>`<button type="button" class="tile${hot?' hot':''}${(t==='owed'?owedOpen:!owedOpen&&filter===t)?' on':''}" data-t="${t}"><span>${l}</span><b style="--n:${String(v).length}">${esc(v)}</b><small>${esc(s)}</small></button>`).join('');
 }
 function setFilter(f){filter=f;document.querySelectorAll('.fil button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.f===f))}
+/* a job's money in two parts, services and expenses: the bill each part is on (none: not billed yet), what was paid of it and what is left. What was paid covers the older bill first, and work without a bill last */
+function jobParts(s){let got=num(s.got);const ps=[{k:'sv',a:isMonthly(s)?0:num(s.amount),b:billedIn(s.id,'services'),x:' (services)'},{k:'ex',a:expTotal(s),b:billedIn(s.id,'reimb'),x:' (expenses)'}].filter(p=>p.a>0).sort((x,y)=>(x.b?.date||'9999').localeCompare(y.b?.date||'9999'));
+ for(const p of ps){p.paid=r2(Math.min(got,p.a));p.left=r2(p.a-p.paid);got=r2(got-p.paid)}return ps}
+/* the day a bill is to be paid: its due date, else the client's payment terms from the bill date */
+const payDays=c=>num(profOf(c)?.terms)||num(B().dueDays)||7,billDue=i=>i.due||addDays(i.date,payDays(i.client)),owedDue=(c,x)=>x.due||(x.date?addDays(x.date,payDays(c)):'');
+/* all that a client still has to pay, oldest first. Work on a bill is under that bill, with its GST. ub: job work waiting for its bill, so it is in Reminders and not overdue;
+   it is counted with the GST that its bill will have (est), so the amount does not change when the bill is made */
 function owedItems(c){
- const lc=c.toLowerCase(),out=[],byBill=new Map(),pl=planOf(c);
- if(pl)for(const m of monthsOf(pl).filter(m=>planOwed(pl,m))){const v=months[mkey(pl.client,m)],d=r2(feeAt(pl,m)-(v?.paid?feeAt(pl,m):num(v?.got)));if(d>0.009)out.push({label:'Monthly plan – '+mLabel(m),amt:d,date:planOwedFrom(pl,m)})}
- for(const s of shoots){if((s.client||'').trim().toLowerCase()!==lc)continue;const d=r2(jobTotal(s)-num(s.got));if(d<=0.009)continue;
-  /* ub: waiting for its bill, so it is in Reminders and not overdue */
-  const wait=jobWhen(profOf(c))!=='none',add=(amt,b,x='')=>{const it={label:`${fmt(s.date)} · ${s.project||workLabel(s)}${x}`,amt,date:s.date||'',id:s.id,ub:!b&&wait};
-   if(!b){out.push(it);return}if(!byBill.has(b.no))byBill.set(b.no,{label:'Bill '+b.no+' · '+fmt(b.date),amt:0,date:b.date||'',sub:[]});const g=byBill.get(b.no);g.amt=r2(g.amt+amt);g.sub.push(it)};
-  const ps=[{a:isMonthly(s)?0:num(s.amount),b:billedIn(s.id,'services'),x:' (services)'},{a:expTotal(s),b:billedIn(s.id,'reimb'),x:' (expenses)'}].filter(p=>p.a>0);
-  if(ps.length<2||ps[0].b===ps[1].b){add(d,ps[0]?.b);continue}
-  /* services and expenses are on separate bills, or one of them is not billed yet: what was paid covers the older bill first */
-  let got=num(s.got);for(const p of ps.sort((x,y)=>(x.b?.date||'9999').localeCompare(y.b?.date||'9999'))){const paid=Math.min(got,p.a),left=r2(p.a-paid);got=r2(got-paid);if(left>0.009)add(left,p.b,p.x)}}
- for(const{i,due}of gstOpen(c)){const g=byBill.get(i.no),it={label:'GST',amt:due,date:i.date||''};if(g){g.amt=r2(g.amt+due);g.sub.push(it)}else out.push({label:'GST on bill '+i.no+' · '+fmt(i.date),amt:due,date:i.date||''})}
+ const out=[],byBill=new Map(),pl=planOf(c),wait=jobWhen(profOf(c))!=='none',un={sv:0,ex:0,d:''};
+ const put=(b,it)=>{if(!b){out.push(it);return}let g=byBill.get(b.id);if(!g)byBill.set(b.id,g={label:'Bill '+b.no+' · '+fmt(b.date),amt:0,date:b.date||'',due:billDue(b),bill:b.id,sub:[]});g.amt=r2(g.amt+it.amt);g.sub.push(it)};
+ if(pl)for(const m of monthsOf(pl))if(planOwed(pl,m)){const k=mkey(pl.client,m),v=months[k],d=v?.paid?0:r2(feeAt(pl,m)-num(v?.got));if(d>0.009)put(monthBilled(k),{label:'Monthly plan – '+mLabel(m),amt:d,date:planOwedFrom(pl,m),m})}
+ for(const s of jobsOf(c)){const ps=jobParts(s),left=ps.filter(x=>x.left>0.009);if(!left.length)continue;
+  const it=(amt,x,ub)=>({label:`${fmt(s.date)} · ${s.project||workLabel(s)}${x}`,amt,date:s.date||'',id:s.id,ub});
+  if(ps.length<2||ps[0].b===ps[1].b)put(ps[0].b,it(r2(left.reduce((a,x)=>a+x.left,0)),'',!ps[0].b&&wait));else for(const x of left)put(x.b,it(x.left,x.x,!x.b&&wait));
+  if(wait)for(const x of ps)if(!x.b){un[x.k]+=x.a;if((s.date||'')>un.d)un.d=s.date}}
+ for(const{i,due}of gstOpen(c))if(byBill.has(i.id))put(i,{label:'GST',amt:due,date:i.date||''});else out.push({label:'GST on bill '+i.no+' · '+fmt(i.date),amt:due,date:i.date||'',due:billDue(i),bill:i.id});
+ if(un.sv){const M=billMath(c,un.sv,un.ex),x=r2(M.total-M.sub-M.reimb);if(M.tax&&Math.abs(x)>0.009)out.push({label:`GST ${M.g}% on work not billed yet`,amt:x,date:un.d,ub:true,est:true})}
  return [...out,...byBill.values()].sort((a,b)=>a.date.localeCompare(b.date));
 }
+/* The figures of a client, worked out only here and shown the same on every page.
+   bill: “To bill”, the total of the bill that “Create bill” makes now. due: “Billed, not received”. open: job work not billed yet, with its GST (a plan month counts only once it is billed) */
+let mix=null;
+function moneyIx(){const k=[shoots,invoices,receipts,months,profiles,plans,business,ready,today()];if(!mix||mix.k.some((x,i)=>x!==k[i])||mix.n!==shoots.length+invoices.length+receipts.length)mix={k,n:shoots.length+invoices.length+receipts.length,m:new Map()};return mix}
+function clientMoney(c){const M=moneyIx().m,k=(c||'').trim().toLowerCase();let m=M.get(k);if(m)return m;
+ const it=owedItems(c),r=raiseOf(c),sum=f=>r2(it.reduce((a,x)=>a+(f(x)?x.amt:0),0));m={c,it,r,bill:r?r.amt:0,due:sum(x=>!x.ub),open:sum(x=>x.ub),od:overdueOf(c,it)};m.all=r2(m.due+m.open);M.set(k,m);return m}
+/* all clients together, in INR. The two parts add up to the total, and the list by client adds up to them */
+function owedAll(){const X=moneyIx();if(X.all)return X.all;let due=0,open=0;for(const c of clients()){const m=clientMoney(c);due+=cInr(m.due,c);open+=cInr(m.open,c)}for(const s of jobsOf(''))open+=Math.max(0,jobTotal(s)-num(s.got));
+ due=r2(due);open=r2(open);return X.all={due,open,all:r2(due+open),words:due>0.009&&open>0.009?`₹${inr(due)} billed, ₹${inr(open)} not billed yet`:due>0.009?'all of it is billed':open>0.009?'not billed yet':'nothing due'}}
+/* “Billed, not received”; clients set to “No reminder” are not billed for their jobs, so there it is simply what they have to pay */
+const dueWord=c=>jobWhen(profOf(c))==='none'?'To receive':'Billed, not received';
+const short=v=>v.replace(/\.00$/,'');
+/* the two figures as [name, amount, colour]. A bill that is not due yet comes with its day */
+function moneyCards(c){const m=clientMoney(c),r=m.r;return [r?['To bill'+(r.ready?'':' on '+fmt(r.first.d)),cmoney(r.amt,c),r.ready?'owe':'']:m.open>0.009?['Not billed yet',cmoney(m.open,c),'']:['To bill',cmoney(0,c),''],[dueWord(c),cmoney(m.due,c),m.due>0.009?'owe':'']]}
 /* a client is never asked to pay for work that is still waiting for its bill */
 function reminderText(c){const it=owedItems(c).filter(x=>!x.ub),t=r2(it.reduce((a,x)=>a+x.amt,0)),b=B(),p=profOf(c);
  const k=curOf(c),fx=k!=='INR';return [`Hi ${p?.contact||c},`,'',`${(od=>od>30?'This is a follow-up from':od>7?'A reminder from':'A gentle reminder from')(overdueOf(c,it))} ${b.legal||biz}: ${fx?k+' '+fmtIn(t,k):'₹'+inr(t)} is due for:`,...it.map(x=>`• ${x.label}: ${fx?k+' '+fmtIn(x.amt,k):'₹'+inr(x.amt)}`),'',b.upi&&!fx?`UPI: ${b.upi}`:'',b.accNo?`Bank: ${b.bankName||''} · A/c ${b.accNo}${b.ifsc?' · IFSC '+b.ifsc:''}${fx&&b.swift?' · SWIFT '+b.swift:''}`:'','','Please ignore this if you’ve already paid. Thank you!'].filter((l,i,a)=>l!==''||a[i-1]!=='').join('\n').trim()}
@@ -32,9 +51,12 @@ async function copyReminder(c){const all=owedItems(c);if(all.every(x=>x.ub)){toa
 function showPreviewText(title,t){$('#pvt').textContent=title;$('#pvh').textContent='Select the text and copy it.';$('#pvsave').classList.add('hide');$('#pvmsg').classList.add('hide');$('#pvprint').classList.add('hide');$('#pvf').classList.remove('hide');$('#pvf').srcdoc=`<pre style="font:15px system-ui;white-space:pre-wrap;padding:16px">${esc(t)}</pre>`;$('#pvdlg').showModal()}
 function drawOwed(){
  const e=$('#owed');e.hidden=!owedOpen;if(!owedOpen)return;
- const rows=clients().map(c=>{const it=owedItems(c);return {c,it,t:r2(it.reduce((a,x)=>a+x.amt,0))}}).filter(x=>x.t>0.009).sort((a,b)=>cInr(b.t,b.c)-cInr(a.t,a.c));
- const li=x=>x.sub?`<li><details><summary><span><b>${esc(x.label)}</b><small> · ${(n=>`${n} job${n===1?'':'s'}`)(x.sub.filter(y=>y.id).length)}${x.sub.some(y=>!y.id)?' and GST':''}</small></span><span class="amt">${esc(cmoney(x.amt,cc))}</span></summary><ul class="led">${x.sub.map(li).join('')}</ul></details></li>`:`<li><span><b>${esc(x.label)}</b>${x.ub?'<small>not billed yet</small>':''}</span><span class="amt">${esc(cmoney(x.amt,cc))}</span></li>`;let cc='';
- e.innerHTML=`<div class="ch"><h2>Outstanding by client</h2><button type="button" class="sm ghost" id="owedx">Close</button></div>${rows.length?rows.map(r=>`<details><summary><span><b>${esc(r.c)}</b> <small class="hint">${r.it.length} item${r.it.length===1?'':'s'}${clientCredit(r.c)>0.009?' · credit '+esc(cmoney(clientCredit(r.c),r.c)):''}${curOf(r.c)!=='INR'?' · ≈ ₹'+esc(inr(cInr(r.t,r.c))):''}</small> ${raiseChip(r.c)}</span><span class="amt owe">${esc(cmoney(r.t,r.c))}</span></summary>${raiseBar(r.c)}<ul class="led">${(cc=r.c,r.it.map(li).join(''))}</ul><div class="acts"><button type="button" class="sm" data-dr="${esc(r.c)}">Record receipt</button>${r.it.some(x=>!x.ub)?`<button type="button" class="sm" data-rm="${esc(r.c)}">Copy reminder</button>`:''}<button type="button" class="sm" data-st="${esc(r.c)}">Statement</button><button type="button" class="sm" data-cpg="${esc(r.c)}">Client page</button><button type="button" class="sm ghost" data-cj="${esc(r.c)}">Show jobs</button></div></details>`).join(''):'<p class="hint">Nothing outstanding. Every client is paid up.</p>'}`;
+ const rows=clients().map(clientMoney).filter(x=>x.all>0.009).sort((a,b)=>cInr(b.all,b.c)-cInr(a.all,a.c)),cnt=(n,w)=>n?`${n} ${w}${n===1?'':'s'}`:'';let cc='';
+ const on=g=>[cnt(g.filter(y=>y.id).length,'job'),cnt(g.filter(y=>y.m).length,'plan month'),g.some(y=>!y.id&&!y.m)&&'GST'].filter(Boolean).join(', ');
+ const li=x=>x.sub?`<li><details><summary><span><b>${esc(x.label)}</b><small> · ${on(x.sub)}</small></span><span class="amt">${esc(cmoney(x.amt,cc))}</span></summary><ul class="led">${x.sub.map(li).join('')}</ul></details></li>`:`<li><span><b>${esc(x.label)}</b>${x.ub&&!x.est?'<small>not billed yet</small>':''}</span><span class="amt">${esc(cmoney(x.amt,cc))}</span></li>`;
+ /* which part of the amount is billed */
+ const split=m=>m.due>0.009&&m.open>0.009?`${dueWord(m.c)} ${cmoney(m.due,m.c)} · not billed yet ${cmoney(m.open,m.c)}`:m.due>0.009?dueWord(m.c):'Not billed yet',wait=rows.length&&raiseAll().l.some(r=>r.now.some(x=>x.m));
+ e.innerHTML=`<div class="ch"><h2>Outstanding by client</h2><button type="button" class="sm ghost" id="owedx">Close</button></div>${wait?'<p class="hint">A plan month is counted here once its bill is created.</p>':''}${rows.length?rows.map(r=>`<details><summary><span><b>${esc(r.c)}</b> <small class="hint">${esc(split(r))}${clientCredit(r.c)>0.009?' · credit '+esc(cmoney(clientCredit(r.c),r.c)):''}${curOf(r.c)!=='INR'?' · ≈ ₹'+esc(inr(cInr(r.all,r.c))):''}</small> ${raiseChip(r.c)}</span><span class="amt owe">${esc(cmoney(r.all,r.c))}</span></summary>${raiseBar(r.c)}<ul class="led">${(cc=r.c,r.it.map(li).join(''))}</ul><div class="acts"><button type="button" class="sm" data-dr="${esc(r.c)}">Record receipt</button>${r.due>0.009?`<button type="button" class="sm" data-rm="${esc(r.c)}">Copy reminder</button>`:''}<button type="button" class="sm" data-st="${esc(r.c)}">Statement</button><button type="button" class="sm" data-cpg="${esc(r.c)}">Client page</button><button type="button" class="sm ghost" data-cj="${esc(r.c)}">Show jobs</button></div></details>`).join(''):'<p class="hint">Nothing outstanding. Every client is paid up.</p>'}`;
 }
 /* planned jobs: remind this many days before (s.remind); monthly plans: invoice day (profile invDay) */
 const remAt=s=>s.remind===undefined||s.remind===''?'':addDays(s.date,-num(s.remind));
@@ -63,32 +85,35 @@ const JWHEN={done:['As soon as the job is delivered',0],end:['At month end, on t
 const jobWhen=p=>{const w=p?.jobWhen||B().jobBill;return JWHEN[w]?w:'none'};
 function jobBillDay(s){const p=profOf(s.client),w=jobWhen(p),dn=doneOf(s);if(w==='none'||!dn)return '';if(w==='done')return dn;
  const m=w==='end'?dn.slice(0,7):addMonths(dn.slice(0,7)+'-01',1).slice(0,7),last=new Date(+m.slice(0,4),+m.slice(5,7),0).getDate();return m+'-'+pad(w==='end'?last:Math.min(num(p?.jobDay)||1,last))}
+/* what a job still has to be billed for, or null. Services and expenses can be on separate bills. part: one of them is billed already, so only the other is left */
+function raiseItem(s){if(payOf(s)==='Paid'||!(s.client||'').trim())return null;
+ const sv=isMonthly(s)||billedIn(s.id,'services')?0:num(s.amount),ex=billedIn(s.id,'reimb')?0:expTotal(s),amt=r2(sv+ex);if(!(amt>0))return null;
+ return {c:s.client.trim(),d:jobBillDay(s),id:s.id,sd:s.date,amt,sv,ex,part:billedIn(s.id)?(sv?'services':'reimb'):'',label:`${fmt(s.date)} · ${s.project||workLabel(s)}`,sub:[sv&&billText(s),ex&&(sv?'expenses '+inr(ex):'Expenses to reimburse')].filter(Boolean).join(' + ')}}
 /* everything not billed yet that has a bill day: plan months and delivered jobs */
 function raiseItems(){const out=invRemind().map(r=>({c:r.client,d:r.d,m:r.m,quiet:r.quiet,amt:r.fee,label:'Monthly plan – '+mLabel(r.m)+(r.adv?' (in advance)':''),sub:''}));
- for(const s of shoots){if(payOf(s)==='Paid'||!(s.client||'').trim())continue;
-  /* services and expenses can be on separate bills. part: one of them is billed already, so only the other is left */
-  const sv=isMonthly(s)||billedIn(s.id,'services')?0:num(s.amount),ex=billedIn(s.id,'reimb')?0:expTotal(s),amt=r2(sv+ex);if(!(amt>0))continue;
-  const d=jobBillDay(s);if(d)out.push({c:s.client.trim(),d,id:s.id,sd:s.date,amt,sv,ex,part:billedIn(s.id)?(sv?'services':'reimb'):'',label:`${fmt(s.date)} · ${s.project||workLabel(s)}`,sub:[sv&&billText(s),ex&&(sv?'expenses '+inr(ex):'Expenses to reimburse')].filter(Boolean).join(' + ')})}
+ for(const s of shoots){const x=raiseItem(s);if(x?.d)out.push(x)}
  return out}
-/* one entry per client with all that is to be billed by lim. now: items whose bill day has come (by cut); only when there are none, the ones coming up */
+/* one entry per client with all that is to be billed by lim. now: items whose bill day has come (by cut); only when there are none, the ones coming up.
+   amt: the total of the bill that “Create bill” makes for them, with GST and round-off (of both bills, when the work needs two). net: before GST */
 function raiseBy(lim,cut=today()){const g=new Map(),day=x=>x.m?x.m+'-01':x.sd;
  for(const x of raiseItems()){if(x.d>lim)continue;const k=x.c.toLowerCase();if(!g.has(k))g.set(k,{c:x.c,items:[]});g.get(k).items.push(x)}
  return [...g.values()].map(r=>{r.items.sort((a,b)=>day(a).localeCompare(day(b))||(a.m?0:1)-(b.m?0:1));const due=r.items.filter(x=>x.d<=cut);r.ready=due.length>0;r.now=r.ready?due:r.items;
-  r.amt=r2(r.now.reduce((a,x)=>a+x.amt,0));r.first=r.now.filter(x=>!x.quiet).sort((a,b)=>a.d.localeCompare(b.d))[0]||r.now[0];r.late=!r.first.quiet&&r.first.d<today();return r})
+  r.plan=billPlan(r.c,r.now);r.net=r2(r.now.reduce((a,x)=>a+x.amt,0));r.amt=r2(r.plan.reduce((a,x)=>a+x.total,0));r.first=r.now.filter(x=>!x.quiet).sort((a,b)=>a.d.localeCompare(b.d))[0]||r.now[0];r.late=!r.first.quiet&&r.first.d<today();return r})
   .sort((a,b)=>(a.first.quiet?1:0)-(b.first.quiet?1:0)||a.first.d.localeCompare(b.first.d)||a.c.localeCompare(b.c))}
 const raiseLim=()=>addDays(today(),+B().soonDays||7);
 const dayWords=x=>{if(x.quiet)return 'not billed yet';const l=daysBetween(x.d,today());return l>0?`${l} day${l===1?'':'s'} late`:l===0?'due today':'due '+fmt(x.d)};
 /* The bill reminder of one client, for every place where that client shows: the same entry as on the Reminders page. Worked out once per redraw, because lists can be long.
    Nothing for “No reminder” clients. It is only for you: never put it in a PDF or a message to the client */
 let rix=null;
-function raiseAll(){const t=today();if(!rix||rix.t!==t||rix.ready!==ready){const l=(ready?raiseBy(raiseLim()):[]).filter(r=>!r.first.quiet);rix={t,ready,l,m:new Map(l.map(r=>[r.c.toLowerCase(),r]))}}return rix}
+function raiseAll(){const k=[today(),ready,shoots,invoices,months,profiles,plans,business];if(!rix||rix.k.some((x,i)=>x!==k[i])){const l=(ready?raiseBy(raiseLim()):[]).filter(r=>!r.first.quiet);rix={k,l,m:new Map(l.map(r=>[r.c.toLowerCase(),r]))}}return rix}
 const raiseOf=c=>raiseAll().m.get((c||'').trim().toLowerCase())||null;
 const raiseWords=(r,w='')=>`${r.now.length} item${r.now.length===1?'':'s'}${w} · <span class="${r.late?'owe':''}">${r.late&&r.now.length>1?'oldest ':''}${esc(dayWords(r.first))}</span>`;
-const raiseLines=r=>`<ul class="led">${r.items.map(x=>`<li class="${r.now.includes(x)?'':'rmnext'}"><span><b>${esc(x.label)}</b>${x.sub?`<small class="hint">${esc(x.sub)}</small>`:''}</span><span class="rmr"><span class="${!x.quiet&&x.d<today()?'owe':'hint'}">${esc(dayWords(x))}</span><span class="amt">${esc(cmoney(x.amt,r.c))}</span></span></li>`).join('')}</ul>`;
-/* small, next to the client's name in a list: only when the bill day has come */
-const raiseChip=c=>{const r=raiseOf(c);return r?.ready?`<button type="button" class="pay part rbc" data-rbill="${esc(r.c)}" title="${esc(`${r.c}: ${cmoney(r.amt,r.c)} not billed yet`)}">Create bill · ${r.now.length} item${r.now.length===1?'':'s'} · ${esc(dayWords(r.first))}</button>`:''};
+const raiseLines=r=>{const li=(x,later)=>`<li class="${later?'rmnext':''}"><span><b>${esc(x.label)}</b>${x.sub?`<small class="hint">${esc(x.sub)}</small>`:''}</span><span class="rmr"><span class="${!x.quiet&&x.d<today()?'owe':'hint'}">${esc(dayWords(x))}</span><span class="amt">${esc(cmoney(x.amt,r.c))}</span></span></li>`,g=r2(r.amt-r.net),tx=r.plan.find(p=>p.tax&&p.sub);
+ return `<ul class="led">${r.now.map(x=>li(x)).join('')}${Math.abs(g)>0.009?`<li class="rgst"><span><b>${tx?`GST ${tx.g}%`:'Round off'}</b></span><span class="rmr"><span class="amt">${esc(cmoney(g,r.c))}</span></span></li>`:''}${r.items.filter(x=>!r.now.includes(x)).map(x=>li(x,true)).join('')}</ul>`};
+/* small, next to the client's name in a list: only when the bill day has come. The amount is the total of the bill it makes */
+const raiseChip=c=>{const r=raiseOf(c);return r?.ready?`<button type="button" class="pay part rbc" data-rbill="${esc(r.c)}" title="${esc(`${r.c}: ${r.now.length} item${r.now.length===1?'':'s'} not billed yet`)}">Create bill · ${esc(short(cmoney(r.amt,r.c)))} · ${esc(dayWords(r.first))}</button>`:''};
 /* in full, on the client's own page and windows: a click on it lists the items */
-const raiseBar=(c,named)=>{const r=raiseOf(c);return r?`<details class="rbar"><summary><span class="rbt"><b>${named?esc(r.c)+': ':''}${named?r.ready?'bill to create':'bill coming up':r.ready?'Bill to create':'Bill coming up'}</b><span class="hint">${raiseWords(r)}</span></span><b class="rma">${esc(cmoney(r.amt,r.c))}</b><button type="button" class="primary sm" data-rbill="${esc(r.c)}">Create bill</button></summary>${raiseLines(r)}</details>`:''};
+const raiseBar=(c,named)=>{const r=raiseOf(c);return r?`<details class="rbar"><summary><span class="rbt"><b>${named?esc(r.c)+': ':''}${named?r.ready?'bill to create':'bill coming up':r.ready?'Bill to create':'Bill coming up'}</b><span class="hint">${raiseWords(r)}${r.plan.length>1?` · ${r.plan.length} bills`:''}${r.plan.some(p=>p.tax&&p.sub)?' · with GST':''}</span></span><b class="rma">${esc(cmoney(r.amt,r.c))}</b><button type="button" class="primary sm" data-rbill="${esc(r.c)}">Create bill</button></summary>${raiseLines(r)}</details>`:''};
 /* a fixed place for it in a window; it follows every change of the data */
 const raiseSlot=(id,c)=>{const e=$(id);e.dataset.rc=c||'';e.innerHTML=raiseBar(c)};
 const raiseSlots=()=>document.querySelectorAll('[data-rc]').forEach(e=>{const was=e.querySelector('details')?.open;e.innerHTML=raiseBar(e.dataset.rc);if(was&&e.firstElementChild)e.firstElementChild.open=true});
@@ -99,20 +124,12 @@ document.addEventListener('click',e=>{const b=e.target.closest?.('[data-rbill]')
 function raiseBadge(){const e=$('#rmn'),n=raiseAll().l.filter(r=>r.ready).length;e.hidden=!n;e.textContent=n;e.title=n?`${n} client${n===1?' has':'s have'} bills to create`:''}
 function drawRaise(){{const k=drafts().length;$('#rmall').classList.toggle('hide',!k);$('#rmgo').textContent=k===1?'Check the draft bill':`Check ${k} draft bills`}
  const rs=raiseBy(raiseLim()),t=today(),rd=rs.filter(r=>r.ready),n=x=>`${x} item${x===1?'':'s'}`;
- $('#rmsum').innerHTML=[['Clients to bill',rd.length],['Amount to bill','₹'+inr(r2(rd.reduce((a,r)=>a+cInr(r.amt,r.c),0)))],['Clients late',rd.filter(r=>r.late).length],['Coming up, next '+(+B().soonDays||7)+' days',n(rs.reduce((a,r)=>a+r.items.filter(x=>x.d>t).length,0))]].map(([l,v])=>`<div><span>${esc(l)}</span><b>${esc(v)}</b></div>`).join('');
+ $('#rmsum').innerHTML=[['Clients to bill',rd.length],[B().gstReg?'To bill, with GST':'To bill','₹'+inr(r2(rd.reduce((a,r)=>a+cInr(r.amt,r.c),0)))],['Clients late',rd.filter(r=>r.late).length],['Coming up, next '+(+B().soonDays||7)+' days',n(rs.reduce((a,r)=>a+r.items.filter(x=>x.d>t).length,0))]].map(([l,v])=>`<div><span>${esc(l)}</span><b>${esc(v)}</b></div>`).join('');
  $('#rmlist').innerHTML=rs.length?rs.map(r=>`<li class="rmc"><div class="rmh"><div><b>${esc(r.c)}</b><span class="hint">${raiseWords(r,r.ready?' to bill':' coming up')}</span></div><b class="rma">${esc(cmoney(r.amt,r.c))}</b><button type="button" class="primary" data-rb="${esc(r.c+'|'+t)}">Create bill</button></div>${raiseLines(r)}</li>`).join(''):'<li><span class="hint">No bills waiting to be created.</span></li>'}
-/* open a new bill with the client's due items ticked. Items coming up are in the list too, not ticked */
-function openRaise(c,upto){const t=today(),cut=upto>t?upto:t,lim=raiseLim(),r=raiseBy(cut>lim?cut:lim,cut).find(x=>x.c.toLowerCase()===c.toLowerCase());if(!r){openBill(c);return}
- openBill(clients().find(n=>n.toLowerCase()===c.toLowerCase())||c);if(!$('#bdlg').open)return;
- /* a part-billed job needs a bill for services or expenses only. What does not fit on this bill stays in Reminders for the next one */
- const kind=r.now.some(x=>x.part==='services')?'services':r.now.every(x=>x.part==='reimb'||!x.m&&!x.sv)?'reimb':'all',fits=x=>kind==='services'?x.m||x.sv>0:kind==='reimb'?x.ex>0:!x.part;
- if(kind!=='all'){$('#bkind').value=kind;$('#bno').value=nextNo()}
- const end=m=>m+'-'+pad(new Date(+m.slice(0,4),+m.slice(5,7),0).getDate());
- $('#bfrom').value=r.items.map(x=>x.m?x.m+'-01':x.sd).sort()[0];$('#bto').value=r.items.map(x=>x.m?end(x.m):x.sd).sort().pop();bpicks();
- const on=new Set(r.now.filter(fits).map(x=>x.m||x.id));btick(k=>on.has(k))}
+/* the bill of a reminder. upto: the bill day that was clicked in the calendar */
+const openRaise=(c,upto)=>openBill(c,{upto});
 /* a bill for one plan month, from Monthly clients. The client's other work is in the list too, not ticked */
-function billMonth(c,m){openBill(clients().find(n=>n.toLowerCase()===c.toLowerCase())||c);if(!$('#bdlg').open)return;
- $('#bfrom').value=m+'-01';$('#bto').value=m+'-'+pad(new Date(+m.slice(0,4),+m.slice(5,7),0).getDate());bpicks();btick(k=>k===m)}
+function billMonth(c,m){openBill(c,{bare:true});if(!$('#bdlg').open)return;$('#bfrom').value=m+'-01';$('#bto').value=mEnd(m);bpicks();btick(k=>k===m)}
 /* draft bills: on the bill day, one for every client with work to bill, opened one after another for your check. Nothing is saved until you create it */
 let draftQ=null;
 const draftSig=r=>r.c.toLowerCase()+'|'+r.now.map(x=>(x.m||x.id)+(x.part||'')).join();
@@ -122,7 +139,7 @@ function draftNext(q){draftQ=null;const l=drafts().filter(r=>!q.seen.has(draftSi
  q.seen.add(draftSig(l[0]));openRaise(l[0].c);if(!$('#bdlg').open)return;draftQ=q;$('#bdraft').classList.remove('hide');$('#bdraft span').innerHTML=`<b>Draft for ${esc(l[0].c)}</b>${l.length>1?` · ${l.length-1} more after this`:' · the last one'}`}
 $('#rmgo').addEventListener('click',()=>draftNext({seen:new Set(),made:0}));
 $('#bskip').addEventListener('click',()=>{const q=draftQ;$('#bdlg').close();if(q)draftNext(q)});
-const btick=f=>{document.querySelectorAll('#bjobs input').forEach(i=>i.checked=f(i.dataset.m||i.dataset.j));bcalc()};
+const btick=f=>{document.querySelectorAll('#bjobs input').forEach(i=>i.checked=f(i.dataset.m||i.dataset.j,i.checked));bcalc()};
 /* “Due soon” looks ahead by the Settings number of days. Clicking its heading peeks 1 to 7 days or later, for this session only */
 let peek=null;
 const soonN=()=>peek==null?(+B().soonDays||7):peek,soonLim=()=>peek==='all'?'9999-12-31':addDays(today(),+soonN());
@@ -136,9 +153,9 @@ function dueItems(){
   if(revOnFor(s.client))for(const r of s.reels||[])(r.revs||[]).forEach((v,i)=>{if(!v.done)out.push({p:1,d:v.req||'',tone:'warn',t:nm(s),s:`${r.name}: revision ${i+1} pending${v.note?' · '+v.note:''}`,act:`<button type="button" data-dj="${esc(s.id)}">Open job</button>`})});
   if((s.date||'')>t&&(s.date<=lim||remAt(s)&&remAt(s)<=t))out.push({p:2,d:s.date,tone:remAt(s)&&remAt(s)<=t?'warn':'',t:nm(s),s:`${isEdit(s)?'Editing starts':'Shoot'} ${fmt(s.date)}${staffShot(s)?' · '+shotOf(s):''}${s.location?' · '+s.location:''}`,act:`<button type="button" data-dj="${esc(s.id)}">Open job</button>`});
  }
- for(const c of clients()){const it=owedItems(c);if(!it.length)continue;const terms=+profOf(c)?.terms||0,due=it.filter(x=>!x.ub&&addDays(x.date,terms)<=lim);if(!due.length)continue;
-  const amt=r2(due.reduce((a,x)=>a+x.amt,0)),l=daysBetween(addDays(due[0].date,terms),t);
-  out.push({p:3,d:due[0].date,tone:l>0?'bad':'',t:c,s:`${cmoney(amt,c)} to collect${l>0?` · oldest ${l} day${l===1?'':'s'} overdue`:''}`,act:`<button type="button" data-rm="${esc(c)}">Remind</button><button type="button" data-dr="${esc(c)}">Record receipt</button>`})}
+ for(const c of clients()){const due=clientMoney(c).it.filter(x=>!x.ub&&owedDue(c,x)<=lim);if(!due.length)continue;
+  const amt=r2(due.reduce((a,x)=>a+x.amt,0)),dd=due.map(x=>owedDue(c,x)).sort()[0],l=daysBetween(dd,t);
+  out.push({p:3,d:dd,tone:l>0?'bad':'',t:c,s:`${cmoney(amt,c)} to collect${l>0?` · oldest ${l} day${l===1?'':'s'} overdue`:''}`,act:`<button type="button" data-rm="${esc(c)}">Remind</button><button type="button" data-dr="${esc(c)}">Record receipt</button>`})}
  for(const x of pbOpen()){if(x.due>lim)continue;const l=daysBetween(x.due,t);out.push({p:l>0?0:3,d:x.due,tone:l>0?'bad':x.due===t?'warn':'',t:x.vendor+' (bill to pay)',s:`₹${inr(pbLeft(x))}${pbPaid(x)?' left of ₹'+inr(x.amount):''}${x.desc?' · '+x.desc:''} · ${l>0?`${l} day${l===1?'':'s'} overdue`:l===0?'due today':'due '+fmt(x.due)}`,act:`<button type="button" data-pbp="${esc(x.id)}">Pay</button>`})}
  for(const f of followItems(lim)){const l=daysBetween(f.d,t);out.push({p:l>0?0:2,d:f.d,tone:l>0?'bad':l===0?'warn':'',t:f.t+(f.lead?' (lead)':''),s:`Follow up${f.note?': '+f.note:''} · ${l>0?`${l} day${l===1?'':'s'} late`:l===0?'today':fmt(f.d)}`,act:f.lead?`<button type="button" data-dl="${esc(f.lead)}">Open lead</button>`:`<button type="button" data-tl="${esc(f.client)}">Log contact</button><button type="button" data-cpg="${esc(f.client)}">Client page</button>`})}
  for(const n of names()){const d=staffDue(n).filter(x=>!x.due||x.due<=lim),a=r2(d.reduce((x,y)=>x+y.amt,0)),dd=d.map(x=>x.due).filter(Boolean).sort()[0]||'';if(a>0.009)out.push({p:dd&&dd<t?0:4,d:dd,tone:dd&&dd<t?'bad':'',t:n,s:`₹${inr(a)} to pay · ${d.length} item${d.length===1?'':'s'}${dd?' · due '+fmt(dd):''}`,act:`<button type="button" data-ds="${esc(n)}">Pay</button>`})}
@@ -239,7 +256,7 @@ async function monthClick(e){
  if(await commit({month:{key:b.dataset.pm,val:b.dataset.paid?null:{paid:true,paidOn:today(),got:b.dataset.fee,by:me}}}))toast(b.dataset.paid?'Marked unpaid':'Month marked paid');
 }
 function render(){
- bix=pix=rix=null;if(!$('#notice').hidden)drawNotes();raiseSlots();
+ bix=pix=rix=jix=gix=mix=null;if(!$('#notice').hidden)drawNotes();raiseSlots();
  $('#biz').textContent=biz;if($('#leadsdlg')?.open)drawLeads();setTimeout(fxWarm,1500);
  if(view==='quotes')drawQuotes();
  if($('#pbdlg').open)drawPb();pbNudge();if($('#cpdlg').open)drawClientPage();

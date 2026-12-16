@@ -18,6 +18,8 @@ function statementPdf(c,from,to,logo){
  doc.setFontSize(10);doc.setTextColor(21,22,26);doc.text(T(p.billName||p.name||c),W-40,70,{align:'right'});doc.setFont('helvetica','normal');doc.setTextColor(95);doc.text(T(`${fmt(from)} to ${fmt(to)}`),W-40,84,{align:'right'});doc.text(T(b.legal||biz),40,108);
  doc.autoTable({startY:120,head:[['Date','Particulars',`Charged${K!=='INR'?' ('+K+')':''}`,'Received','Balance']],body,margin:{left:40,right:40},styles:{fontSize:9,cellPadding:5},headStyles:{fillColor:tc,textColor:255},columnStyles:{0:{cellWidth:72},2:{halign:'right',cellWidth:72},3:{halign:'right',cellWidth:72},4:{halign:'right',cellWidth:80}}});
  let y=doc.lastAutoTable.finalY+20;doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setTextColor(21,22,26);doc.text(T(bal>0.009?`Balance due: ${pdfMoney(bal,K)}`:bal<-0.009?`Advance with us (client credit): ${pdfMoney(-bal,K)}`:'Nothing due. Thank you!'),W-40,y,{align:'right'});
+ /* the app counts this work with the GST of its bill; a statement has only what is charged so far */
+ const un=r2(clientMoney(c).it.filter(x=>x.ub&&!x.est&&(x.date||'')<=to).reduce((a,x)=>a+x.amt,0));if(un>0.009&&bal>0.009){doc.setFont('helvetica','normal');doc.setFontSize(9.5);doc.setTextColor(95);doc.text(T(`Includes ${pdfMoney(un,K)} of work not billed yet${b.gstReg&&K==='INR'?', before GST':''}`),W-40,y+16,{align:'right'});y+=14}
  if(bal>0.009&&b.upi&&K==='INR'){doc.setFont('helvetica','normal');doc.setFontSize(9.5);doc.setTextColor(95);doc.text(T(`Pay by UPI: ${b.upi}`),W-40,y+16,{align:'right'})}
  doc.setFontSize(8);doc.setTextColor(150);doc.text('This is a computer-generated statement.',W/2,doc.internal.pageSize.getHeight()-24,{align:'center'});
  return {doc,bal};
