@@ -149,10 +149,10 @@ $('#exfrm').addEventListener('submit',e=>{e.preventDefault();const o={var:$('#ex
 $('#exdlg').addEventListener('close',()=>{if(exRes){const r=exRes;exRes=null;r(null)}});
 const exAny=o=>!!(o&&(o.var||o.work||o.att));
 /* extra pages: the work done in each month of the payment, and the attendance */
-function workPages(doc,v,o,tc){
- const H=doc.internal.pageSize.getHeight(),ms=new Set(spMonths(v));
+function workPages(doc,v,o){
+ const b={...LDEF,...v.from},tc=hexRgb(b.color),H=doc.internal.pageSize.getHeight(),ms=new Set(spMonths(v));
  for(const x of v.items||[])if(x.j){const s=shoots.find(y=>y.id===x.j);if(s?.date)ms.add(mOf(s.date))}
- const mk=attOf(v.name),head=headCol(v.from,tc),st={fontSize:9,cellPadding:4},tb=(y,h,b,w)=>{doc.autoTable({startY:y,head:[h],body:b,headStyles:head,styles:st,margin:{left:40,right:40},...(w?{tableWidth:w}:{})});return doc.lastAutoTable.finalY};
+ const mk=attOf(v.name),head=headCol(b,tc),st={fontSize:9,cellPadding:4},tb=(y,h,b,w)=>{doc.autoTable({startY:y,head:[h],body:b,headStyles:head,styles:st,margin:{left:40,right:40},...(w?{tableWidth:w}:{})});return doc.lastAutoTable.finalY};
  doc.addPage();let y=50;doc.setFont('helvetica','bold');doc.setFontSize(15);doc.setTextColor(21,22,26);doc.text(T((o.work&&o.att?'Work and attendance':o.work?'Work done':'Attendance')+' · '+v.name),40,y);y+=12;
  for(const m of [...ms].sort()){
   const e=empDays(v.name,m),s=e.sum;if(y>H-140){doc.addPage();y=50}y+=18;
@@ -165,7 +165,7 @@ function workPages(doc,v,o,tc){
    else{doc.setFont('helvetica','normal');doc.setFontSize(9.5);doc.setTextColor(95);doc.text('No shoots or deliveries recorded this month.',40,y+(o.att?24:14));y+=o.att?24:14}}
   y+=8}
 }
-const staffPdf=(v,logo,o={})=>{const d=v.doc==='slip'?slipPdf(v,logo,o):voucherPdf(v,logo);if(o.work||o.att)workPages(d,v,o,hexRgb(v.from.color));return d};
+const staffPdf=(v,logo,o={})=>{const d=v.doc==='slip'?slipPdf(v,logo,o):voucherPdf(v,logo);if(o.work||o.att)workPages(d,v,o);return d};
 function voucherPdf(v,logo){
  const b={...LDEF,...v.from},doc=pdfDoc(b),W=doc.internal.pageSize.getWidth(),H=doc.internal.pageSize.getHeight(),tc=hexRgb(b.color),tint=pdfTint(b);
  const ink=()=>doc.setTextColor(21,22,26),grey=()=>doc.setTextColor(95);

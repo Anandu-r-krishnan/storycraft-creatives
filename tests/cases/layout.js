@@ -39,6 +39,9 @@ for(const [name,x] of Object.entries(T.LOOKS)){const look=Object.fromEntries(T.L
  await setB({...own,...look});see('statement',T.statementPdf(A,'2026-04-01','2027-03-31',logo));see('client report',T.buildPdf(A,'2026-01-01','2026-12-31',T.shoots.filter(s=>s.client===A),true,true));see('accounts',T.caPdf(T.caBook('2026-04-01','2027-03-31'),logo));
  eq(`the look “${name}” on quotations, credit notes, receipts, vouchers, slips, statements and accounts`,bad,[])}
 await setB(Object.fromEntries(T.LOOKK.map(k=>[k,T.LDEF[k]])));
+// records that were saved without the business details, and the pages with work and attendance
+{const bad=[],more={work:true,att:true},go=(n,f)=>{try{const d=f(),y=pdfClash(d.doc||d);if(y.length)bad.push([n,y.slice(0,2)])}catch(e){bad.push([n,e.message])}};for(const from of [undefined,{},{...T.B,...own,lHead:'band'}]){const n=from?Object.keys(from).length+' details':'no details';
+ for(const doc of ['','slip'])for(const x of [{},more])go('staff '+doc+' '+n,()=>T.staffPdf({...pv({},{doc}),from},logo,x));go('receipt '+n,()=>T.receiptPdf({...rc({}),from},logo));go('bill '+n,()=>T.invoicePdf({...inv(2),from},logo))}eq('records without saved business details, and the pages with the work',bad,[])}
 
 // a bill keeps its look when the settings change, and one from before the choices has the standard look
 T.openBill(A);const i=await make();$('#snddlg').close();const was=pages(T.invoicePdf(i,logo)),strip=x=>({...x,from:Object.fromEntries(Object.entries(x.from).filter(([k])=>!(k in T.LDEF)))});
