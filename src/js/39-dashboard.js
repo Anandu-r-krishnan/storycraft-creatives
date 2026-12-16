@@ -2,14 +2,14 @@
 const COSTCATS=['Rent','Equipment','Software and subscriptions','Travel','Marketing','Internet and phone','Repairs','Fuel','Other'];
 const mOf=d=>(d||'').slice(0,7);
 function ledger(cash){ /* cash: everything by the date it was paid, whatever the Settings say about plan months */
- const inc=[],out=[],add=(a,m,cat,label,amt,date,src,mode,id)=>{amt=r2(num(amt));if(m&&Math.abs(amt)>0.009)a.push({m,cat,label,amt,date:date||m+'-01',src,mode,id})};
+ const inc=[],out=[],add=(a,m,cat,label,amt,date,src,mode,id,more)=>{amt=r2(num(amt));if(m&&Math.abs(amt)>0.009)a.push({m,cat,label,amt,date:date||m+'-01',src,mode,id,...more})};
  const rcJob={},rcMon={};
  const byPlan=!cash&&B().planIncome!=='received';
  for(const r of receipts)for(const a of r.allocs||[]){
   if(a.k==='m')rcMon[a.id]=(rcMon[a.id]||0)+num(a.amt);else if(a.j)rcJob[a.j]=(rcJob[a.j]||0)+num(a.amt);
   if(r.mode==='Client credit'||r.mode==='Credit note')continue;
   const pm=a.k==='m'&&byPlan?a.id.split('|')[1]:mOf(r.date);
-  const fx=r.cur&&r.cur!=='INR';add(inc,pm,a.k==='exp'?'Reimbursements':a.k==='gst'?'GST collected':'Services',`${r.no} · ${r.client} · ${a.label||'Advance'}${fx?` (${r.cur} ${fmtIn(a.amt,r.cur)} at ${num(r.fx)||fxLast(r.cur)})`:''}`,toInr(a.amt,r.cur,r.fx),pm===mOf(r.date)?r.date:pm+'-01',undefined,r.mode,r.id);
+  const fx=r.cur&&r.cur!=='INR';add(inc,pm,a.k==='exp'?'Reimbursements':a.k==='gst'?'GST collected':'Services',`${r.no} · ${r.client} · ${a.label||'Advance'}${fx?` (${r.cur} ${fmtIn(a.amt,r.cur)} at ${num(r.fx)||fxLast(r.cur)})`:''}`,toInr(a.amt,r.cur,r.fx),pm===mOf(r.date)?r.date:pm+'-01',undefined,r.mode,r.id,{head:`${r.no} · ${r.client}`,fx:fx?[r.cur,num(a.amt),num(r.fx)||fxLast(r.cur)]:null});
  }
  for(const s of shoots){
   const extra=num(s.got)-(rcJob[s.id]||0);
@@ -36,6 +36,11 @@ function ledger(cash){ /* cash: everything by the date it was paid, whatever the
 }
 function lastMonths(end,n){const out=[];let[y,m]=end.split('-').map(Number);for(let i=0;i<n;i++){out.unshift(y+'-'+pad(m));if(--m<1){m=12;y--}}return out}
 const sumBy=(l,m,cat)=>r2(l.filter(x=>x.m===m&&(!cat||x.cat===cat)).reduce((a,x)=>a+x.amt,0));
+/* one row for each receipt, however many items or months it paid for */
+function perReceipt(l){const by=new Map(),out=[];
+ for(const x of l){const g=x.id&&by.get(x.id);if(g){g.parts.push(x);g.amt=r2(g.amt+x.amt)}else{const n={...x,parts:[x]};if(x.id)by.set(x.id,n);out.push(n)}}
+ return out.map(x=>{if(x.parts.length<2)return x;const c={};for(const p of x.parts)c[p.cat]=r2((c[p.cat]||0)+p.amt);const k=Object.entries(c),f=x.fx;
+  return {...x,label:x.head+(f?` (${f[0]} ${fmtIn(r2(x.parts.reduce((a,p)=>a+(p.fx?.[1]||0),0)),f[0])} at ${f[2]})`:''),cat:(k.length>1?k.map(([n,v])=>`${n} ${inr(v)}`).join(' + '):k[0][0])+` · ${x.parts.length} lines`}})}
 let dsel=null;
 function drawDash(){
  if(!$('#vdash')||$('#vdash').hidden)return;drawDashLeads();
@@ -47,16 +52,16 @@ function drawDash(){
  const prevM=lastMonths(dsel,2)[0],prev={i:sumBy(L.inc,prevM),o:sumBy(L.out,prevM)};prev.net=r2(prev.i-prev.o);
  const ow=owedAll(),out=ow.all;
  const sinr=v=>(v<0?'−':'')+inr(Math.abs(v)),R=v=>(v<0?'−':'')+'₹'+inr(Math.abs(v)),chg=(a,b)=>{if(!b)return '';const p=Math.round((a-b)/Math.abs(b)*100);return `${p>=0?'▲':'▼'} ${Math.abs(p)}% vs ${pd(prevM+'-01').toLocaleDateString(undefined,{month:'short'})}`};
- $('#dkpi').innerHTML=[['Income received',R(sel.i),chg(sel.i,prev.i)||`Services ${R(sel.svc)} · Reimbursed ${R(sel.rb)}`],['Expenses',R(sel.o),chg(sel.o,prev.o)||`Staff ${R(sel.st)} · Other ${R(r2(sel.je+sel.be))}`],['Net profit',R(sel.net),chg(sel.net,prev.net)||(sel.i?Math.round(sel.net/sel.i*100)+'% margin':''),sel.net<0?'neg':'pos'],['Outstanding from clients',R(out),'all unpaid jobs and plan months',out>0?'hot':'']]
+ $('#dkpi').innerHTML=[['Income received',R(sel.i),chg(sel.i,prev.i)||['Services','GST collected','Reimbursements'].map(k=>[k,sumBy(L.inc,dsel,k)]).filter(x=>x[1]).map(([k,v])=>`${k} ${R(v)}`).join(' · ')],['Expenses',R(sel.o),chg(sel.o,prev.o)||`Staff ${R(sel.st)} · Other ${R(r2(sel.je+sel.be))}`],['Cash left',R(sel.net),'income received less expenses paid',sel.net<0?'neg':'pos'],['Outstanding from clients',R(out),'all unpaid jobs and plan months',out>0?'hot':'']]
   .map(([l,v,s,c])=>{const o=l.startsWith('Outstanding');return `<${o?'button type="button" data-go="owed"':'div'} class="${c||''}${o?' tile':''}"><span>${l}</span><b style="--n:${String(v).length}">${esc(v)}</b><small>${esc(o?ow.words+' · see by client':s)}</small></${o?'button':'div'}>`}).join('');
  const mx=Math.max(1,...rows.map(r=>Math.max(r.i,r.o)));
  $('#dchart').innerHTML=rows.map(r=>`<button type="button" class="col${r.m===dsel?' on':''}" data-m="${r.m}" title="${esc(mLabel(r.m))}: income ${esc(R(r.i))}, expenses ${esc(R(r.o))}"><span class="bars"><i class="bi" style="height:${r.i/mx*100}%"></i><i class="bo" style="height:${r.o/mx*100}%"></i></span><span class="ml">${esc(pd(r.m+'-01').toLocaleDateString(undefined,{month:'short'}))}</span></button>`).join('');
  const T2=k=>r2(rows.reduce((a,r)=>a+r[k],0));
- $('#dtable').innerHTML=`<table class="stack"><thead><tr><th>Month</th><th class="n">Work done</th><th class="n">Billed</th><th class="n">Received</th><th class="n">Staff pay</th><th class="n">Job expenses</th><th class="n">Business exp.</th><th class="n">Net</th></tr></thead><tbody>${rows.slice().reverse().map(r=>`<tr class="${r.m===dsel?'on':''}" data-m="${r.m}"><td>${esc(mLabel(r.m))}</td>${['work','billed','i','st','je','be'].map(k=>`<td class="n">${r[k]?esc(inr(r[k])):'—'}</td>`).join('')}<td class="n ${r.net<0?'owe':'pos'}">${esc(sinr(r.net))}</td></tr>`).join('')}</tbody><tfoot><tr><td>12 months</td>${['work','billed','i','st','je','be'].map(k=>`<td class="n">${esc(inr(T2(k)))}</td>`).join('')}<td class="n ${T2('net')<0?'owe':'pos'}">${esc(sinr(T2('net')))}</td></tr></tfoot></table>`;
+ $('#dtable').innerHTML=`<table class="stack"><thead><tr><th>Month</th><th class="n">Work done</th><th class="n">Billed</th><th class="n">Received</th><th class="n">Staff pay</th><th class="n">Job expenses</th><th class="n">Business exp.</th><th class="n">Cash left</th></tr></thead><tbody>${rows.slice().reverse().map(r=>`<tr class="${r.m===dsel?'on':''}" data-m="${r.m}"><td>${esc(pd(r.m+'-01').toLocaleDateString(undefined,{month:'short',year:'numeric'}))}</td>${['work','billed','i','st','je','be'].map(k=>`<td class="n">${r[k]?esc(inr(r[k])):'—'}</td>`).join('')}<td class="n ${r.net<0?'owe':'pos'}">${r.i||r.o?esc(sinr(r.net)):'—'}</td></tr>`).join('')}</tbody><tfoot><tr><td>12 months</td>${['work','billed','i','st','je','be'].map(k=>`<td class="n">${esc(inr(T2(k)))}</td>`).join('')}<td class="n ${T2('net')<0?'owe':'pos'}">${esc(sinr(T2('net')))}</td></tr></tfoot></table>`;
  const li=(l,del)=>l.length?`<ul class="led">${l.sort((a,b)=>b.date.localeCompare(a.date)).map(x=>`<li><span><b>${strike(x.label)}</b><small>${esc(fmt(x.date))} · ${esc(x.cat)}</small></span><span class="amt">${esc(inr(x.amt))}${del&&x.cat==='Business expenses'?`<button type="button" class="sm ghost" data-ce="${esc(x.id)}">Edit</button><button type="button" class="sm ghost" data-cd="${esc(x.id)}">${cArmed===x.id?'Tap again':'Remove'}</button>`:''}</span></li>`).join('')}</ul>`:'<p class="hint">Nothing recorded this month.</p>';
  const ci=L.out.filter(x=>x.m===dsel);
  $('#dml').textContent=mLabel(dsel);$('#dml2').textContent=mLabel(dsel);
- $('#dinc').innerHTML=li(L.inc.filter(x=>x.m===dsel));
+ $('#dinc').innerHTML=li(perReceipt(L.inc.filter(x=>x.m===dsel)));
  {const g={};for(const x of ci)g[x.cat]=r2((g[x.cat]||0)+x.amt);const bc={};for(const c of costs)if(mOf(c.date)===dsel)bc[c.cat]=r2((bc[c.cat]||0)+num(c.amount));
   const owe=pbOpen().filter(x=>mOf(x.due)===dsel),ow=r2(owe.reduce((a,x)=>a+pbLeft(x),0));
   const sum=Object.keys(g).length?`<div class="xsum">${Object.entries(g).map(([k,v])=>`<span><b>₹${esc(inr(v))}</b> ${esc(k)}</span>`).join('')}</div>${Object.keys(bc).length?`<p class="hint">Business expenses by category: ${Object.entries(bc).sort((a,b)=>b[1]-a[1]).map(([k,v])=>esc(k)+' ₹'+esc(inr(v))).join(' · ')}</p>`:''}`:'';
@@ -82,7 +87,7 @@ $('#dadd').addEventListener('click',()=>{
 });
 /* "Pay later" turns a business expense into a bill to pay */
 function xWhen(show){const l=$('#xwhen').value==='later';$('#xwhenl').classList.toggle('hide',!show);if(!show){$('#xwhen').value='now'}const later=show&&l;
- $('#xlater').classList.toggle('hide',!later);$('#xmodel').classList.toggle('hide',later);$('#xdatel').textContent=later?'Bill date':'Date';$('#xdue').required=later;
+ $('#xlater').classList.toggle('hide',!later);$('#xmodel').classList.toggle('hide',later);$('#xdatel').textContent=later?'Bill date':'Date';$('#xdue').required=later;$('#xsave').textContent=payingPb?'Save payment':later?'Add to Bills to pay':'Save expense';
  if(later){$('#pbvl').innerHTML=[...new Set(payables.map(p=>p.vendor).filter(Boolean))].map(n=>`<option value="${esc(n)}">`).join('');if(!$('#xdue').value)$('#xdue').value=addDays($('#xdate').value||today(),7)}}
 $('#xwhen').addEventListener('change',()=>xWhen(true));
 $('#dpb').addEventListener('click',()=>$('#pbl').click());
@@ -102,18 +107,18 @@ $('#xfrm').addEventListener('submit',async e=>{e.preventDefault();
  if(await commit(ch)){$('#xdlg').close();dsel=mOf(c.date);drawDash();if(pp&&$('#pbdlg').open)drawPb();toast(pp?left?`Part payment to ${pp.vendor} saved; ₹${inr(left)} still to pay`:`Paid ${pp.vendor}; added to business expenses${pp.repeat?' and the next one is scheduled':''}`:xEdit?'Business expense updated':'Business expense added');xEdit=null}
 });
 
-const PAGES={remind:['Reminders','Only what is due today or overdue'],due:['Due soon','What is late, what is due today and what comes next'],cal:['Calendar','Shoots, deliveries, bills and follow-ups, day by day'],book:['Cash & bank','Every rupee in and out, with a running balance'],search:['Search everything','Find any client, job, bill, receipt or lead'],collect:['Collect payments','Who owes you money, with one-click reminders'],profit:['Profit','What each client and job earns you after staff and expenses'],taxsum:['Tax summary','GST by month, a rough income tax estimate and your TDS credit'],iex:['Import & export','Excel sheets for each part of your records, or everything at once'],dash:['Dashboard','Monthly income, expenses and profit'],jobs:['Jobs','Shoots, editing, deliveries and payments'],team:['Team & pay','Staff work, salaries and staff payments'],clients:['Clients','Client profiles, compliance details and default payments'],client:['Client',''],bills:['Bills','Invoices, tax invoices and reimbursement bills'],pays:['Amount received','Amounts received from clients, with receipts'],paid:['Amount paid','Staff payments, job expenses and business bills you have paid'],payables:['Bills to pay','Rent, equipment, software and other bills you owe'],quotes:['Quotations','Quotes that turn into jobs and bills'],rep:['Client reports','Work summaries to send to clients'],leads:['Leads (CRM)','Enquiries, follow-ups, contact history and where your work comes from'],set:['Settings','Business, bank, GST, employees and data folder']};
+const PAGES={remind:['Reminders','Only what is due today or overdue'],due:['Due soon','What is late, what is due today and what comes next'],cal:['Calendar','Shoots, deliveries, bills and follow-ups, day by day'],book:['Cash & bank','Every rupee in and out, with a running balance'],search:['Search everything','Find any client, job, bill, receipt or lead'],collect:['Collect payments','Who owes you money, with one-click reminders'],profit:['Profit','What each client and job earns you after staff and expenses'],taxsum:['Tax summary','GST by month, a rough income tax estimate and your TDS credit'],iex:['Import & export','Excel sheets for each part of your records, or everything at once'],dash:['Dashboard','What needs you now, and the money of each month'],jobs:['Jobs','Shoots, editing, deliveries and payments'],team:['Team & pay','Staff work, salaries and staff payments'],clients:['Clients','Client profiles, compliance details and default payments'],client:['Client',''],bills:['Bills','Invoices, tax invoices and reimbursement bills'],pays:['Amount received','Amounts received from clients, with receipts'],paid:['Amount paid','Staff payments, job expenses and business bills you have paid'],payables:['Bills to pay','Rent, equipment, software and other bills you owe'],quotes:['Quotations','Quotes that turn into jobs and bills'],rep:['Client reports','Work summaries to send to clients'],leads:['Leads (CRM)','Enquiries, follow-ups, contact history and where your work comes from'],set:['Settings','Business, bank, GST, employees and data folder']};
 const PD={due:'#dudlg',cal:'#caldlg',leads:'#leadsdlg',payables:'#pbdlg',quotes:'#qdlg',clients:'#cdlg',client:'#cpdlg',bills:'#ldlg',pays:'#pldlg',paid:'#pidlg',iex:'#iedlg',search:'#srdlg',collect:'#colldlg',profit:'#pfdlg',book:'#cbdlg',remind:'#rmdlg',taxsum:'#txdlg',rep:'#rdlg',set:'#sdlg'};
 const GRP=[
  {k:'work',tabs:[['jobs','Jobs','[data-view="jobs"]'],['due','Due soon','#dub'],['cal','Calendar','#calb'],['clients','Clients','#cli'],['leads','Leads','#crm'],['quotes','Quotations','#quo']]},
- {k:'money',tabs:[['bills','Bills','#bills'],['pays','Received','#pays'],['paid','Paid','#paid'],['payables','Bills to pay','#pbl'],['collect','Collect payments','#cpb'],['book','Cash & bank','#cbb']]},
+ {k:'money',tabs:[['bills','Bills','#bills','Money in'],['collect','Collect payments','#cpb'],['pays','Received','#pays'],['payables','Bills to pay','#pbl','Money out'],['paid','Paid','#paid'],['book','Cash & bank','#cbb','Both']]},
  {k:'insights',tabs:[['profit','Profit','#pfb'],['taxsum','Tax summary','#txb'],['rep','Client reports','#rep']]}];
 const lastTab={};
 const goTab=sel=>document.querySelector('.navhid '+sel)?.click();
 const TTABS=[['staff','Staff and calendar'],['pay','Pay and salaries']];let teamTab='staff';
 function drawTabs(v){if(v==='client')v='clients';const g=GRP.find(x=>x.tabs.some(t=>t[0]===v));if(g)lastTab[g.k]=v;
  document.querySelectorAll('.nav [data-grp]').forEach(b=>b.setAttribute('aria-current',g&&b.dataset.grp===g.k?'page':'false'));
- const e=$('#vtabs'),tt=v==='team';e.hidden=!g&&!tt;e.innerHTML=g?g.tabs.map(t=>`<button type="button" role="tab" data-tab="${t[0]}" aria-selected="${t[0]===v}">${esc(t[1])}</button>`).join(''):tt?TTABS.map(([k,l])=>`<button type="button" role="tab" data-tt="${k}" aria-selected="${k===teamTab}">${l}</button>`).join(''):'';$('#vteam').dataset.t=teamTab}
+ const e=$('#vtabs'),tt=v==='team';e.hidden=!g&&!tt;e.innerHTML=g?g.tabs.map(t=>`${t[3]?`<span class="tgl" role="presentation">${esc(t[3])}</span>`:''}<button type="button" role="tab" data-tab="${t[0]}" aria-selected="${t[0]===v}">${esc(t[1])}</button>`).join(''):tt?TTABS.map(([k,l])=>`<button type="button" role="tab" data-tt="${k}" aria-selected="${k===teamTab}">${l}</button>`).join(''):'';$('#vteam').dataset.t=teamTab}
 $('#vtabs').addEventListener('click',e=>{const tb=e.target.closest('[data-tt]');if(tb){teamTab=tb.dataset.tt;drawTabs('team');return}const b=e.target.closest('[data-tab]');if(!b||b.dataset.tab===view)return;navFresh();const t=GRP.flatMap(g=>g.tabs).find(x=>x[0]===b.dataset.tab);goTab(t[2])});
 document.querySelectorAll('.nav [data-grp]').forEach(b=>b.addEventListener('click',()=>{const g=GRP.find(x=>x.k===b.dataset.grp),t=g.tabs.find(x=>x[0]===lastTab[g.k])||g.tabs[0];goTab(t[2])}));
 /* “Back”: a page that was opened from inside another page leads back to it, to the same client and the same place on the page.

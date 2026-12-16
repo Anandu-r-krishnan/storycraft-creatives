@@ -4,7 +4,7 @@ const cbAcc=m=>!m?'Not specified':/cash/i.test(m)?'Cash':'Bank and UPI';
 const cbOpen=a=>a==='Cash'?num(business.cbCash):a==='Bank and UPI'?num(business.cbBank):0;
 const cbR=v=>(v<0?'−':'')+inr(Math.abs(v));
 function cbRows(){const L=ledger(true),from=business.cbFrom||'';
- return [...L.inc.map(x=>({...x,i:x.amt,o:0})),...L.out.map(x=>({...x,i:0,o:x.amt}))].map(x=>({...x,acc:cbAcc(x.mode)})).filter(x=>!from||(x.date||'')>=from).sort((a,b)=>(a.date||'').localeCompare(b.date||'')||(b.i>0)-(a.i>0)||a.label.localeCompare(b.label))}
+ return [...perReceipt(L.inc).map(x=>({...x,i:x.amt,o:0})),...L.out.map(x=>({...x,i:0,o:x.amt}))].map(x=>({...x,acc:cbAcc(x.mode)})).filter(x=>!from||(x.date||'')>=from).sort((a,b)=>(a.date||'').localeCompare(b.date||'')||(b.i>0)-(a.i>0)||a.label.localeCompare(b.label))}
 function cbCalc(){
  const all=cbRows(),as=$('#cbacc').value,mon=$('#cbmon').value,q=$('#cbq').value.trim().toLowerCase();
  const accs=as?[as]:CBACC,rows=all.filter(x=>accs.includes(x.acc));

@@ -425,7 +425,7 @@
 <dialog id="pfdlg" class="wide">
  <div class="pad">
   <div class="hd"><h3>Profit</h3><span class="acts"><select id="pffy" aria-label="Financial year"></select></span></div>
-  <p class="hint">What each client earns you: the job and plan fees (with expenses charged to the client), minus the staff fees and expenses on those jobs. Salaries and business expenses come off at the bottom. Fees are counted by job date, not by when they are paid.</p>
+  <p class="hint">What each client earns you: the job and plan fees (with expenses charged to the client), minus the staff fees and expenses on those jobs. Net profit is what is left after salaries and business expenses too. Fees are counted by job date, paid or not. The money that really came in and went out each month is “Cash left” on the Dashboard.</p>
   <div class="paysum" id="pfsum"></div>
   <section class="sec"><h4>By client</h4><div class="scroll" id="pftab"></div></section>
  </div>
@@ -492,7 +492,7 @@
    <p class="hint">Type what you had on the date above. Leave the date empty to count everything from the start.</p></section>
   <div class="bar"><select id="cbacc" aria-label="Account"></select><select id="cbmon" aria-label="Month"></select><input id="cbq" type="search" placeholder="Search name or details" aria-label="Search"></div>
   <div class="paysum" id="cbsum"></div>
-  <section class="sec"><h4>Book</h4><div id="cbtab"></div></section>
+  <section class="sec"><h4>Book</h4><div class="scroll" id="cbtab"></div></section>
   <div class="fa"><button type="button" class="close">Close</button></div>
  </div>
 </dialog>
@@ -556,12 +556,12 @@
   <div class="er" id="xdocs" data-docs="[]" style="grid-template-columns:1fr;border:0;padding:0"><div class="edocs"><label class="attach"><input type="file" class="efile" multiple accept="image/*,application/pdf" hidden>📎 Attach bill, invoice or receipt</label><span class="dl"></span></div></div>
   <div id="xsum" class="paysum"></div>
   <div class="row"><label><span id="xamtl">Amount</span><input id="xamt" inputmode="decimal" required></label><label id="xmodel">Paid by<select id="xmode"><option>UPI</option><option>Bank transfer</option><option>Cash</option><option>Card</option><option>Other</option></select></label></div>
-  <div class="fa"><button type="button" class="close">Cancel</button><button type="submit" class="primary">Save expense</button></div>
+  <div class="fa"><button type="button" class="close">Cancel</button><button type="submit" class="primary" id="xsave">Save expense</button></div>
  </form>
 </dialog>
 <dialog id="pvdlg" class="pv"><div class="pad"><div class="hd"><h3 id="pvt">Preview</h3></div><p id="pvmsg" style="margin:6px 0 2px">The PDF is open in the <b>Preview</b> app. Check it there; you can print from Preview with ⌘P.</p><iframe id="pvf" title="Document preview" class="hide"></iframe><p class="hint" id="pvh"></p><div class="fa"><button type="button" class="close">Back</button><button type="button" id="pvprint">Open again</button><button type="button" class="primary" id="pvsave">Save PDF</button></div></div></dialog>
 <dialog id="cpdlg" class="wide"><div class="pad"><div class="acts" id="cpacts"></div><div id="cpbody"></div></div></dialog>
-<dialog id="pbdlg" class="wide"><div class="pad"><div class="hd"><h3>Bills to pay</h3><button type="button" class="primary" id="pbnew">+ Add bill</button></div><p class="hint" id="pbsum"></p><ul class="emps clist" id="pblist"></ul><div class="fa"><button type="button" class="close">Close</button></div></div></dialog>
+<dialog id="pbdlg" class="wide"><div class="pad"><div class="hd"><h3>Bills to pay</h3><button type="button" class="primary" id="pbnew">+ Add a bill to pay</button></div><p class="hint" id="pbsum"></p><ul class="emps clist" id="pblist"></ul><div class="fa"><button type="button" class="close">Close</button></div></div></dialog>
 <dialog id="pbfdlg"><form id="pbfrm"><h3 id="pbft">Add a bill to pay</h3>
  <div class="row"><label>From (vendor or person)<input id="pbv" list="pbvl" required placeholder="e.g. Landlord, Adobe, Rahul"></label><label>Category<select id="pbcat"></select></label></div>
  <label>Details<input id="pbdesc" placeholder="e.g. Studio rent for January"></label>

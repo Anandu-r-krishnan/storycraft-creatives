@@ -501,3 +501,12 @@ details.more{position:relative;display:inline-block}.clist .more>summary,.more>s
 .hd>input[type=search]{flex:1 1 240px;width:auto}#bjobs .pick>span{display:block}.mnav h2{white-space:nowrap}
 /* the job form: the short part, and the rest under “More” */
 .fmb{display:grid;gap:14px}#fmore{border-top:1px solid var(--line);padding-top:12px}#fmore>summary{padding:4px 0}#fmore>summary b{font-size:15px}#fxs:empty,#fcurh:empty,#fpayh:empty,#fbal:empty{display:none}#fremrow{display:grid}
+/* Money: what comes in, what goes out */
+.tgl{align-self:center;padding:0 4px 0 14px;margin-left:10px;border-left:1px solid var(--line);color:var(--mute);font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}.tgl:first-child{margin-left:0;padding-left:0;border-left:0}
+/* a window of middle width: two tiles in a row, the two lists below each other, no amount cut off */
+.led .amt{flex:none}.led li>span:first-child{min-width:0;overflow-wrap:anywhere}
+@media(max-width:1100px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.two{grid-template-columns:minmax(0,1fr);gap:0}}
+@media(min-width:601px) and (max-width:1100px){#dtable :is(th,td),#plans :is(th,td){padding-left:4px;padding-right:4px;font-size:12px}#dtable td{white-space:nowrap}#dtable th,#plans th{font-size:9.5px;letter-spacing:.03em}#plans .ta button{white-space:nowrap}}
+@media(min-width:861px){.clist li>.acts{flex:none;max-width:72%}}
+.mnav{flex:none}#caldlg .ch{flex-wrap:wrap}#caldlg .ch .hint{flex:1 1 320px}
+@media(max-width:1100px){.cps[data-s=plan] .ta{white-space:normal}.cps .ta button{white-space:nowrap}.cps[data-s=plan] .ta button,.cps[data-s=plan] .ta button+button{margin:3px 0 3px 6px}.cps[data-s=plan] .n{padding-right:14px}}
