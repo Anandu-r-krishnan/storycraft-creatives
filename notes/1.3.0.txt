@@ -1,0 +1,8 @@
+- Settings, "Bill layout": choose how your bills look, with a live picture beside it. Five ready-made looks, the top of the page, colour, font, logo, text size, table, columns, what stands below the table and in which order, and your own words.
+- Receipts, quotations, statements, vouchers and salary slips follow the same look. A bill keeps the look it was made with.
+- "New bills and numbers": what each number starts with, payment terms, how much detail, days to pay, usual notes, and what opens after you create a bill.
+- "Messages to clients": your own text for bills, quotations, credit notes and payment reminders.
+- Choose the pages in the menu, the first page, what the Dashboard and the Jobs page show, what New job asks for, and which reminders you get.
+- "Look": a colour and a text size for the app on each Mac.
+- "Find a setting" at the top of Settings finds any of them.
+- Bills look as before until you choose another look, with two corrections: an address line such as "1 Long Street" is no longer left out, and a signature no longer takes a second page of its own.
