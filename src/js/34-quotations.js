@@ -6,7 +6,7 @@ function qRecord(){
  const items=qRead(),b=B(),c=$('#qclient').value.trim(),prof=profOf(c),K=curOf(c),sub=r2(items.reduce((a,x)=>a+x.qty*x.rate,0)),tax=K==='INR'&&$('#qgst').checked,g=tax?num(b.gstRate||18):0;
  const intra=!tax||isIntra(b,prof);
  const cgst=tax&&intra?r2(sub*g/200):0,igst=tax&&!intra?r2(sub*g/100):0,raw=sub+2*cgst+igst,total=K==='INR'?Math.round(raw):r2(raw);
- return {...(K!=='INR'?{cur:K}:{}),kind:'quote',id:qEdit?.id||uid(),no:$('#qno').value.trim()||nextNo('quote',$('#qdate').value),date:$('#qdate').value||today(),due:$('#qvalid').value,client:c,project:$('#qproj').value.trim(),from:{...b},to:prof?{...prof}:{name:c},biz,mode:'detail',tax,g,intra,
+ return {...(K!=='INR'?{cur:K}:{}),kind:'quote',id:qEdit?.id||uid(),no:$('#qno').value.trim()||nextNo('quote',$('#qdate').value),date:$('#qdate').value||today(),due:$('#qvalid').value,client:c,project:$('#qproj').value.trim(),from:bizNow(),to:prof?{...prof}:{name:c},biz,mode:'detail',tax,g,intra,
   lines:items.map(x=>({desc:x.desc,detail:'',qty:x.qty,unit:'item',rate:x.rate,amount:r2(x.qty*x.rate)})),sub,reimb:0,cgst,sgst:cgst,igst,round:r2(total-raw),total,received:0,balance:total,adv:$('#qadv').value,status:$('#qstatus').value,notes:$('#qnotes').value.trim(),created:qEdit?.created||Date.now(),by:me,jobId:qEdit?.jobId};
 }
 function qcalc(){const q=qRecord(),K=q.cur||'INR';if($('#qrb').dataset.rc!==q.client)raiseSlot('#qrb',q.client);$('#qtotal').textContent=money(q.total,K)+(q.tax?` incl. GST ${q.g}%`:K!=='INR'?' (no GST: export)':'')+(num(q.adv)?` · advance ${money(r2(q.total*num(q.adv)/100),K)}`:'')}
@@ -14,7 +14,7 @@ function openQuote(q,client){
  if(!ready){toast('Connect to Google Drive first — see the box at the top.');return}
  qEdit=q||null;const b=B();$('#qft').textContent=q?'Edit quotation '+q.no:'New quotation';
  $('#qclient').value=q?.client||client||'';$('#qproj').value=q?.project||'';$('#qdate').value=q?.date||today();$('#qvalid').value=q?.due||addDays(today(),b.quoteValid||15);$('#qno').value=q?.no||nextNo('quote',today());
- $('#qadv').value=q?q.adv:(b.quoteAdv||'50');$('#qstatus').value=q?.status||'Draft';$('#qgst').checked=q?!!q.tax:!!b.gstReg;$('#qnotes').value=q?.notes||'';
+ $('#qadv').value=q?q.adv:(b.quoteAdv||'50');$('#qstatus').value=q?.status||'Draft';$('#qgst').checked=q?!!q.tax:!!b.gstReg;$('#qnotes').value=q?q.notes||'':b.quoteNote||'';
  $('#qitems').innerHTML=(q?.lines?.length?q.lines:[{qty:1}]).map(qRow).join('');qcalc();$('#qfdlg').showModal();
 }
 function drawQuotes(){

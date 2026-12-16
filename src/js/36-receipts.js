@@ -1,7 +1,7 @@
 /* ---------- payment receipts ---------- */
 const MODES=['UPI','Bank transfer','Cash','Cheque','Card','Other'];
 const rcDue=(s,x,kind)=>kind==='reel'?r2(reelVal(s,x)-num(x.paidAmt)):r2(num(x.amount)-num(x.paidAmt));
-function nextRc(){const nums=[...receipts.map(r=>r.no||''),...purgedNos().filter(n=>/^RC-/.test(n))].map(n=>parseInt(n.replace(/^\D+/,''),10)).filter(n=>!isNaN(n));return 'RC-'+pad3(nums.length?Math.max(...nums)+1:1)}
+function nextRc(){return nextSer(B().rcPrefix||'RC-',receipts)}
 let rcTouched=false;
 function openReceipt(client,edit){
  if(!ready){toast('Connect to Google Drive first — see the box at the top.');return}
@@ -158,7 +158,7 @@ $('#rcfrm').addEventListener('submit',async e=>{
   if(old){const u=applyAlloc(old,-1);if(!await commit({jobs:u.jobs,monthsSet:u.months,rcpt:{del:old.id}}))return}
   const allocs=raw.map(a=>{const s=shoots.find(x=>x.id===a.j),it=a.k==='reel'?s?.reels?.find(r=>r.id===a.id):a.k==='exp'?s?.expenses?.find(x=>x.id===a.id):null;
    return {...a,label:a.k==='m'?'Monthly plan – '+mLabel(a.id.split('|')[1]):a.k==='reel'?it?.name:a.k==='exp'?'Expense: '+it?.type+(it?.desc?' – '+it.desc:''):a.k==='gst'?'GST on bill '+(invoices.find(i=>i.id===a.id)?.no||''):a.k==='cr'?(a.amt>0?'Client credit (kept for later)':'Paid from client credit'):s&&a.amt>=jobTotal(s)-num(s.got)-0.009?'Job balance':'Advance',jobLabel:s?fmt(s.date)+' · '+(s.project||workLabel(s)):''}});
-  const rc={...(rk!=='INR'?{cur:rk,fx:rfx||fxLast(rk)}:{}),id:old?.id||uid(),no,date:$('#rcdate').value||today(),client:c,amount:r2(amount-tds),tds:tds||undefined,mode:useCr?'Client credit':$('#rcmode').value,ref:$('#rcref').value.trim(),note:[$('#rcnote').value.trim().replace(/\s*·?\s*TDS deducted by client: Rs\. [\d,.]+$/,''),tds?`TDS deducted by client: Rs. ${inr(tds)}`:''].filter(Boolean).join(' · '),allocs,from:{...B()},to:profOf(c)?{...profOf(c)}:{name:c},biz,by:me,created:old?.created||Date.now(),...(old?{edited:Date.now(),editedBy:me,history:[...(old.history||[]),{at:Date.now(),by:me,amount:old.amount,date:old.date,mode:old.mode,allocs:old.allocs}]}:{})};
+  const rc={...(rk!=='INR'?{cur:rk,fx:rfx||fxLast(rk)}:{}),id:old?.id||uid(),no,date:$('#rcdate').value||today(),client:c,amount:r2(amount-tds),tds:tds||undefined,mode:useCr?'Client credit':$('#rcmode').value,ref:$('#rcref').value.trim(),note:[$('#rcnote').value.trim().replace(/\s*·?\s*TDS deducted by client: Rs\. [\d,.]+$/,''),tds?`TDS deducted by client: Rs. ${inr(tds)}`:''].filter(Boolean).join(' · '),allocs,from:bizNow(),to:profOf(c)?{...profOf(c)}:{name:c},biz,by:me,created:old?.created||Date.now(),...(old?{edited:Date.now(),editedBy:me,history:[...(old.history||[]),{at:Date.now(),by:me,amount:old.amount,date:old.date,mode:old.mode,allocs:old.allocs}]}:{})};
   const ap=applyAlloc(rc,1);
   if(!await commit({jobs:ap.jobs,monthsSet:ap.months,rcpt:{add:rc}}))return;
   rc.balance=clientBalance(c);

@@ -40,7 +40,7 @@ function invoicePdf(inv,logo,imgs){
  let y=pdfTop(doc,b,logo,{title:quote?word('lQTitle','QUOTATION'):cn?'CREDIT NOTE':rb?word('lRTitle','REIMBURSEMENT BILL'):inv.tax?'TAX INVOICE':word('lTitle','INVOICE'),size:22,y:52,h:86,ry:72,end:118,z,cut:!!inv.cancelled,biz:inv.biz,
   rows:[[quote?'Quote no':cn?'Credit note no':rb?'Bill no':own('lNoT','Invoice no'),inv.no],['Date',fmt(inv.date)],...(inv.ref?[['Against invoice',inv.ref]]:[]),...(inv.due?[[quote?'Valid till':'Due date',fmt(inv.due)]]:[])].map(([l,v])=>({l:T(l),v:T(v)}))});
  const block=(x,title,lines)=>{font('bold',9);doc.setTextColor(...inkCol(tc));doc.text(title.toUpperCase(),x,y);let yy=y+15*z;font('normal',10);
-  lines.filter(l=>l&&String(l[1]??l).trim()).forEach((l,i)=>{const [t,bold]=Array.isArray(l)?l:[l,i===0];doc.setFont('helvetica',bold?'bold':'normal');bold?ink():grey();doc.splitTextToSize(T(t),W/2-60).forEach(s=>{doc.text(s,x,yy);yy+=13*z})});return yy};
+  lines.filter(l=>l&&String(Array.isArray(l)?l[0]:l).trim()).forEach((l,i)=>{const [t,bold]=Array.isArray(l)?l:[l,i===0];doc.setFont('helvetica',bold?'bold':'normal');bold?ink():grey();doc.splitTextToSize(T(t),W/2-60).forEach(s=>{doc.text(s,x,yy);yy+=13*z})});return yy};
  const addr=o=>[...(o.address||'').split('\n'),[o.city,o.state,o.pin].filter(Boolean).join(', '),o.country],mine=has('lMine'),their=has('lTheirs'),from=b.lFirst!=='to',L=40,R=W/2+10;
  const y1=block(from?L:R,word('lFromT','From'),[[b.legal||inv.biz,true],...(must||mine('address')?addr(b):[]),mine('phone')&&b.phone&&'Phone: '+b.phone,mine('email')&&b.email&&'Email: '+b.email,mine('pan')&&b.pan&&'PAN: '+b.pan,(must||mine('gstin'))&&b.gstin&&'GSTIN: '+b.gstin]);
  const y2=block(from?R:L,word('lToT','Bill to'),[[p.billName||p.name||inv.client,true],their('contact')&&p.contact&&'Attn: '+p.contact,...(must||their('address')?addr(p):[]),their('phone')&&p.phone&&'Phone: '+p.phone,their('email')&&p.email&&'Email: '+p.email,(must||their('gstin'))&&p.gstin&&'GSTIN: '+p.gstin,their('pan')&&p.pan&&'PAN: '+p.pan,inv.tax&&p.state&&'Place of supply: '+p.state+(/^[0-9]{2}/.test(p.gstin||'')?' ('+p.gstin.slice(0,2)+')':'')]);
@@ -89,7 +89,7 @@ function invoicePdf(inv,logo,imgs){
 }
 function billRecord(){
  const x=bbuild(),no=$('#bno').value.trim(),b=B();
- const inv={kind:x.kind,docs:x.docs.map(({name,file,type,label})=>({name,file,type,label})),id:uid(),no,date:$('#bdate').value||today(),due:$('#bdue').value,client:x.c,from:{...b},to:x.prof?{...x.prof}:{name:x.c},biz,
+ const inv={kind:x.kind,docs:x.docs.map(({name,file,type,label})=>({name,file,type,label})),id:uid(),no,date:$('#bdate').value||today(),due:$('#bdue').value,client:x.c,from:bizNow(),to:x.prof?{...x.prof}:{name:x.c},biz,
   ...(x.exp?{cur:x.cur,fx:num($('#bfx').value)||fxLast(x.cur)||0,export:true}:{}),mode:x.mode,tax:x.tax,g:x.g,intra:x.intra,lines:x.lines,sub:x.sub,reimb:x.reimb,cgst:x.cgst,sgst:x.sgst,igst:x.igst,round:x.round,total:x.total,received:x.received,balance:x.balance,
   jobIds:x.jobIds,monthKeys:x.monthKeys,period:{from:$('#bfrom').value,to:$('#bto').value},notes:$('#bnotes').value.trim(),created:Date.now(),by:me};
  inv.file=(no+' '+x.c).replace(/[^\w\- ]+/g,'').replace(/\s+/g,'-')+'.pdf';
@@ -97,7 +97,8 @@ function billRecord(){
 }
 async function billImages(inv,on){const imgs=[];if(!on)return imgs;for(const d of (inv.docs||[]).filter(isImg)){try{const b64=await fs.readFile(at('expenses')+'/'+d.file,'base64');const im=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=`data:${/png$/i.test(d.file)?'image/png':'image/jpeg'};base64,${b64}`});const k=Math.min(1,1400/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);imgs.push({url:c.toDataURL('image/jpeg',.82),w:c.width,h:c.height,label:d.label})}catch(e){}}return imgs}
 $('#bprev').addEventListener('click',async()=>{const inv=billRecord();if(!inv.lines.length)return;inv.draft=true;try{await libs();showPreview(invoicePdf(inv,await logoData(),await billImages(inv,$('#bdocs').checked&&!$('#bdocsl').classList.contains('hide'))),`Preview · ${inv.no} (draft)`,()=>$('#bfrm').requestSubmit(),'Nothing is saved yet, and the bill number is not used up until you save.')}catch(err){toast('Could not preview: '+err.message)}});
-const sendNext=id=>{const i=invoices.find(x=>x.id===id),d=document.querySelector('dialog[open]:not(.page):not(#snddlg)');if(i&&!d)openSend(i)};
+/* what opens after a bill is made: Settings › New bills */
+const sendNext=id=>{if(!B().billSend)return;const i=invoices.find(x=>x.id===id),d=document.querySelector('dialog[open]:not(.page):not(#snddlg)');if(i&&!d)openSend(i)};
 $('#bfrm').addEventListener('submit',async e=>{
  e.preventDefault();
  const inv=billRecord(),no=inv.no;
@@ -113,7 +114,7 @@ $('#bfrm').addEventListener('submit',async e=>{
   const sg=await askSig('bill '+no);if(sg===false)return free();pdfSig=sg;if(sg)inv.signed=true;
   let doc;try{doc=invoicePdf(inv,await logoData(),await billImages(inv,$('#bdocs').checked&&!$('#bdocsl').classList.contains('hide')))}finally{pdfSig=null}
   const path=await saveFile('invoices',inv.file,doc.output('datauristring').split(',')[1]);
-  const dq=draftQ;if(await commit({inv:{add:inv}})){$('#bdlg').close();free();if($('#rcdlg').open)rcAgain();if(inv.redo){drawBills();const ok=await makePdf('inv',inv.id);if(dq){dq.made++;return draftNext(dq)}if(ok)return sendNext(inv.id);toast('Bill '+inv.no+' is saved. Use Make PDF in the bills list.');return}if(dq){dq.made++;return draftNext(dq)}toast('Bill '+no+(mode==='local'?' saved on this Mac (syncs to Google Drive later)':' saved in Google Drive › invoices'));desk.shell.openPath(path).catch(()=>{});sendNext(inv.id)}
+  const dq=draftQ;if(await commit({inv:{add:inv}})){$('#bdlg').close();free();if($('#rcdlg').open)rcAgain();if(inv.redo){drawBills();const ok=await makePdf('inv',inv.id,B().billOpen);if(dq){dq.made++;return draftNext(dq)}if(ok)return sendNext(inv.id);toast('Bill '+inv.no+' is saved. Use Make PDF in the bills list.');return}if(dq){dq.made++;return draftNext(dq)}toast('Bill '+no+(mode==='local'?' saved on this Mac (syncs to Google Drive later)':' saved in Google Drive › invoices'));if(B().billOpen)desk.shell.openPath(path).catch(()=>{});sendNext(inv.id)}
  }catch(err){toast('Could not create the bill: '+err.message)}
  free();
 });

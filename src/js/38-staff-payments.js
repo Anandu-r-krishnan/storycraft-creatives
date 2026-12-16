@@ -1,5 +1,5 @@
 /* ---------- staff payments ---------- */
-function nextPv(){const n=[...staffPays.map(r=>r.no||''),...purgedNos().filter(n=>/^PV-/.test(n))].map(n=>parseInt(n.replace(/^\D+/,''),10)).filter(n=>!isNaN(n));return 'PV-'+pad3(n.length?Math.max(...n)+1:1)}
+function nextPv(){return nextSer(B().pvPrefix||'PV-',staffPays)}
 function staffDue(n){
  const out=[],pp=(s,k)=>feePaid(s,k)?` (part paid ${inr(feePaid(s,k))} of ${inr(s[k+'Fee'])})`:'';
  for(const s of shoots.slice().sort((a,b)=>(a.date||'').localeCompare(b.date||''))){
@@ -44,8 +44,8 @@ function drawEcal(){
  if(!ns.length){e.hidden=true;return}
  e.hidden=false;if(!ns.includes(ecN))ecN=ns[0];if(!ecM)ecM=today().slice(0,7);
  if(!ecOpen){e.innerHTML=`<div class="ch"><h2>Employee calendar and attendance</h2><button type="button" class="sm" data-ecopen aria-expanded="false">Open ▾</button></div>`;return}
- const {days,away,aw,mk,hl,sum}=empDays(ecN,ecM),t=today(),[y,m]=ecM.split('-').map(Number),first=new Date(y,m-1,1),start=new Date(first);start.setDate(1-((first.getDay()+6)%7));
- const rows=Math.ceil(((first.getDay()+6)%7+new Date(y,m,0).getDate())/7);let cells='';
+ const {days,away,aw,mk,hl,sum}=empDays(ecN,ecM),t=today(),[y,m]=ecM.split('-').map(Number),first=new Date(y,m-1,1),start=new Date(first);start.setDate(1-wkDay(first));
+ const rows=Math.ceil((wkDay(first)+new Date(y,m,0).getDate())/7);let cells='';
  for(let i=0;i<rows*7;i++){const d=new Date(start);d.setDate(start.getDate()+i);const k=iso(d),inM=d.getMonth()===m-1,ev=inM?days[k]||[]:[],ay=inM&&away[k]!==undefined&&!ev.some(x=>x.c==='ecs');
   const c=inM?mk[k]||'':'',hn=inM?hl[k]:undefined,wk=inM&&(c==='P'||(!c&&ev.some(x=>x.c==='ecs')));cells+=`<div class="dc${inM?'':' out'}${k===t?' td':''}${ay?' away':''}${hn!==undefined?' mHol':''}${c?' m'+c:ev.some(x=>x.c==='ecs')?' mP auto':''}"><span class="dn">${d.getDate()}</span>${hn!==undefined?`<span class="awl">Holiday · ${esc(hn)}${wk?' · overtime':''}</span>`:''}${inM?`<button type="button" class="atm hld${hn!==undefined?' on':''}" data-hol="${k}" title="Holiday for everyone: click to ${hn!==undefined?'rename or remove':'mark this day as a public or company holiday'}">${hn!==undefined?'Holiday':'+ Holiday'}</button>`:''}${inM?`<button type="button" class="atm${c?' on '+c:''}" data-at="${k}" title="Click to mark: present, leave, half day, week off">${c?ATL[c]:'Mark'}</button>`:''}${ay?`<span class="awl">Away${away[k]&&away[k]!=='Away'?' · '+esc(away[k]):''}</span>`:''}${ev.map(x=>`<button type="button" class="ev ${x.c}" data-dj="${esc(x.id)}" title="${esc(x.t+(x.l?' · '+x.l:''))}">${esc(x.t)}</button>`).join('')}</div>`}
  const list=Object.keys(days).sort().map(d=>`<li><b>${esc(fmt(d))}</b><span>${days[d].map(x=>esc(x.w+' · '+x.nm+(x.l?' · '+x.l:''))).join('; ')}</span></li>`).join('');
@@ -53,7 +53,7 @@ function drawEcal(){
  <div class="paysum">${[...(leaveOf(ecN)?[['Leave left this year',leaveOf(ecN).left+' of '+leaveOf(ecN).pl]]:[]),['Present',sum.present],['Holidays',sum.hol],['Overtime days',sum.ot],['On leave',sum.leave],['Half days',sum.half],['Week off',sum.off],['Shoot days',sum.shoot],['Days away (no shoot)',sum.away],['Days with editing',sum.edit],['Items delivered',sum.items],['Jobs',sum.jobs]].map(([l,v])=>`<div><span>${esc(l)}</span><b>${v}</b></div>`).join('')}</div>
  <div class="ecbar"><button type="button" class="sm" id="atfill">Mark unmarked days up to today as present (not Sundays)</button><button type="button" class="sm ghost" id="atclr">Clear this month’s marks</button></div>
  <p class="hint">Holidays: click + Holiday on a day to mark a public or company holiday for everyone. A holiday is paid, and a day worked on it counts as overtime. Attendance register: click Mark on a day to cycle Present, Leave, Half day, Week off. Shoot days count as present by themselves. Filled in from the job cards: ● shoot days, ✂ editing, ✔ deliveries. Days between shoots in the same place, and days with a stay expense, show as away. Click an entry to open the job.</p>
- <div class="cal">${['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(d=>`<div class="dh">${d}</div>`).join('')}${cells}</div>
+ <div class="cal">${wkHeads().map(d=>`<div class="dh">${d}</div>`).join('')}${cells}</div>
  ${list?`<ul class="ecl">${list}</ul>`:`<p class="hint">No work for ${esc(ecN)} in ${esc(mLabel(ecM))}.</p>`}`}
 $('#ecal').addEventListener('change',e=>{if(e.target.id==='ecn'){ecN=e.target.value;drawEcal()}});
 $('#ecal').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
@@ -208,7 +208,7 @@ $('#spfrm').addEventListener('submit',async e=>{
  if(left>0.009)items.push({k:'adv',amt:left,label:'Advance'});
  if(!(amount>0)){toast('Enter the amount you are paying');return}
  if(staffPays.some(r=>r.no===no&&r.id!==spEdit?.id)){toast('Voucher number '+no+' is already used');return}
- const v={id:uid(),no,date:$('#spdate').value||today(),name,amount,items,adjs,adj:adj?String(adj):'',adjNote:adjs.map(x=>x.note).filter(Boolean).join(', '),mode:$('#spmode').value,ref:$('#spref').value.trim(),note:$('#spnote').value.trim(),from:{...B()},biz,by:me,created:Date.now(),...($('#spdoc').value==='slip'?{doc:'slip',emp:empInfo(name)}:{})};
+ const v={id:uid(),no,date:$('#spdate').value||today(),name,amount,items,adjs,adj:adj?String(adj):'',adjNote:adjs.map(x=>x.note).filter(Boolean).join(', '),mode:$('#spmode').value,ref:$('#spref').value.trim(),note:$('#spnote').value.trim(),from:bizNow(),biz,by:me,created:Date.now(),...($('#spdoc').value==='slip'?{doc:'slip',emp:empInfo(name)}:{})};
  const old=spEdit;let jobs,mset;
  if(old){v.created=old.created;v.edited=Date.now();v.editedBy=me;v.history=[...(old.history||[]),{at:Date.now(),by:me,amount:old.amount,date:old.date,items:old.items.map(x=>x.label+': '+x.amt).join('; ')}];
   withUndone(old,(ap0,s0)=>{const ap2=staffApply(v,1),ids=new Set([...ap0.jobs.map(j=>j.id),...ap2.jobs.map(j=>j.id)]);jobs=[...ids].map(id=>({id,base:s0.find(s=>s.id===id),mine:(ap2.jobs.find(j=>j.id===id)||ap0.jobs.find(j=>j.id===id)).mine}));mset={...ap0.months,...ap2.months}})}

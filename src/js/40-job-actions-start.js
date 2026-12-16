@@ -6,7 +6,7 @@ function payJob(s){const b=jobParts(s).find(p=>p.b&&p.left>0.009)?.b;if(b)return
 $('#q').addEventListener('input',render);
 $('#who').addEventListener('change',render);
 ['#sort','#fcl','#fwt','#jfrom','#jto'].forEach(id=>$(id).addEventListener('change',render));
-$('#jclr').addEventListener('click',()=>{resetJF();$('#sort').value='added';$('#who').value='';$('#q').value='';setFilter('all');render()});
+$('#jclr').addEventListener('click',()=>{resetJF();$('#sort').value=B().jobSort;$('#who').value='';$('#q').value='';setFilter('all');render()});
 document.querySelectorAll('.fil button').forEach(b=>b.addEventListener('click',()=>{owedOpen=false;setFilter(b.dataset.f);render()}));
 /* everything that is not delivered yet, delivered today. Undo puts each item back as it was */
 async function allDelivered(s){const t=today(),was=new Map((s.reels||[]).map(r=>[r.id,r.delivered||''])),done=s.doneOn||'',n=(s.reels||[]).filter(r=>!r.delivered).length;

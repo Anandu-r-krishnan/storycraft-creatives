@@ -40,7 +40,9 @@ document.addEventListener('click',e=>document.querySelectorAll('details.more[ope
 const OWNK=['legal','address','city','state','pin','country','phone','email','pan','gstin','bankName','accNo','bank','ifsc','swift','upi'],TOK=['billName','contact','address','city','state','pin','country','phone','email','gstin','pan'];
 const canRenew=i=>live(i)&&!i.sent&&!i.filed&&!!i.from&&!!(i.jobIds?.length||i.monthKeys?.length);
 const oldDetails=i=>{const b=B(),p=profOf(i.client),ne=(x,y,k)=>String(x?.[k]||'').trim()!==String(y?.[k]||'').trim();return OWNK.some(k=>ne(i.from,b,k))||!!p&&TOK.some(k=>ne(i.to,p,k))};
-async function renewBill(i){const p=profOf(i.client),from={...B()},to=p?{...p}:i.to;
+/* the same for the layout. A bill from before there was a choice has the standard one */
+const oldLook=i=>{const b=B(),f={...LDEF,...i.from},low=x=>String(x||'').trim().toLowerCase();return low(f.color)!==low(b.color)||['terms',...Object.keys(LDEF)].some(k=>String(f[k]||'').trim()!==String(b[k]||'').trim())};
+async function renewBill(i){const p=profOf(i.client),from=bizNow(),to=p?{...p}:i.to;
  if(i.tax&&!i.export&&(!from.gstReg||isIntra(from,to)!==!!i.intra)){toast(`${from.gstReg?'The state is a different one now, so the GST of this bill would be split differently':'GST is turned off in Settings now, and this bill has GST'}. Cancel bill ${i.no} and create it again.`);return false}
  return await commit({inv:{patch:{id:i.id,from,to}}})&&makePdf('inv',i.id)}
 
@@ -58,17 +60,19 @@ $('#bnew').addEventListener('click',()=>openBill());$('#gstr1').addEventListener
 let sndId=null;
 const sndBill=()=>invoices.find(x=>x.id===sndId);
 /* how the client can pay, for every message that asks for money */
-const payLines=k=>{const b=B(),fx=k&&k!=='INR';return [b.upi&&!fx?`UPI: ${b.upi}`:'',b.accNo?`Bank: ${b.bankName||''} · A/c ${b.accNo}${b.ifsc?' · IFSC '+b.ifsc:''}${fx&&b.swift?' · SWIFT '+b.swift:''}`:''].filter(Boolean)};
-function billMsg(i){const st=billState(i),cn=i.kind==='cn';
- return [`Hi ${profOf(i.client)?.contact||i.client},`,'',cn?`Please find credit note ${i.no} dated ${fmt(i.date)} for ${money(i.total,i.cur)}, against bill ${i.ref||''}.`:`Please find bill ${i.no} dated ${fmt(i.date)} for ${money(i.total,i.cur)}.`,
-  ...(cn||!(st.left>0.009)?[]:[st.got>0.009?`${money(st.left,i.cur)} of it is still to be paid, by ${fmt(billDue(i))}.`:`It is to be paid by ${fmt(billDue(i))}.`,'',...payLines(i.cur)]),'','Thank you!',B().legal||biz].filter((l,n,a)=>l!==''||a[n-1]!=='').join('\n').trim()}
+const payLines=(k,b=B())=>{const fx=k&&k!=='INR';return [b.upi&&!fx?`UPI: ${b.upi}`:'',b.accNo?`Bank: ${b.bankName||''} · A/c ${b.accNo}${b.ifsc?' · IFSC '+b.ifsc:''}${fx&&b.swift?' · SWIFT '+b.swift:''}`:''].filter(Boolean)};
+/* what the words in curly brackets stand for, in the message and the subject of a bill */
+function billWords(i){const st=billState(i),m=v=>money(v,i.cur),left=i.kind!=='cn'&&st.left>0.009,due=fmt(billDue(i));
+ return {contact:profOf(i.client)?.contact||i.client,client:i.client,number:i.no,date:fmt(i.date),amount:m(i.total),against:i.ref||'',kind:i.kind==='cn'?'Credit note':'Bill',balance:m(st.left),'due date':due,
+  'to pay':left?st.got>0.009?`${m(st.left)} of it is still to be paid, by ${due}.`:`It is to be paid by ${due}.`:'','bank details':left?payLines(i.cur).join('\n'):'',business:B().legal||biz}}
+function billMsg(i){return msgText(i.kind==='cn'?'mCn':'mBill',billWords(i))}
 function openSend(i){sndId=i.id;$('#sndt').textContent=`Send ${i.kind==='cn'?'credit note':'bill'} ${i.no}`;$('#sndmsg').value=billMsg(i);sndDraw();if(!$('#snddlg').open)$('#snddlg').showModal()}
 function sndDraw(){const i=sndBill();if(!i)return;const p=profOf(i.client)||i.to||{},wa=waNum(p.phone),em=(p.email||'').trim(),t=encodeURIComponent($('#sndmsg').value);
  $('#sndh').innerHTML=`${esc(i.client)} · ${esc(money(i.total,i.cur))} · ${i.sent?`<b class="done">${esc(sentWords(i))}</b>`:'not sent yet'}`;
- $('#sndwa').href=`https://wa.me/${wa}?text=${t}`;$('#sndem').href=`https://mail.google.com/mail/?view=cm&to=${encodeURIComponent(em)}&su=${encodeURIComponent(`${i.kind==='cn'?'Credit note':'Bill'} ${i.no} from ${B().legal||biz}`)}&body=${t}`;
+ $('#sndwa').href=`https://wa.me/${wa}?text=${t}`;$('#sndem').href=`https://mail.google.com/mail/?view=cm&to=${encodeURIComponent(em)}&su=${encodeURIComponent(msgText('mBillS',billWords(i)))}&body=${t}`;
  $('#sndno').textContent=[!wa&&'There is no phone number in the client’s profile, so choose the chat in WhatsApp.',!em&&'There is no email address in the profile, so type it in the email.'].filter(Boolean).join(' ');
- {const w=i.tax&&!i.sent&&live(i)?ownWarn(i.from||{}):[],old=canRenew(i)&&oldDetails(i);$('#sndup').classList.toggle('hide',!old);
-  $('#sndw').textContent=[w.length&&`Check your own details on this bill before you send it. ${w.join(' ')}${ownWarn().length?' Correct them in Settings, then come back to this bill.':''}`,old&&'Details in Settings or in the client’s profile were changed after this bill was made.'].filter(Boolean).join(' ')}
+ {const w=i.tax&&!i.sent&&live(i)?ownWarn(i.from||{}):[],re=canRenew(i),old=re&&oldDetails(i),lk=re&&oldLook(i);$('#sndup').classList.toggle('hide',!old&&!lk);
+  $('#sndw').textContent=[w.length&&`Check your own details on this bill before you send it. ${w.join(' ')}${ownWarn().length?' Correct them in Settings, then come back to this bill.':''}`,(old||lk)&&`${old?'Details in Settings or in the client’s profile were':'The bill layout or the payment terms in Settings were'} changed after this bill was made.`].filter(Boolean).join(' ')}
  $('#sndok').textContent=i.sent?'Mark as not sent':'Mark as sent';$('#sndok').classList.toggle('primary',!i.sent)}
 async function sndMark(via){const i=sndBill();if(i&&await commit({inv:{patch:{id:i.id,sent:via===null?null:{on:today(),via,by:me}}}}))sndDraw()}
 $('#sndmsg').addEventListener('input',sndDraw);$('#sndup').addEventListener('click',async()=>{const i=sndBill();if(i&&await renewBill(i)){$('#sndmsg').value=billMsg(sndBill());sndDraw()}});
@@ -81,30 +85,30 @@ $('#sndok').addEventListener('click',async()=>{const was=sndBill()?.sent;await s
 
 async function makeCreditNote(i,amount,reason,full){
  const k=r2(amount/i.total),b=B(),scale=v=>r2(num(v)*k);
- const cn={...(i.cur?{cur:i.cur,fx:i.fx,export:true}:{}),kind:'cn',id:uid(),no:nextNo('cn',today()),date:today(),ref:i.no,refId:i.id,client:i.client,from:{...b},to:i.to,biz,mode:'summary',tax:i.tax,g:i.g,intra:i.intra,
+ const cn={...(i.cur?{cur:i.cur,fx:i.fx,export:true}:{}),kind:'cn',id:uid(),no:nextNo('cn',today()),date:today(),ref:i.no,refId:i.id,client:i.client,from:bizNow(),to:i.to,biz,mode:'summary',tax:i.tax,g:i.g,intra:i.intra,
   lines:[{desc:`Credit against invoice ${i.no} dated ${fmt(i.date)}`,detail:reason,qty:1,unit:'lot',rate:scale(i.sub),amount:scale(i.sub)},...(i.reimb?[{desc:'Reimbursable expenses credited',detail:'',qty:1,unit:'lot',rate:scale(i.reimb),amount:scale(i.reimb),reimb:true}]:[])],
   sub:scale(i.sub),reimb:scale(i.reimb),cgst:scale(i.cgst),sgst:scale(i.sgst),igst:scale(i.igst),round:0,total:r2(amount),received:0,balance:0,jobIds:[],monthKeys:[],notes:reason,created:Date.now(),by:me};
  cn.file=(cn.no+' '+i.client).replace(/[^\w\- ]+/g,'').replace(/\s+/g,'-')+'.pdf';
   await libs();{const sg=await askSig('credit note '+cn.no);pdfSig=sg||null;if(sg)cn.signed=true}try{await saveFile('invoices',cn.file,invoicePdf(cn,await logoData()).output('datauristring').split(',')[1])}finally{pdfSig=null}
  const ch={inv:{add:cn,patch:full?{id:i.id,creditedFull:cn.no}:{id:i.id,credited:r2(num(i.credited)+amount)}}};
-  if(!full){const rc={...(i.cur?{cur:i.cur,fx:i.fx}:{}),id:uid(),no:nextRc(),date:today(),client:i.client,amount:r2(amount),mode:'Credit note',ref:cn.no,note:'Credit note '+cn.no+' against '+i.no,allocs:[],from:{...b},to:i.to,biz,by:me,created:Date.now()};
+  if(!full){const rc={...(i.cur?{cur:i.cur,fx:i.fx}:{}),id:uid(),no:nextRc(),date:today(),client:i.client,amount:r2(amount),mode:'Credit note',ref:cn.no,note:'Credit note '+cn.no+' against '+i.no,allocs:[],from:bizNow(),to:i.to,biz,by:me,created:Date.now()};
   let left=r2(amount);{const d=gstOpen(i.client).find(x=>x.i.id===i.id)?.due||0,a=r2(Math.min(left,d,billGst(cn)));if(a>0.009){rc.allocs.push({k:'gst',id:i.id,amt:a,label:'GST on credit note '+cn.no});left=r2(left-a)}}for(const id of i.jobIds||[]){const s=shoots.find(x=>x.id===id);if(!s)continue;const d=r2(Math.max(0,jobTotal(s)-num(s.got))),a=r2(Math.min(left,d));if(a>0.009){rc.allocs.push({k:'adv',j:id,amt:a,label:'Credit note '+cn.no,jobLabel:fmt(s.date)+' · '+(s.project||workLabel(s))});left=r2(left-a)}}
   if(left>0.009)rc.allocs.push({k:'cr',amt:left,label:'Client credit from '+cn.no});
   const ap=applyAlloc(rc,1);ch.jobs=ap.jobs;ch.monthsSet=ap.months;ch.rcpt={add:rc}}
  return await commit(ch)?cn:null;
 }
 /* makes the PDF of a saved bill, credit note or receipt again, with its present number */
-async function makePdf(k,id){const bill=k==='inv',r=(bill?invoices:receipts).find(x=>x.id===id);if(!r)return false;
+async function makePdf(k,id,show=true){const bill=k==='inv',r=(bill?invoices:receipts).find(x=>x.id===id);if(!r)return false;
  try{await libs();const sg=await askSig((bill?r.kind==='cn'?'credit note ':'bill ':'receipt ')+r.no);if(sg===false)return false;pdfSig=sg||null;
   const name=(r.no+' '+r.client).replace(/[^\w\- ]+/g,'').replace(/\s+/g,'-')+'.pdf';let path;
   try{const logo=await logoData();path=await saveFile(bill?'invoices':'receipts',name,(bill?invoicePdf(r,logo,await billImages(r,true)):receiptPdf(r,logo)).output('datauristring').split(',')[1])}finally{pdfSig=null}
   if(!await commit({[k]:{patch:{id:r.id,file:name,redo:false,signed:!!sg}}}))return false;
-  bill?drawBills():drawReceipts();toast(`PDF saved as ${r.no}`);desk.shell.openPath(path).catch(()=>{});return true}catch(err){toast('Could not make the PDF: '+err.message);return false}}
+  bill?drawBills():drawReceipts();toast(`PDF saved as ${r.no}`);if(show)desk.shell.openPath(path).catch(()=>{});return true}catch(err){toast('Could not make the PDF: '+err.message);return false}}
 $('#ilist').addEventListener('click',async e=>{
  const b=e.target.closest('button');if(!b)return;if(b.dataset.redo)return makePdf('inv',b.dataset.redo);
  if(b.id==='ilrem')return $('#rmb').click();
  const i=invoices.find(x=>x.id===(b.dataset.view||b.dataset.send||b.dataset.rc||b.dataset.cn||b.dataset.cx||b.dataset.bdel||b.dataset.upd));if(!i)return;
- if(b.dataset.upd)return oldDetails(i)?renewBill(i):toast('This bill already has the details that are in Settings and in the client’s profile.');
+ if(b.dataset.upd)return oldDetails(i)||oldLook(i)?renewBill(i):toast('This bill already has the details and the layout that are in Settings, and the details in the client’s profile.');
  if(b.dataset.view)return showBill(i);
  if(b.dataset.send)return openSend(i);
  if(b.dataset.rc)return payBill(i);

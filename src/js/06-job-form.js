@@ -136,16 +136,19 @@ function sync(){
  syncPay('s','#fby','#fsb','#fsr','#fsr2','#fsd','#fsfee');syncPay('e','#feby','#feb','#fer','#fer2','#fed','#fefee');moreSum();
 }
 /* what stands under “More”: the line says what is filled in there, so nothing is hidden unseen */
-function moreSum(){const v=i=>$(i).value.trim(),seen=i=>!$(i).classList.contains('hide'),l=[],by=v('#fby'),eb=v('#feby'),rs=readRows(),n=readExps().length,dn=rs.filter(r=>r.delivered).length;
- if(oneKind(rs)===''&&rs.length)l.push(itemSum(rs));if(dn)l.push(`${dn} of ${rs.length} delivered`);if(seen('#fsshoot')&&by&&by!=='Me')l.push('shot by '+by);if(seen('#fsedit')&&eb&&eb!=='Me')l.push('edited by '+eb);if(n)l.push(n+(n===1?' expense':' expenses'));if(v('#floc'))l.push(v('#floc'));if(v('#ffoot')||v('#ffootp'))l.push('files');if(v('#fnotes'))l.push('notes');
- $('#fmoreh').textContent=l.length?l.join(' · '):'items one by one, who did it and their pay, expenses, place, files, notes'}
+function moreSum(){const top=new Set(ordOn('formParts')),put=(k,t)=>{if(!top.has(k))l.push(t)},v=i=>$(i).value.trim(),seen=i=>!$(i).classList.contains('hide'),l=[],by=v('#fby'),eb=v('#feby'),rs=readRows(),n=readExps().length,dn=rs.filter(r=>r.delivered).length;
+ if(oneKind(rs)===''&&rs.length)put('items',itemSum(rs));if(dn)put('items',`${dn} of ${rs.length} delivered`);if(seen('#fsshoot')&&by&&by!=='Me')put('people','shot by '+by);if(seen('#fsedit')&&eb&&eb!=='Me')put('people','edited by '+eb);if(n)put('exps',n+(n===1?' expense':' expenses'));if(v('#floc'))put('place',v('#floc'));if(v('#ffoot')||v('#ffootp'))put('place','files');if(v('#fnotes'))put('notes','notes');
+ const rest=f=>f.filter(x=>!top.has(x[0])).map(x=>x[1]).join(', ');$('#fmoreh').textContent=l.length?l.join(' · '):rest([['items','items one by one'],['people','who did it and their pay'],['exps','expenses'],['place','place, files'],['notes','notes']])||rest([['package','package'],['dates','reminder and delivery'],['paid','old payments']])}
+/* Settings › New job: the ticked parts stand on the form itself, the others under “More” */
+let partsWas=null;
+function placeParts(){const v=B().formParts;if(v===partsWas)return;partsWas=v;const l=ordRead('formParts',v);for(const x of l)for(const e of document.querySelectorAll(`#dlg [data-fb="${x.k}"]`))$(x.on?'#fshort':'#fmore>.fmb').append(e);$('#fmore').classList.toggle('hide',l.every(x=>x.on))}
 function fillPeople(extra){
  const ns=[...new Set([...staff,...extra.filter(n=>n&&n!=='Me'&&n!=='Client')])];
  document.querySelectorAll('.ppl').forEach(sel=>sel.innerHTML='<option value="Me">Me</option>'+ns.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join(''));
 }
 function openForm(s){
  if(!ready){toast('Connect to Google Drive first — see the box at the top.');return}
- editId=s?s.id:null;formBase=s?JSON.parse(JSON.stringify(s)):null;
+ editId=s?s.id:null;formBase=s?JSON.parse(JSON.stringify(s)):null;placeParts();
  $('#ft').textContent=s?'Edit job':'New job';
  fillPeople(s?[shotOf(s),editOf(s)]:[]);
  $('#fmore').open=!!s;$('#fwork').value=['edit','shootonly'].includes(s?.work)?s.work:'shoot';
@@ -221,7 +224,7 @@ document.querySelectorAll('dialog .close').forEach(b=>b.addEventListener('click'
 /* ask before a form with unsaved changes is closed: Cancel, Close, Esc, or leaving Settings */
 const ASK='You have unsaved changes. Close without saving?',formState=new Map();
 /* helper controls (row tick boxes, the bulk tools) are not part of what gets saved */
-const snap=d=>JSON.stringify([...d.querySelectorAll('input,select,textarea,[data-docs]')].filter(e=>!e.matches('.rsel,#gn,#gl,[type=search],[type=file]')&&!e.closest('.bulk'))
+const snap=d=>JSON.stringify([...d.querySelectorAll('input,select,textarea,[data-docs]')].filter(e=>!e.matches('.rsel,#gn,#gl,#lshow,[type=search],[type=file]')&&!e.closest('.bulk'))
  .map(e=>e.matches('[data-docs]')?e.dataset.docs:e.type==='checkbox'||e.type==='radio'?e.checked:e.value));
 const rebase=d=>{const s=formState.get(d);if(s){s.base=snap(d);s.touched=false}};
 const dirty=d=>{const s=formState.get(d);return !!(s&&s.touched&&s.base!=null&&snap(d)!==s.base&&!(d.id==='edlg'&&$('#efrm').classList.contains('hide')))};

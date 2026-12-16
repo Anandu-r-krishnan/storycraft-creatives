@@ -45,13 +45,14 @@ function words(n){
 function wordsIntl(n){if(!n)return 'Zero';let s='';for(const[v,w]of [[1e9,'Billion'],[1e6,'Million'],[1e3,'Thousand']]){const q=Math.floor(n/v);if(q){s+=wordsIntl(q)+' '+w+' ';n%=v}}if(n)s+=words(n);return s.trim()}
 const amountWords=(x,k)=>{const r=Math.floor(x),p=Math.round((x-r)*100);if(k&&k!=='INR'){const c=CURS[k]||[k,k,''];return c[1]+' '+wordsIntl(r)+(p&&c[2]?' and '+wordsIntl(p)+' '+c[2]:'')+' Only'}return 'Rupees '+words(r)+(p?' and '+words(p)+' Paise':'')+' Only'};
 const fyOf=d=>{const x=pd(d||today()),y=x.getMonth()>=3?x.getFullYear():x.getFullYear()-1;return String(y%100).padStart(2,'0')+'-'+String((y+1)%100).padStart(2,'0')};
-function seriesPrefix(kind,date){const b=B(),base=kind==='reimb'?'RB':kind==='cn'?'CN':kind==='quote'?(b.quotePrefix||'QT-'):(b.prefix||'');if(kind==='quote'&&!b.fyNum)return base;
- if(!b.fyNum)return kind==='reimb'?'RB-':kind==='cn'?'CN-':base;return base.replace(/[-\/\s]+$/,'')+'/'+fyOf(date)+'/'}
+function seriesPrefix(kind,date){const b=B(),base=kind==='reimb'?b.rbPrefix||'RB-':kind==='cn'?b.cnPrefix||'CN-':kind==='quote'?(b.quotePrefix||'QT-'):(b.prefix||'');if(!b.fyNum)return base;return base.replace(/[-\/\s]+$/,'')+'/'+fyOf(date)+'/'}
 function nextNo(kind,date){
  kind=kind||($('#bkind')?.value==='reimb'?'reimb':'bill');date=date||$('#bdate')?.value||today();
  const b=B(),pre=seriesPrefix(kind,date),list=[...(kind==='quote'?quotes:invoices).map(i=>i.no||''),...purgedNos()],nums=list.filter(n=>n.startsWith(pre)).map(n=>parseInt(n.slice(pre.length),10)).filter(n=>!isNaN(n));
  return pre+pad3(Math.max(nums.length?Math.max(...nums)+1:0,kind==='bill'&&!b.fyNum?parseInt(b.start,10)||1:1));
 }
+/* the next number of receipts and vouchers: one more than the highest, also after the letters before it were changed in Settings */
+const nextSer=(p,list)=>{const n=[...list.map(r=>r.no||''),...purgedNos().filter(x=>x.startsWith(p))].map(x=>parseInt(x.startsWith(p)?x.slice(p.length):x.replace(/^\D+/,''),10)).filter(x=>!isNaN(x));return p+pad3(n.length?Math.max(...n)+1:1)};
 const purgedNos=()=>Array.isArray(lastRaw.purgedNos)?lastRaw.purgedNos:[];
 const pad3=n=>String(n).padStart(3,'0');
 /* the 2-digit GST state code, from the GSTIN or else from the state's name. '' when it can't be told */
@@ -84,7 +85,8 @@ function openBill(client,o={}){
  const same=n=>cs.find(x=>x.toLowerCase()===(n||'').trim().toLowerCase());
  $('#bclient').innerHTML=cs.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('');$('#bclient').value=client&&cs.includes(client)?client:same(client)||same(raiseAll().l.find(r=>r.ready)?.c)||cs[0];
  const b=B();
- draftQ=null;$('#bdraft').classList.add('hide');$('#bkind').value='all';$('#bno').value=nextNo();$('#bfx').value='';$('#bfx').dataset.t='';bfxFor='';$('#bdate').value=today();$('#bnotes').value='';
+ draftQ=null;$('#bdraft').classList.add('hide');$('#bkind').value='all';$('#bno').value=nextNo();$('#bfx').value='';$('#bfx').dataset.t='';bfxFor='';$('#bdate').value=today();$('#bnotes').value=b.billNote||'';
+ $('#bmode').value=b.billMode;$('#bshow').checked=!!b.billShow;$('#bdocs').checked=!!b.billDocs;
  $('#btype').value=b.gstReg?'tax':'invoice';$('#bgst').value=b.gstRate||'18';
  $('#bgo').textContent='Create bill (PDF)';
  o.bare?bpreset('this'):bfill(o);
@@ -121,7 +123,7 @@ function bpicks(chosen){
  /* ticked at first: delivered work, and plan months that are over or whose bill day has come. This month or a month ahead only when you chose those dates yourself */
  const wd=m=>planBillDay(prof,m),tick=m=>m<cm||!!wd(m)&&wd(m)<=today()||!!chosen&&f.slice(0,7)>=cm;
  const note=s=>{if(billedIn(s.id,kind))return '';if(!doneOf(s))return ' <i>(not delivered yet)</i>';const x=jobBillDay(s);return x>today()?` <i>(bill day ${esc(fmt(x))})</i>`:s.date<f?' <i>(earlier, not billed yet)</i>':''};
- const terms=parseInt(prof?.terms,10);
+ const terms=parseInt(prof?.terms||B().billDays,10);
  const d=pd($('#bdate').value||today());if(!isNaN(terms)){d.setDate(d.getDate()+terms);$('#bdue').value=iso(d)}else $('#bdue').value='';
  $('#bjobs').innerHTML=(jobs.length||ms.length)?[
   ...ms.map(m=>{const k=mkey(pl.client,m),bi=monthBilled(k);return `<label class="pick"><input type="checkbox" data-m="${esc(m)}"${bi||!tick(m)?'':' checked'}><span><b>Monthly plan – ${esc(mLabel(m))}</b>${m>cm?' (in advance)':!bi&&wd(m)>today()?` <i>(bill day ${esc(fmt(wd(m)))})</i>`:m<f.slice(0,7)?' <i>(earlier, not billed yet)</i>':''} · ${esc(inr(feeAt(pl,m)))}${bi?` · <i>already on ${esc(bi.no)}</i>`:''}</span></label>`}),
@@ -199,7 +201,7 @@ function bcalc(){
  const rk=$('#bkind').value==='reimb',ex=curOf($('#bclient').value)!=='INR';$('#btypel').classList.toggle('hide',rk||ex);$('#bgstl').classList.toggle('hide',rk||ex||$('#btype').value!=='tax');
  const x=bbuild();bState=x;bfxShow(x);$('#bdocsl').classList.toggle('hide',!x.docs.filter(isImg).length);
  const rows=[...(x.kind==='reimb'?[]:[['Subtotal',x.sub]]),...(x.tax?(x.intra?[[`CGST ${x.g/2}%`,x.cgst],[`SGST ${x.g/2}%`,x.sgst]]:[[`IGST ${x.g}%`,x.igst]]):[]),...(x.reimb?[['Reimbursable expenses',x.reimb]]:[]),...(x.round?[['Round off',x.round]]:[]),['Total',x.total],...(x.received?[['Less: already received',-x.received],['Balance due',x.balance]]:[])];
- $('#bsum').innerHTML=`<table>${rows.map(([l,v])=>`<tr><td>${esc(l)}</td><td class="n">${esc(fmtIn(Math.abs(v),x.cur))}${v<0?' −':''}</td></tr>`).join('')}</table>${x.exp?`<p class="hint">Export of services: no GST.${B().gstReg?(B().lut?' The bill shows your LUT number.':' Add your LUT ARN in Settings › Bank and payment terms.'):''}</p>`:''}${x.tax?[['Check your own details in Settings before you send this tax invoice.',ownWarn()],[`Check the GSTIN and PAN in the profile of ${x.c}.`,idWarn(x.prof?.gstin,x.prof?.pan)]].filter(l=>l[1].length).map(([h,l])=>`<p class="owe">${esc(h)} ${esc(l.join(' '))}</p>`).join(''):''}`;
+ $('#bsum').innerHTML=`<table>${rows.map(([l,v])=>`<tr><td>${esc(l)}</td><td class="n">${esc(fmtIn(Math.abs(v),x.cur))}${v<0?' −':''}</td></tr>`).join('')}</table>${x.exp?`<p class="hint">Export of services: no GST.${B().gstReg?(B().lut?' The bill shows your LUT number.':' Add your LUT ARN in Settings › Bank and UPI.'):''}</p>`:''}${x.tax?[['Check your own details in Settings before you send this tax invoice.',ownWarn()],[`Check the GSTIN and PAN in the profile of ${x.c}.`,idWarn(x.prof?.gstin,x.prof?.pan)]].filter(l=>l[1].length).map(([h,l])=>`<p class="owe">${esc(h)} ${esc(l.join(' '))}</p>`).join(''):''}`;
  const ns=needState(x);$('#bstbox').classList.toggle('hide',!ns);if(ns){$('#bstt').textContent=`State of ${x.c}`;if(!$('#bstsel').options.length)$('#bstsel').innerHTML='<option value="">Choose the state</option>'+Object.values(GST_STATES).filter(n=>n!=='Other Territory').sort().map(n=>`<option>${esc(n)}</option>`).join('');$('#bstsel').value=''}
  $('#bgo').disabled=!x.lines.length;
 }

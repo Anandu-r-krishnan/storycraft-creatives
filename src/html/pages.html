@@ -43,16 +43,16 @@
  <div id="notice" hidden></div>
  <div id="shellbox" class="note" hidden></div>
  <div id="vdash">
-  <section class="card team due" id="ddue" hidden></section>
-  <div class="dbar"><div class="mnav"><button type="button" id="dprev" aria-label="Previous month">‹</button><input type="month" id="dmon" aria-label="Month"><button type="button" id="dnext" aria-label="Next month">›</button></div><span class="acts"><button type="button" id="dcal">Calendar</button><button type="button" id="dpb">Bills to pay</button><button type="button" id="dca">Accounts for CA</button><button type="button" class="primary" id="dadd">+ Business expense</button></span></div>
-  <div class="stats" id="dkpi"></div>
-  <section class="card"><div class="ch"><h2>Income and expenses, last 12 months</h2><div class="lg"><span class="li">Income received</span><span class="lo">Expenses</span></div></div><div class="chart" id="dchart"></div></section>
-  <div class="two">
+  <section class="card team due" id="ddue" data-dp="due" hidden></section>
+  <div class="dbar" data-dp="bar"><div class="mnav"><button type="button" id="dprev" aria-label="Previous month">‹</button><input type="month" id="dmon" aria-label="Month"><button type="button" id="dnext" aria-label="Next month">›</button></div><span class="acts"><button type="button" id="dcal">Calendar</button><button type="button" id="dpb">Bills to pay</button><button type="button" id="dca">Accounts for CA</button><button type="button" class="primary" id="dadd">+ Business expense</button></span></div>
+  <div class="stats" id="dkpi" data-dp="tiles"></div>
+  <section class="card" data-dp="chart"><div class="ch"><h2>Income and expenses, last 12 months</h2><div class="lg"><span class="li">Income received</span><span class="lo">Expenses</span></div></div><div class="chart" id="dchart"></div></section>
+  <div class="two" data-dp="lists">
    <section class="card"><div class="ch"><h2>Income · <span id="dml"></span></h2></div><div id="dinc"></div></section>
    <section class="card"><div class="ch"><h2>Expenses · <span id="dml2"></span></h2></div><div id="dout"></div></section>
   </div>
-  <section class="card team" id="dleads" hidden></section>
-  <section class="card team"><div class="ch"><h2>Monthly summary</h2><span class="hint">Click a month to see its details</span></div><div class="scroll" id="dtable"></div></section>
+  <section class="card team" id="dleads" data-dp="leads" hidden></section>
+  <section class="card team" data-dp="table"><div class="ch"><h2>Monthly summary</h2><span class="hint">Click a month to see its details</span></div><div class="scroll" id="dtable"></div></section>
  </div>
  <div id="vjobs" hidden>
   <div class="stats" id="stats"></div>

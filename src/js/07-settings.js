@@ -1,17 +1,22 @@
 /* ---------- settings ---------- */
 /* groups and the sections inside them; each section is a fieldset[data-sp] in the one settings form */
-const SETS=[['Business',[['biz','Business details'],['brand','Logo and signature'],['look','Appearance']]],['Money',[['bank','Bank and UPI'],['bills','Bill numbers and terms'],['quotes','Quotations'],['tax','GST and TDS'],['plans','Bill days']]],['Work',[['due','Deadlines'],['items','Items in a new job'],['revs','Revisions']]],['Lists',[['lexps','Expenses'],['lpay','Payment modes'],['lsrcs','Lead sources']]],['Data and security',[['drive','Google Drive'],['store','Storage on this Mac'],['exp','Export and import'],['ca','Accounts for CA'],['lock','App lock']]]];
+const SETS=[['Business',[['biz','Business details'],['brand','Logo and signature'],['bank','Bank and UPI'],['tax','GST and TDS']]],['Bills and money',[['layout','Bill layout'],['bills','New bills and numbers'],['quotes','Quotations'],['msgs','Messages to clients'],['plans','Bill days']]],['Work',[['items','New job'],['revs','Revisions'],['rem','Reminders and Due soon']]],['The app',[['look','Look'],['menu','Menu and first page'],['dash','Dashboard'],['jobsp','Jobs page']]],['Lists',[['lexps','Expenses'],['lpay','Payment modes'],['lsrcs','Lead sources']]],['Data and security',[['drive','Google Drive'],['store','Storage on this Mac'],['exp','Export and import'],['ca','Accounts for CA'],['lock','App lock']]]];
 function setTheme(t){try{localStorage.setItem('pp.theme',t)}catch(e){}document.documentElement.dataset.theme=t;document.querySelectorAll('#themes [data-th]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.th===t))}
 $('#themes').addEventListener('click',e=>{const b=e.target.closest('[data-th]');if(b)setTheme(b.dataset.th)});
 setTheme(document.documentElement.dataset.theme||'dark');
+/* colour and text size of the app, kept on this Mac like the theme. '' is the standard */
+function setLook(k,v){const d=document.documentElement.dataset;try{v?localStorage.setItem('pp.'+k,v):localStorage.removeItem('pp.'+k)}catch(e){}if(v)d[k]=v;else delete d[k];drawLook()}
+function drawLook(){const d=document.documentElement.dataset;document.querySelectorAll('#accs [data-ac]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.ac===(d.accent||'')));document.querySelectorAll('#sizes [data-sz]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.sz===(d.size||'')))}
+$('#accs').addEventListener('click',e=>{const b=e.target.closest('[data-ac]');if(b)setLook('accent',b.dataset.ac)});
+$('#sizes').addEventListener('click',e=>{const b=e.target.closest('[data-sz]');if(b)setLook('size',b.dataset.sz)});drawLook();
 let setSec='biz';
 $('#snav').innerHTML=SETS.map(([g,l])=>`<div><b>${g}</b>${l.map(([k,n])=>`<button type="button" data-sk="${k}">${n}</button>`).join('')}</div>`).join('');
 function showSet(k){setSec=k;document.querySelectorAll('#sfrm [data-sp]').forEach(e=>e.hidden=e.dataset.sp!==k);document.querySelectorAll('#snav [data-sk]').forEach(b=>b.setAttribute('aria-current',b.dataset.sk===k?'page':'false'))}
-$('#snav').addEventListener('click',e=>{const b=e.target.closest('[data-sk]');if(b)showSet(b.dataset.sk)});showSet('biz');
+$('#snav').addEventListener('click',e=>{const b=e.target.closest('[data-sk]');if(b){showSet(b.dataset.sk);setChanged()}});showSet('biz');
 $('#set').addEventListener('click',()=>{
  if(!ready){toast('Connect to Google Drive first — see the box at the top.');return}
- {const b=B();for(const k of BF){const el=$('#s_'+k);if(!el)continue;if(el.type==='checkbox')el.checked=!!b[k];else el.value=b[k]??''}}drawDefs();showLogo();ownIds();
- $('#sbiz').value=biz;$('#sme').value=me;$('#spath').textContent=macOnly?lp(''):folder;$('#sdleg').textContent=macOnly?'Where your data is kept':'Data in Google Drive';$('#smaconly').textContent=macOnly?'Your data is kept only on this Mac, with daily and monthly backups here but no online backup. Move it to Google Drive to get automatic online backups and use it on another Mac.':'Every change is saved in Google Drive (with a dated backup there each day) and copied to this Mac for working offline.';$('#stodrive').classList.toggle('hide',!macOnly);$('#sfold').classList.toggle('hide',macOnly);showSig();$('#sdlg').showModal();
+ {const b=B();for(const k of BF){const el=$('#s_'+k);if(!el)continue;if(el.type==='checkbox')el.checked=!!b[k];else el.value=b[k]||(LONGT.includes(k)?TXT[k]:b[k]??'')}}drawOrds();drawDefs();showLogo();ownIds();
+ $('#sbiz').value=biz;$('#sme').value=me;$('#spath').textContent=macOnly?lp(''):folder;$('#sdleg').textContent=macOnly?'Where your data is kept':'Data in Google Drive';$('#smaconly').textContent=macOnly?'Your data is kept only on this Mac, with daily and monthly backups here but no online backup. Move it to Google Drive to get automatic online backups and use it on another Mac.':'Every change is saved in Google Drive (with a dated backup there each day) and copied to this Mac for working offline.';$('#stodrive').classList.toggle('hide',!macOnly);$('#sfold').classList.toggle('hide',macOnly);showSig();$('#sdlg').showModal();setChanged();
 });
 /* your GSTIN and PAN are checked while you type */
 const ownIds=()=>{const v=k=>$('#s_'+k).value,w=($('#s_gstReg').checked?ownWarn({gstin:v('gstin'),pan:v('pan'),address:v('address')}):idWarn(v('gstin'),v('pan'))).join(' ');document.querySelectorAll('#sfrm [data-idw]').forEach(e=>e.textContent=w)};
@@ -29,8 +34,9 @@ $('#s_itemTypes').addEventListener('change',()=>{const t=$('#s_itemTypes').value
 $('#sfrm').addEventListener('submit',async e=>{
  e.preventDefault();
  me=$('#sme').value.trim()||me;try{localStorage.setItem('pp.me',me)}catch(e){}
+ /* what was not changed here is left as it is stored, so it can't undo what the other Mac chose a moment ago */
  const nb={...business};
- for(const k of BF){const el=$('#s_'+k);if(!el)continue;nb[k]=el.type==='checkbox'?(el.checked?'1':''):el.value.trim()}
+ for(const k of BF){const el=$('#s_'+k);if(!el||el.tagName==='SELECT'&&el.selectedIndex<0)continue;let v=el.type==='checkbox'?(el.checked?'1':''):el.value.trim();if(LONGT.includes(k)&&v===TXT[k])v='';const was=nb[k]??BDEF[k];if(v===was||el.type==='color'&&v===was.toLowerCase())continue;nb[k]=v}
  const ok=await commit({meta:{base:{business:{...business},staff:[...staff],biz,plans:plans.map(p=>({...p})),salaries:salaries.map(x=>({...x}))},mine:{business:nb,staff:[...staff],biz:$('#sbiz').value.trim()||BIZ,plans:plans.map(p=>({...p})),salaries:salaries.map(x=>({...x}))}}});
  if(ok){rebase($('#sdlg'));$('#sdlg').close();setTimeout(saveSettingsBackup,500);toast('Settings saved')}
 });

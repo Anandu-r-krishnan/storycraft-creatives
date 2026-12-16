@@ -6,8 +6,8 @@ function stats(){
  const reels=shoots.flatMap(s=>s.reels||[]),done=reels.filter(r=>r.delivered).length;
  const o=owedAll(),out=o.all;
  const mo=today().slice(0,7),thisM=shoots.filter(s=>(s.date||'').startsWith(mo)).length;
- $('#stats').innerHTML=[['all','Jobs',shoots.length,thisM+' this month · show all'],['done','Items delivered',done,'of '+reels.length+' total · show delivered jobs'],['pending','Items pending',reels.length-done,'to edit or deliver · show them',reels.length-done>0],['owed','Outstanding','₹'+inr(out),o.words+' · see by client',out>0]]
-  .map(([t,l,v,s,hot])=>`<button type="button" class="tile${hot?' hot':''}${(t==='owed'?owedOpen:!owedOpen&&filter===t)?' on':''}" data-t="${t}"><span>${l}</span><b style="--n:${String(v).length}">${esc(v)}</b><small>${esc(s)}</small></button>`).join('');
+ const T4=[['all','Jobs',shoots.length,thisM+' this month · show all'],['done','Items delivered',done,'of '+reels.length+' total · show delivered jobs'],['pending','Items pending',reels.length-done,'to edit or deliver · show them',reels.length-done>0],['owed','Outstanding','₹'+inr(out),o.words+' · see by client',out>0]],by=new Map(T4.map(x=>[x[0],x]));
+ $('#stats').innerHTML=ordOn('jobTiles').map(k=>by.get(k)).map(([t,l,v,s,hot])=>`<button type="button" class="tile${hot?' hot':''}${(t==='owed'?owedOpen:!owedOpen&&filter===t)?' on':''}" data-t="${t}"><span>${l}</span><b style="--n:${String(v).length}">${esc(v)}</b><small>${esc(s)}</small></button>`).join('');
 }
 function setFilter(f){filter=f;document.querySelectorAll('.fil button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.f===f))}
 /* a job's money in two parts, services and expenses: the bill each part is on (none: not billed yet), what was paid of it and what is left. Money put on a reel or an expense counts for its own part; the rest covers the older bill first, and work without a bill last */
@@ -16,7 +16,7 @@ function jobParts(s){const own=(l,f)=>(l||[]).reduce((a,x)=>a+(x.paid?Math.max(0
  for(const p of ps){p.paid=r2(Math.min(got,p.a,p.own));got=r2(got-p.paid)}
  for(const p of ps){const x=r2(Math.min(got,p.a-p.paid));p.paid=r2(p.paid+x);got=r2(got-x);p.left=r2(p.a-p.paid)}return ps}
 /* the day a bill is to be paid: its due date, else the client's payment terms from the bill date */
-const payDays=c=>num(profOf(c)?.terms)||num(B().dueDays)||7,billDue=i=>i.due||addDays(i.date,payDays(i.client)),owedDue=(c,x)=>x.due||(x.date?addDays(x.date,payDays(c)):'');
+const payDays=c=>{const b=B();return num(profOf(c)?.terms)||(b.billDays===''?num(b.dueDays)||7:num(b.billDays))},billDue=i=>i.due||addDays(i.date,payDays(i.client)),owedDue=(c,x)=>x.due||(x.date?addDays(x.date,payDays(c)):'');
 /* all that a client still has to pay, oldest first. Work on a bill is under that bill, with its GST. ub: job work waiting for its bill, so it is in Reminders and not overdue;
    it is counted with the GST that its bill will have (est), so the amount does not change when the bill is made */
 /* The word on a job card: how far its money is. The stored status (Paid, Advance paid, Unpaid) stays as it is in exports and sheets */
@@ -56,8 +56,9 @@ const short=v=>v.replace(/\.00$/,'');
 /* the two figures as [name, amount, colour]. A bill that is not due yet comes with its day */
 function moneyCards(c){const m=clientMoney(c),r=m.r;return [r?['To bill'+(r.ready?'':' on '+fmt(r.first.d)),cmoney(r.amt,c),r.ready?'owe':'']:m.open>0.009?['Not billed yet',cmoney(m.open,c),'']:['To bill',cmoney(0,c),''],[dueWord(c),cmoney(m.due,c),m.due>0.009?'owe':'']]}
 /* a client is never asked to pay for work that is still waiting for its bill */
-function reminderText(c){const it=owedItems(c).filter(x=>!x.ub),t=r2(it.reduce((a,x)=>a+x.amt,0)),b=B(),p=profOf(c);
- const k=curOf(c),fx=k!=='INR';return [`Hi ${p?.contact||c},`,'',`${(od=>od>30?'This is a follow-up from':od>7?'A reminder from':'A gentle reminder from')(overdueOf(c,it))} ${b.legal||biz}: ${fx?k+' '+fmtIn(t,k):'₹'+inr(t)} is due for:`,...it.map(x=>`• ${x.label}: ${fx?k+' '+fmtIn(x.amt,k):'₹'+inr(x.amt)}`),'',...payLines(k),'','Please ignore this if you’ve already paid. Thank you!'].filter((l,i,a)=>l!==''||a[i-1]!=='').join('\n').trim()}
+function remWords(c){const it=owedItems(c).filter(x=>!x.ub),b=B(),k=curOf(c),m=v=>payMoney(v,k),od=overdueOf(c,it),op=od>30?'mRem3':od>7?'mRem2':'mRem1';
+ return {contact:profOf(c)?.contact||c,client:c,opening:b[op]||TXT[op],business:b.legal||biz,amount:m(r2(it.reduce((a,x)=>a+x.amt,0))),list:it.map(x=>`• ${x.label}: ${m(x.amt)}`).join('\n'),'bank details':payLines(k).join('\n'),'days late':String(od)}}
+const reminderText=c=>msgText('mRem',remWords(c));
 async function copyReminder(c){const all=owedItems(c);if(all.every(x=>x.ub)){toast(all.length?`${c} has no billed amount to pay yet. Create the bill first.`:`Nothing is due from ${c}.`);return}
  const t=reminderText(c);try{await navigator.clipboard.writeText(t);toast('Reminder for '+c+' copied. Paste it into WhatsApp or email.')}catch(e){showPreviewText('Reminder for '+c,t)}}
 function showPreviewText(title,t){$('#pvt').textContent=title;$('#pvh').textContent='Select the text and copy it.';$('#pvsave').classList.add('hide');$('#pvmsg').classList.add('hide');$('#pvprint').classList.add('hide');$('#pvf').classList.remove('hide');$('#pvf').srcdoc=`<pre style="font:15px system-ui;white-space:pre-wrap;padding:16px">${esc(t)}</pre>`;$('#pvdlg').showModal()}
@@ -75,8 +76,8 @@ function drawOwed(){
 /* planned jobs: remind this many days before (s.remind); monthly plans: invoice day (profile invDay) */
 const remAt=s=>s.remind===undefined||s.remind===''?'':addDays(s.date,-num(s.remind));
 /* once a day, on opening: a short list of planned jobs whose reminder day has come, and plan invoices to raise */
-function remindNow(){const t=today();let seen='';try{seen=localStorage.getItem('sc.reminded')||''}catch(e){}if(seen===t)return;
- const js=shoots.filter(s=>(s.date||'')>=t&&remAt(s)&&remAt(s)<=t).sort((a,b)=>a.date.localeCompare(b.date)),iv=raiseBy(t).filter(r=>!r.first.quiet);if(!js.length&&!iv.length)return;
+function remindNow(){if(!B().dayMsg)return;const t=today();let seen='';try{seen=localStorage.getItem('sc.reminded')||''}catch(e){}if(seen===t)return;
+ const on=ordOn('remKinds'),js=on.includes('shoot')?shoots.filter(s=>(s.date||'')>=t&&remAt(s)&&remAt(s)<=t).sort((a,b)=>a.date.localeCompare(b.date)):[],iv=on.includes('bill')?raiseBy(t).filter(r=>!r.first.quiet):[];if(!js.length&&!iv.length)return;
  try{localStorage.setItem('sc.reminded',t)}catch(e){}
  const l=[...js.map(s=>`${isEdit(s)?'Editing for':'Shoot for'} ${s.client}${s.project?' – '+s.project:''} ${s.date===t?'today':daysBetween(t,s.date)===1?'tomorrow':'on '+fmt(s.date)}${s.location?' at '+s.location:''}`),...iv.map(r=>({c:r.c}))];
  notes=[...l,...notes.filter(m=>!m.c)].slice(0,8);drawNotes('Reminders');toast(noteText(l[0])+(l.length>1?` (+${l.length-1} more)`:''))}
@@ -150,7 +151,7 @@ $('#rmgo').addEventListener('click',()=>draftNext({seen:new Set(),made:0}));
 $('#bskip').addEventListener('click',()=>{const q=draftQ;$('#bdlg').close();if(q)draftNext(q)});
 const btick=f=>{document.querySelectorAll('#bjobs input').forEach(i=>i.checked=f(i.dataset.m||i.dataset.j,i.checked));bcalc()};
 function resetJF(){for(const id of ['#fcl','#fwt','#jfrom','#jto'])$(id).value=''}
-function openJob(id){openJobs.add(id);listJob=id;owedOpen=false;setFilter('all');$('#q').value='';$('#who').value='';resetJF();showView('jobs');render();focusRow(`.shoot[data-id="${CSS.escape(id)}"]`)}
+function openJob(id){if(!jobShown(id))openJobs.has(id)?openJobs.delete(id):openJobs.add(id);listJob=id;owedOpen=false;setFilter('all');$('#q').value='';$('#who').value='';resetJF();showView('jobs');render();focusRow(`.shoot[data-id="${CSS.escape(id)}"]`)}
 /* shows one row of a page: scrolled into view, with an outline for a moment */
 function focusRow(sel){const e=document.querySelector(sel)?.closest('.shoot,li,tr');if(!e)return false;document.querySelectorAll('.hit').forEach(x=>x.classList.remove('hit'));e.scrollIntoView({block:'center'});e.classList.add('hit');setTimeout(()=>e.classList.remove('hit'),2500);return true}
 /* a client's name that opens the client page */
@@ -226,7 +227,7 @@ async function monthClick(e){
  if(await commit({month:{key:b.dataset.pm,val:b.dataset.paid?null:{paid:true,paidOn:today(),got:b.dataset.fee,by:me}}}))toast(b.dataset.paid?'Marked unpaid':'Month marked paid');
 }
 function render(){
- bix=pix=rix=jix=gix=mix=null;if(!$('#notice').hidden)drawNotes();raiseSlots();
+ bix=pix=rix=jix=gix=mix=null;useOpts();if(!$('#notice').hidden)drawNotes();raiseSlots();
  $('#biz').textContent=biz;if($('#leadsdlg')?.open)drawLeads();setTimeout(fxWarm,1500);
  if(view==='quotes')drawQuotes();
  if($('#pbdlg').open)drawPb();pbNudge();if(view==='client')drawClientPage();
@@ -237,7 +238,7 @@ function render(){
  w.value=['','Me',...ns].includes(cur)?cur:'';
  $('#clients').innerHTML=clients().map(n=>`<option value="${esc(n)}">`).join('');fcFill();
  {const f=$('#fcl'),v=f.value,cs=clients();f.innerHTML='<option value="">All clients</option>'+cs.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('');f.value=cs.includes(v)?v:''}
- if(view==='jobs')drawList();else listOld=true;
+ if(view==='jobs')drawList();else listOld=true;startAt();
 }
 /* the job cards are drawn only on the Jobs page, 100 at a time */
 var listOld=true,listN=100,listSig='',listJob=null;
@@ -262,7 +263,7 @@ function drawList(){
  planView(list,filter!=='all'||!!q||['#fcl','#fwt','#jfrom','#jto','#who'].some(i=>$(i).value));
  if(!list.length){$('#list').innerHTML=`<div class="empty">${shoots.length?'No jobs match.':ready?'No jobs yet. Add your first one with “+ New job”.':''}</div>`;return}
  if(listJob){const i=list.findIndex(s=>s.id===listJob);if(i>=listN)listN=i+20;listJob=null}
- const more=list.length-listN;if(more>0)list=list.slice(0,listN);
+ const more=list.length-listN,FACTS=ordOn('jobFacts');if(more>0)list=list.slice(0,listN);
  $('#list').innerHTML=list.map(s=>{
   const r=s.reels||[],d=r.filter(x=>x.delivered).length,dt=pd(s.date),p=payOf(s);
   const ex=s.expenses||[],exT=expTotal(s);
@@ -281,7 +282,7 @@ function drawList(){
   const early=r2(num(s.got)-ph.reduce((x,p)=>x+p.a,0));if(early>0.009)ph.unshift({d:s.paidOn||'',a:early,t:'recorded on the job'});
   const owe=staffOwed(s)?(staffShot(s)&&feeOwed(s,'shoot')?shotOf(s):editOf(s)):'';
   /* the one-line summary a closed card shows */
-  const open=openJobs.has(s.id),cur=curOf(s.client),due=facts.find(f=>f[0]==='Delivery'),bal=r2(tot-num(s.got));
+  const open=jobShown(s.id),cur=curOf(s.client),due=facts.find(f=>f[0]==='Delivery'),bal=r2(tot-num(s.got));
   const brief=[`<span>${d} of ${r.length} ${esc(itemWord(r))} delivered</span>`,due&&`<span class="${due[2]||''}">${esc(due[1])}</span>`,!isMonthly(s)&&tot?`<span class="${bal>0.009?'owe':''}">${bal>0.009?'Balance '+esc(payMoney(bal,cur)):esc(payMoney(tot,cur))+' received'}</span>`:''].filter(Boolean).join('');
   const [pw,pc]=payWord(s),go=nextStep(s),step=go?(go[0]?`<button type="button" class="sm next" data-a="${go[0]}"${go[2]?` data-b="${esc(go[2])}"`:''}>${esc(go[1])}</button>`:`<span class="stepw">${esc(go[1])}</span>`):'';
   const bl=bills.find(b=>live(b)&&!b.sent),more=(k,t,x='')=>go?.[0]===k?'':`<button data-a="${k}"${x}>${t}</button>`;
@@ -293,7 +294,7 @@ function drawList(){
      <div class="brief">${brief}<span class="steps">${step}<button type="button" class="sm ghost jtog" aria-expanded="${open}">${open?'Hide details ▴':'View details ▾'}</button></span></div></div>
     ${open?`
     ${raiseBar(s.client)}
-    <dl class="facts">${facts.map(([k,v,o])=>`<div><dt>${k}</dt><dd${o?` class="${o==='late'||o==='soon'?o:'owe'}"`:''}>${esc(v)}</dd></div>`).join('')}</dl>
+    <dl class="facts">${FACTS.map(k=>facts.find(f=>f[0]===k)).filter(Boolean).map(([k,v,o])=>`<div><dt>${k}</dt><dd${o?` class="${o==='late'||o==='soon'?o:'owe'}"`:''}>${esc(v)}</dd></div>`).join('')}</dl>
     ${ph.length?`<div class="phist"><b>Amount received</b>${ph.map((x,i)=>`<span>${i+1}. ${esc(x.d?fmt(x.d):'Earlier')} · ₹${esc(inr(x.a))} · ${esc(x.t)}</span>`).join('')}</div>`:''}
     <div class="progrow"><div class="prog"><i style="width:${r.length?Math.round(d/r.length*100):0}%"></i></div><span class="pl">${d} of ${r.length} ${itemWord(r)} delivered${oneKind(r)?'':` (${itemSum(r)})`}</span></div>
     ${r.length?`<ul class="reels">${r.map(x=>`<li><span class="rn">${esc(x.name)}${x.paid?'<span class="rp">paid</span>':num(x.paidAmt)?`<span class="rp part">part paid ${esc(x.paidAmt)}</span>`:''}</span>${!x.delivered&&x.due?`<span class="${x.due<today()?'owe':'hint'}">due ${esc(fmt(x.due))}</span>`:''}${x.delivered?`<span class="done">Delivered ${esc(fmt(x.delivered))}</span>`:iStage(x)==='completed'?`<span><span class="edit cmp">Completed</span> <button data-a="deliver" data-r="${esc(x.id)}">Delivered today</button></span>`:x.stage==='editing'?`<span><span class="edit">Editing</span> <button data-a="completed" data-r="${esc(x.id)}">Completed</button> <button data-a="deliver" data-r="${esc(x.id)}">Delivered today</button></span>`:`<span><span class="pend">${isShootOnly(s)?'Pending':'To edit'}</span> ${isShootOnly(s)?'':`<button data-a="editing" data-r="${esc(x.id)}">Start editing</button> `}<button data-a="deliver" data-r="${esc(x.id)}">Delivered today</button></span>`}${revHtml(x,s)}</li>`).join('')}</ul>`:''}
@@ -302,5 +303,6 @@ function drawList(){
    </div></article>`}).join('')+(more>0?`<button type="button" id="lmore">Show ${Math.min(100,more)} more (${more} not shown)</button>`:'');
 }
 
-/* ids of the job cards that are open on the Jobs page */
+/* ids of the job cards that were opened on the Jobs page, or closed when Settings shows every job open */
 var openJobs=new Set();
+const jobShown=id=>openJobs.has(id)!==!!B().jobOpen;

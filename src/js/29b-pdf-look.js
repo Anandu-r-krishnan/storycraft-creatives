@@ -1,6 +1,6 @@
 /* ---------- the look that all documents share: font, colours, logo and the top of the page ---------- */
 /* a new A4 page. The app writes “helvetica” everywhere; the chosen font takes its place here, also in the tables */
-function pdfDoc(b){const doc=new window.jspdf.jsPDF({unit:'pt',format:'a4'}),f=b.lFont||'helvetica',add=doc.addImage;doc.pics=[];
+function pdfDoc(b){const doc=new window.jspdf.jsPDF({unit:'pt',format:'a4'}),f=b.lFont||'helvetica',add=doc.addImage;doc.pics=[];exact++;queueMicrotask(()=>exact--);
  doc.addImage=function(u,...a){this.pics.push(u);return add.call(this,u,...a)};
  if(f!=='helvetica'){const set=doc.setFont;doc.setFont=function(n,...a){return set.call(this,n==='helvetica'?f:n,...a)};doc.setFont('helvetica','normal')}
  return doc}

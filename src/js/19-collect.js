@@ -11,7 +11,7 @@ async function noteRem(c){const r=remOf(c),nb={...business,[remKey(c)]:JSON.stri
  await commit({meta:{base:metaBase(),mine:{business:nb,staff:[...staff],biz,plans:plans.map(x=>({...x})),salaries:salaries.map(x=>({...x}))}}});if(view==='collect')drawCollect()}
 /* the buttons that remind a client: WhatsApp and email with the message filled in, or copy it */
 function remBtns(c){const p=profOf(c),txt=encodeURIComponent(reminderText(c)),wa=waNum(p?.phone),em=(p?.email||'').trim();
- return `${wa?`<a class="btn" target="_blank" rel="noopener" data-cr="${esc(c)}" href="https://wa.me/${wa}?text=${txt}">WhatsApp</a>`:''}${em?`<a class="btn" target="_blank" rel="noopener" data-cr="${esc(c)}" href="https://mail.google.com/mail/?view=cm&to=${encodeURIComponent(em)}&su=${encodeURIComponent('Payment reminder from '+(B().legal||biz))}&body=${txt}">Email</a>`:''}<button type="button" data-cc="${esc(c)}">Copy message</button>`}
+ return `${wa?`<a class="btn" target="_blank" rel="noopener" data-cr="${esc(c)}" href="https://wa.me/${wa}?text=${txt}">WhatsApp</a>`:''}${em?`<a class="btn" target="_blank" rel="noopener" data-cr="${esc(c)}" href="https://mail.google.com/mail/?view=cm&to=${encodeURIComponent(em)}&su=${encodeURIComponent(msgText('mRemS',remWords(c)))}&body=${txt}">Email</a>`:''}<button type="button" data-cc="${esc(c)}">Copy message</button>`}
 const waNum=v=>{const d=String(v||'').replace(/\D/g,'');return d.length===10?'91'+d:d.length>=11?d:''};
 function drawCollect(){
  if(!$('#cplist'))return;const rows=clients().map(c=>{const m=clientMoney(c);return {c,it:m.it,t:m.all,m,od:m.od,p:profOf(c),r:remOf(c)}}).filter(x=>x.t>0.009).sort((a,b)=>b.od-a.od||cInr(b.m.due,b.c)-cInr(a.m.due,a.c)||cInr(b.t,b.c)-cInr(a.t,a.c));
