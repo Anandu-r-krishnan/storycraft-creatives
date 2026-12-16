@@ -6,7 +6,7 @@ function defText(p){
  if(p.bill==='monthly')return `Monthly plan${p.fee?' '+p.fee+' a month':''}`;
  return BILL_NAMES[p.bill]+(p.rate?' '+p.rate:'')+((p.bill==='fixed'||p.bill==='day')&&num(p.extra)?`, ${num(p.incl)} reel${num(p.incl)===1?'':'s'} included, then ${p.extra} per extra reel`:'');
 }
-const PF=['cur','name','contact','phone','email','address','city','state','pin','country','billName','gstin','pan','tan','cin','udyam','terms','bill','rate','incl','extra','fee','from','to','pause','invWhen','invDay','bill2','rate2','incl2','extra2','jobWhen','jobDay','notes'];
+const PF=['cur','fxp','name','contact','phone','email','address','city','state','pin','country','billName','gstin','pan','tan','cin','udyam','terms','bill','rate','incl','extra','fee','from','to','pause','invWhen','invDay','bill2','rate2','incl2','extra2','jobWhen','jobDay','notes'];
 /* the second way a client is charged (e.g. per reel on top of a monthly plan), in the shape of a profile's default payment */
 const sec2=p=>p?.bill2?{bill:p.bill2,rate:p.rate2||'',incl:p.incl2||'',extra:p.extra2||''}:null;
 /* when a monthly plan's bill is raised. Profiles saved before 1.0.13 have only a day: that is a day within the month */
@@ -34,6 +34,9 @@ function drawClients(){
  const jn=new Map();for(const x of shoots){const k=(x.client||'').trim().toLowerCase();jn.set(k,(jn.get(k)||0)+1)}
  $('#clist').innerHTML=rows.length?rows.map(({p,n})=>{const m=clientMoney(n);return `<li class="cli" data-cpg="${esc(n)}"><button type="button" class="clb" data-cpg="${esc(n)}"><b>${esc(n)}</b><span class="hint">${p?esc([p.contact,p.phone,p.gstin&&'GSTIN '+p.gstin,defText(p)&&'Default: '+defText(p)].filter(Boolean).join(' · ')||'Profile saved'):'No profile yet'} · ${nOf(jn.get(n.trim().toLowerCase())||0,'job')}</span></button><span class="cdue ${m.due>0.009?'owe':'hint'}">${raiseChip(n)} ${curOf(n)!=='INR'?`<span class="pay">${curOf(n)}</span> `:''}${m.due>0.009?dueWord(n)+' '+esc(cmoney(m.due,n)):m.r?.ready?'':m.open>0.009?'Not billed yet '+esc(cmoney(m.open,n)):'Nothing due'}</span></li>`}).join(''):`<li><span class="hint">${q?'No client found.':'No clients yet. Add one with “+ New client”.'}</span></li>`;
 }
+/* the exchange rate is a choice only for a client billed in another currency */
+const fxpShow=()=>$('#c_fxpl').classList.toggle('hide',!$('#c_cur').value);
+$('#c_cur').addEventListener('change',fxpShow);
 function openProfile(p,name){
  pBase=p?JSON.parse(JSON.stringify(p)):null;pArmed=false;
  $('#pt').textContent=p?'Edit client':'New client';
@@ -41,6 +44,7 @@ function openProfile(p,name){
  $('#c_jobWhen').innerHTML=`<option value="">As in Settings (${esc((JWHEN[B().jobBill]||JWHEN.none)[0])})</option>`+Object.entries(JWHEN).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('');
  $('#c_bill2').innerHTML='<option value="">None</option><option value="reel">Per reel / item</option><option value="day">Per day</option><option value="fixed">Fixed amount</option>';
  for(const k of PF){const el=$('#c_'+k);if(el)el.value=p?.[k]??''}
+ fxpShow();
  if(p&&!p.invWhen&&num(p.invDay))$('#c_invWhen').value='day';
  if(!p&&name)$('#c_name').value=name;
  if(!p)$('#c_from').value=today().slice(0,7);

@@ -22,6 +22,9 @@ async function fxGet(k,date){
  try{const ctl=new AbortController();setTimeout(()=>ctl.abort(),8000);const r=await fetch(`https://api.frankfurter.dev/v1/${d===today()?'latest':d}?from=${base}&to=INR`,{signal:ctl.signal,cache:'no-store'});const j=await r.json();let v=num(j?.rates?.INR);
   if(v>0){if(PEG[k])v=v/PEG[k];v=Math.round(v*10000)/10000;fxCache[key]=v;try{localStorage.setItem('sc.fx',JSON.stringify(fxCache))}catch(e){}return v}}catch(e){}
  return null}
+/* whether a paper in another currency shows the exchange rate and the INR value (k: 'lFx' bills, 'lFxR' receipts): what was chosen for that paper, else for its client, else in Settings. Kept with the paper */
+const fxOn=(r,k)=>(r.fxp||r.to?.fxp||{...LDEF,...r.from}[k])!=='0';
+const fxDef=(c,k)=>(profOf(c)?.fxp||B()[k]||'1')!=='0';
 /* fetch today's rate once a day for every currency in use, so Dashboard totals in INR stay current */
 async function fxWarm(){const ks=[...new Set(profiles.map(p=>String(p.cur||'').toUpperCase()).filter(k=>CURS[k]&&k!=='INR'))].filter(k=>!fxCache[k+'|'+today()]);if(!ks.length||fxWarm.busy)return;fxWarm.busy=true;let got=false;for(const k of ks)if(await fxGet(k,today()))got=true;fxWarm.busy=false;if(got)render()}
 const curOpts=sel=>Object.entries(CURS).map(([k,v])=>`<option value="${k==='INR'?'':k}"${(sel||'INR')===k?' selected':''}>${k} – ${v[3]}${k==='INR'?' (default)':''}</option>`).join('');
@@ -85,7 +88,7 @@ function openBill(client,o={}){
  const same=n=>cs.find(x=>x.toLowerCase()===(n||'').trim().toLowerCase());
  $('#bclient').innerHTML=cs.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('');$('#bclient').value=client&&cs.includes(client)?client:same(client)||same(raiseAll().l.find(r=>r.ready)?.c)||cs[0];
  const b=B();
- draftQ=null;$('#bdraft').classList.add('hide');$('#bkind').value='all';$('#bno').value=nextNo();$('#bfx').value='';$('#bfx').dataset.t='';bfxFor='';$('#bdate').value=today();$('#bnotes').value=b.billNote||'';
+ draftQ=null;$('#bdraft').classList.add('hide');$('#bkind').value='all';$('#bno').value=nextNo();$('#bfx').value='';$('#bfx').dataset.t='';bfxFor='';$('#bfxp').dataset.t='';$('#bdate').value=today();$('#bnotes').value=b.billNote||'';
  $('#bmode').value=b.billMode;$('#bshow').checked=!!b.billShow;$('#bdocs').checked=!!b.billDocs;
  $('#btype').value=b.gstReg?'tax':'invoice';$('#bgst').value=b.gstRate||'18';
  $('#bgo').textContent='Create bill (PDF)';
@@ -195,7 +198,7 @@ function bbuild(){
 }
 /* exchange rate for a bill in another currency: that day's rate, which you can change (for example to your bank's rate) */
 let bfxFor='';
-function bfxShow(x){$('#bfxrow').classList.toggle('hide',!x.exp);if(!x.exp)return;$('#bfxl').textContent=`Exchange rate on the bill date (1 ${x.cur} in INR)`;const r=num($('#bfx').value);$('#bfxh').textContent=r?`${x.cur} ${fmtIn(x.total,x.cur)} ≈ ₹${inr(x.total*r)}`:'Getting the rate… you can also type it.';
+function bfxShow(x){$('#bfxrow').classList.toggle('hide',!x.exp);$('#bfxpl').classList.toggle('hide',!x.exp);if(!x.exp)return;if(!$('#bfxp').dataset.t)$('#bfxp').checked=fxDef(x.c,'lFx');$('#bfxl').textContent=`Exchange rate on the bill date (1 ${x.cur} in INR)`;const r=num($('#bfx').value);$('#bfxh').textContent=r?`${x.cur} ${fmtIn(x.total,x.cur)} ≈ ₹${inr(x.total*r)}`:'Getting the rate… you can also type it.';
  const want=x.cur+'|'+($('#bdate').value||today());if(bfxFor!==want&&!$('#bfx').dataset.t){bfxFor=want;fxGet(x.cur,$('#bdate').value||today()).then(v=>{if(bfxFor!==want||$('#bfx').dataset.t)return;$('#bfx').value=v?String(v):'';if(!v)$('#bfxh').textContent='Couldn’t get the rate (offline?). Type it from your bank or Google.';else bfxShow(bbuild())})}}
 function bcalc(){
  const rk=$('#bkind').value==='reimb',ex=curOf($('#bclient').value)!=='INR';$('#btypel').classList.toggle('hide',rk||ex);$('#bgstl').classList.toggle('hide',rk||ex||$('#btype').value!=='tax');

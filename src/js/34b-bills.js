@@ -37,7 +37,7 @@ function billRow(i){const st=billState(i),go=billStep(i,st),on=live(i),b=(k,t,c=
 document.addEventListener('click',e=>document.querySelectorAll('details.more[open]').forEach(d=>{if(!d.contains(e.target)||e.target.closest('.more>div'))d.open=false}));
 
 /* Details that were corrected after a bill was made. A bill that was not sent yet can take them over: its number, dates, work and amounts stay, the PDF is made again */
-const OWNK=['legal','address','city','state','pin','country','phone','email','pan','gstin','bankName','accNo','bank','ifsc','swift','upi'],TOK=['billName','contact','address','city','state','pin','country','phone','email','gstin','pan'];
+const OWNK=['legal','address','city','state','pin','country','phone','email','pan','gstin','bankName','accNo','bank','ifsc','swift','upi'],TOK=['billName','contact','address','city','state','pin','country','phone','email','gstin','pan','fxp'];
 const canRenew=i=>live(i)&&!i.sent&&!i.filed&&!!i.from&&!!(i.jobIds?.length||i.monthKeys?.length);
 const oldDetails=i=>{const b=B(),p=profOf(i.client),ne=(x,y,k)=>String(x?.[k]||'').trim()!==String(y?.[k]||'').trim();return OWNK.some(k=>ne(i.from,b,k))||!!p&&TOK.some(k=>ne(i.to,p,k))};
 /* the same for the layout. A bill from before there was a choice has the standard one */
@@ -85,13 +85,13 @@ $('#sndok').addEventListener('click',async()=>{const was=sndBill()?.sent;await s
 
 async function makeCreditNote(i,amount,reason,full){
  const k=r2(amount/i.total),b=B(),scale=v=>r2(num(v)*k);
- const cn={...(i.cur?{cur:i.cur,fx:i.fx,export:true}:{}),kind:'cn',id:uid(),no:nextNo('cn',today()),date:today(),ref:i.no,refId:i.id,client:i.client,from:bizNow(),to:i.to,biz,mode:'summary',tax:i.tax,g:i.g,intra:i.intra,
+ const cn={...(i.cur?{cur:i.cur,fx:i.fx,export:true}:{}),...(i.fxp?{fxp:i.fxp}:{}),kind:'cn',id:uid(),no:nextNo('cn',today()),date:today(),ref:i.no,refId:i.id,client:i.client,from:bizNow(),to:i.to,biz,mode:'summary',tax:i.tax,g:i.g,intra:i.intra,
   lines:[{desc:`Credit against invoice ${i.no} dated ${fmt(i.date)}`,detail:reason,qty:1,unit:'lot',rate:scale(i.sub),amount:scale(i.sub)},...(i.reimb?[{desc:'Reimbursable expenses credited',detail:'',qty:1,unit:'lot',rate:scale(i.reimb),amount:scale(i.reimb),reimb:true}]:[])],
   sub:scale(i.sub),reimb:scale(i.reimb),cgst:scale(i.cgst),sgst:scale(i.sgst),igst:scale(i.igst),round:0,total:r2(amount),received:0,balance:0,jobIds:[],monthKeys:[],notes:reason,created:Date.now(),by:me};
  cn.file=(cn.no+' '+i.client).replace(/[^\w\- ]+/g,'').replace(/\s+/g,'-')+'.pdf';
   await libs();{const sg=await askSig('credit note '+cn.no);pdfSig=sg||null;if(sg)cn.signed=true}try{await saveFile('invoices',cn.file,invoicePdf(cn,await logoData()).output('datauristring').split(',')[1])}finally{pdfSig=null}
  const ch={inv:{add:cn,patch:full?{id:i.id,creditedFull:cn.no}:{id:i.id,credited:r2(num(i.credited)+amount)}}};
-  if(!full){const rc={...(i.cur?{cur:i.cur,fx:i.fx}:{}),id:uid(),no:nextRc(),date:today(),client:i.client,amount:r2(amount),mode:'Credit note',ref:cn.no,note:'Credit note '+cn.no+' against '+i.no,allocs:[],from:bizNow(),to:i.to,biz,by:me,created:Date.now()};
+  if(!full){const rc={...(i.cur?{cur:i.cur,fx:i.fx}:{}),...(i.fxp?{fxp:i.fxp}:{}),id:uid(),no:nextRc(),date:today(),client:i.client,amount:r2(amount),mode:'Credit note',ref:cn.no,note:'Credit note '+cn.no+' against '+i.no,allocs:[],from:bizNow(),to:i.to,biz,by:me,created:Date.now()};
   let left=r2(amount);{const d=gstOpen(i.client).find(x=>x.i.id===i.id)?.due||0,a=r2(Math.min(left,d,billGst(cn)));if(a>0.009){rc.allocs.push({k:'gst',id:i.id,amt:a,label:'GST on credit note '+cn.no});left=r2(left-a)}}for(const id of i.jobIds||[]){const s=shoots.find(x=>x.id===id);if(!s)continue;const d=r2(Math.max(0,jobTotal(s)-num(s.got))),a=r2(Math.min(left,d));if(a>0.009){rc.allocs.push({k:'adv',j:id,amt:a,label:'Credit note '+cn.no,jobLabel:fmt(s.date)+' · '+(s.project||workLabel(s))});left=r2(left-a)}}
   if(left>0.009)rc.allocs.push({k:'cr',amt:left,label:'Client credit from '+cn.no});
   const ap=applyAlloc(rc,1);ch.jobs=ap.jobs;ch.monthsSet=ap.months;ch.rcpt={add:rc}}

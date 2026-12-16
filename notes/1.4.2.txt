@@ -1,0 +1,3 @@
+- Choose whether the exchange rate and INR value are printed on bills, credit notes and receipts in another currency: for everyone in Settings, "Bill layout", for one client in the client's profile, or with the tick on one bill or receipt.
+- A receipt or staff payment saved without a PDF now has a "Make PDF" button.
+- Settings, "Look": choose a colour for the side menu and for the boxes, on each Mac. Boxes also follow a chosen background colour instead of staying black.

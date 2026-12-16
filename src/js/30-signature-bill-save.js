@@ -63,7 +63,7 @@ function invoicePdf(inv,logo,imgs){
  const due=quote?r2(inv.total*num(inv.adv)/100):inv.received?inv.balance:inv.total;let qr=null;const wide=()=>W-80-(qr&&qr.p===page()&&y<qr.y?qr.w:0);
  const code=()=>{if(K==='INR'&&!cn&&!inv.cancelled&&b.upiQr&&b.upi&&due>0.009&&window.qrcode)try{need(130);const q=qrcode(0,'M');q.addData(`upi://pay?pa=${encodeURIComponent(b.upi)}&pn=${encodeURIComponent(b.legal||inv.biz)}&am=${due.toFixed(2)}&cu=INR&tn=${encodeURIComponent(inv.no)}`);q.make();const n=q.getModuleCount(),sz=104,c=sz/n,x0=W-40-sz;doc.setFillColor(21,22,26);for(let r=0;r<n;r++)for(let k=0;k<n;k++)if(q.isDark(r,k))doc.rect(x0+k*c,y+r*c,c,c,'F');
   const t=T(`Scan to pay ${quote?'advance ':''}Rs. ${inr(due)} by UPI`);doc.setFont('helvetica','bold');doc.setFontSize(8.5);doc.setTextColor(95);doc.text(t,W-40,y+sz+11,{align:'right'});qr={p:page(),y:y+sz+22,w:Math.max(sz,doc.getTextWidth(t))+16}}catch(e){}
-  if(K!=='INR'&&!quote)sec('Export of services',[b.gstReg?`Supply meant for export of services under LUT without payment of IGST${b.lut?' (LUT ARN '+b.lut+')':''}.`:'Export of services.',num(inv.fx)?`Exchange rate on ${fmt(inv.date)}: 1 ${K} = INR ${num(inv.fx)} · value INR ${inr(inv.total*num(inv.fx))}`:''])};
+  if(K!=='INR'&&!quote)sec('Export of services',[b.gstReg?`Supply meant for export of services under LUT without payment of IGST${b.lut?' (LUT ARN '+b.lut+')':''}.`:'Export of services.',num(inv.fx)&&fxOn(inv,'lFx')?`Exchange rate on ${fmt(inv.date)}: 1 ${K} = INR ${num(inv.fx)} · value INR ${inr(inv.total*num(inv.fx))}`:''])};
  /* one text, line by line: narrower beside the QR code, and on to the next page when this one is full */
  const put=(t,x=40,off=0)=>{let l=doc.splitTextToSize(t,wide()-off);while(l.length){if(y>H-52){doc.addPage();y=50}const w=wide();doc.text(l.shift(),x,y);y+=13*z;if(l.length&&wide()!==w)l=doc.splitTextToSize(l.join(' '),wide()-off)}};
  const sec=(t,lines)=>{lines=lines.filter(Boolean);if(!lines.length)return;need((18+lines.length*13)*z);font('bolditalic',10);ink();doc.text(T(t),40,y);y+=15*z;font('normal',9.5);grey();lines.forEach(l=>put(T(l)));y+=10};
@@ -95,7 +95,7 @@ function invoicePdf(inv,logo,imgs){
 function billRecord(){
  const x=bbuild(),no=$('#bno').value.trim(),b=B();
  const inv={kind:x.kind,docs:x.docs.map(({name,file,type,label})=>({name,file,type,label})),id:uid(),no,date:$('#bdate').value||today(),due:$('#bdue').value,client:x.c,from:bizNow(),to:x.prof?{...x.prof}:{name:x.c},biz,
-  ...(x.exp?{cur:x.cur,fx:num($('#bfx').value)||fxLast(x.cur)||0,export:true}:{}),mode:x.mode,tax:x.tax,g:x.g,intra:x.intra,lines:x.lines,sub:x.sub,reimb:x.reimb,cgst:x.cgst,sgst:x.sgst,igst:x.igst,round:x.round,total:x.total,received:x.received,balance:x.balance,
+  ...(x.exp?{cur:x.cur,fx:num($('#bfx').value)||fxLast(x.cur)||0,export:true,...($('#bfxp').dataset.t?{fxp:$('#bfxp').checked?'1':'0'}:{})}:{}),mode:x.mode,tax:x.tax,g:x.g,intra:x.intra,lines:x.lines,sub:x.sub,reimb:x.reimb,cgst:x.cgst,sgst:x.sgst,igst:x.igst,round:x.round,total:x.total,received:x.received,balance:x.balance,
   jobIds:x.jobIds,monthKeys:x.monthKeys,period:{from:$('#bfrom').value,to:$('#bto').value},notes:$('#bnotes').value.trim(),created:Date.now(),by:me};
  inv.file=(no+' '+x.c).replace(/[^\w\- ]+/g,'').replace(/\s+/g,'-')+'.pdf';
  return inv;

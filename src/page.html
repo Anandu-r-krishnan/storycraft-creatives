@@ -15,15 +15,21 @@ function ownColour(){const R=document.documentElement,d=R.dataset,s=R.style,hex=
  const mix=(a,b,t)=>a.map((v,i)=>Math.round(v+(b[i]-v)*t)),css=a=>`rgb(${a.join(' ')})`,W=[255,255,255],K=[0,0,0];
  /* mixed towards black or white until it stands out from what is behind it */
  const fit=(c,to,behind)=>{let a=c,t=0;while(far(a,behind)<4.5&&t<1){t+=.05;a=mix(c,to,t)}return css(a)};
- ['--brand','--acc','--brand-ink','--on-acc','--bg','--surf','--soft','--line','--ink','--mute','color-scheme'].forEach(k=>s.removeProperty(k));
+ ['--side','--side-ink','--side-mute','--side-line','--side-soft','--box','--box-ink','--box-mute','--box-soft','--box-line','--box-scheme','--brand','--acc','--brand-ink','--on-acc','--bg','--surf','--soft','--line','--ink','--mute','color-scheme'].forEach(k=>s.removeProperty(k));
  const acc=hex(d.accent),bg=hex(d.bg),ink=hex(d.ink),dark=bg&&lum(bg)<.18,end=dark?W:K;
  let soft;if(bg){soft=mix(bg,end,.07);s.setProperty('color-scheme',dark?'dark':'light');
   s.setProperty('--bg',css(bg));s.setProperty('--surf',css(mix(bg,W,dark?.04:.55)));s.setProperty('--soft',css(soft));s.setProperty('--line',css(mix(bg,end,.17)))}
  /* the lightest and the darkest that stands behind text: of the chosen background, else of each of the two standard ones */
  const L=bg?lum(dark?soft:bg):.85,D=bg?L:.013,both=(c,mute)=>{const one=(to,behind,surf)=>fit(mute?mix(c,surf,.3):c,to,behind);return bg?one(end,L,bg):`light-dark(${one(K,L,W)},${one(W,D,K)})`};
  if(ink||bg){const std=dark?[236,238,242]:[18,22,28];s.setProperty('--ink',both(ink||std,false));s.setProperty('--mute',both(ink||std,true))}
+ /* the side menu and the boxes: the text on each is light or dark to suit its own colour */
+ const on=(c,n)=>{const dk=lum(c)<.18,to=dk?W:K,soft=mix(c,to,.07),ink=dk?[236,238,242]:[18,22,28];s.setProperty(n+'-soft',css(soft));s.setProperty(n+'-line',css(mix(c,to,.17)));s.setProperty(n+'-ink',fit(ink,to,soft));s.setProperty(n+'-mute',fit(mix(ink,c,.3),to,soft));return dk};
+ const side=hex(d.side),box=hex(d.box);
+ if(side){s.setProperty('--side',css(side));on(side,'--side')}
+ if(box){s.setProperty('--box',css(box));s.setProperty('--box-scheme',on(box,'--box')?'dark':'light')}
+ else if(bg)s.setProperty('--box',css(mix(bg,W,dark?.04:.55)));
  if(acc){s.setProperty('--brand',d.accent);s.setProperty('--acc',acc.join(' '));s.setProperty('--on-acc',lum(acc)<.2?'#fff':'#04191c');s.setProperty('--brand-ink',both(acc,false))}}
-try{const d=document.documentElement.dataset,g=k=>localStorage.getItem("pp."+k);d.theme=g("theme")||"dark";for(const k of["accent","bg","ink","size"])if(g(k))d[k]=g(k);ownColour()}catch(e){}</script>
+try{const d=document.documentElement.dataset,g=k=>localStorage.getItem("pp."+k);d.theme=g("theme")||"dark";for(const k of["accent","bg","ink","side","box","size"])if(g(k))d[k]=g(k);ownColour()}catch(e){}</script>
 <style>
 @@css/app.css@@
 </style>

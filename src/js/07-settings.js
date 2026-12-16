@@ -6,12 +6,12 @@ $('#themes').addEventListener('click',e=>{const b=e.target.closest('[data-th]');
 setTheme(document.documentElement.dataset.theme||'dark');
 /* colour and text size of the app, kept on this Mac like the theme. '' is the standard; a colour of one’s own is kept as #rrggbb; also for the text (ink) and the background (bg) */
 function setLook(k,v){const d=document.documentElement.dataset;try{v?localStorage.setItem('pp.'+k,v):localStorage.removeItem('pp.'+k)}catch(e){}if(v)d[k]=v;else delete d[k];drawLook()}
-function drawLook(){const d=document.documentElement.dataset,a=d.accent||'',own=a[0]==='#';ownColour();for(const k of['ink','bg']){const v=d[k]||'',i=$('#'+k+'any');i.parentElement.classList.toggle('on',!!v);i.value=v||({ink:['#12161c','#eceef2'],bg:['#f4f6f8','#0b0d10']})[k][getComputedStyle(document.documentElement).colorScheme==='light'||d.theme==='light'?0:1];$(`#${k}s [data-own]`).setAttribute('aria-pressed',!v)}
+function drawLook(){const d=document.documentElement.dataset,a=d.accent||'',own=a[0]==='#';ownColour();for(const k of['ink','bg','side','box']){const v=d[k]||'',i=$('#'+k+'any');i.parentElement.classList.toggle('on',!!v);i.value=v||({ink:['#12161c','#eceef2'],bg:['#f4f6f8','#0b0d10'],side:['#0f1216','#07080a'],box:['#ffffff','#13161b']})[k][getComputedStyle(document.documentElement).colorScheme==='light'||d.theme==='light'?0:1];$(`#${k}s [data-own]`).setAttribute('aria-pressed',!v)}
  $('#accany').parentElement.classList.toggle('on',own);
  $('#accany').value=own?a:getComputedStyle(document.documentElement).getPropertyValue('--brand').trim();document.querySelectorAll('#accs [data-ac]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.ac===(d.accent||'')));document.querySelectorAll('#sizes [data-sz]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.sz===(d.size||'')))}
 $('#accs').addEventListener('click',e=>{const b=e.target.closest('[data-ac]');if(b)setLook('accent',b.dataset.ac)});
 $('#accany').addEventListener('input',e=>setLook('accent',e.target.value));
-for(const k of['ink','bg']){$('#'+k+'any').addEventListener('input',e=>setLook(k,e.target.value));$(`#${k}s [data-own]`).addEventListener('click',()=>setLook(k,''))}
+for(const k of['ink','bg','side','box']){$('#'+k+'any').addEventListener('input',e=>setLook(k,e.target.value));$(`#${k}s [data-own]`).addEventListener('click',()=>setLook(k,''))}
 $('#sizes').addEventListener('click',e=>{const b=e.target.closest('[data-sz]');if(b)setLook('size',b.dataset.sz)});drawLook();
 let setSec='biz';
 $('#snav').innerHTML=SETS.map(([g,l])=>`<div><b>${g}</b>${l.map(([k,n])=>`<button type="button" data-sk="${k}">${n}</button>`).join('')}</div>`).join('');

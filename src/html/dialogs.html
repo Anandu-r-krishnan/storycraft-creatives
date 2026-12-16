@@ -143,6 +143,8 @@
    <div class="opt"><span>Colour</span><div class="fil" id="accs"><button type="button" data-ac="">Teal</button><button type="button" data-ac="blue">Blue</button><button type="button" data-ac="violet">Violet</button><button type="button" data-ac="pink">Pink</button><button type="button" data-ac="green">Green</button><button type="button" data-ac="grey">Grey</button><label class="anyc"><input type="color" id="accany" value="#4db6c4">Any colour</label></div></div>
    <div class="opt"><span>Text colour</span><div class="fil" id="inks"><button type="button" data-own="">Standard</button><label class="anyc"><input type="color" id="inkany" value="#12161c">Any colour</label></div></div>
    <div class="opt"><span>Background</span><div class="fil" id="bgs"><button type="button" data-own="">Standard</button><label class="anyc"><input type="color" id="bgany" value="#0b0d10">Any colour</label></div></div>
+   <div class="opt"><span>Side menu</span><div class="fil" id="sides"><button type="button" data-own="">Standard</button><label class="anyc"><input type="color" id="sideany" value="#07080a">Any colour</label></div></div>
+   <div class="opt"><span>Boxes</span><div class="fil" id="boxs"><button type="button" data-own="">Standard</button><label class="anyc"><input type="color" id="boxany" value="#13161b">Any colour</label></div></div>
    <div class="opt"><span>Text size</span><div class="fil" id="sizes"><button type="button" data-sz="small">Small</button><button type="button" data-sz="">Normal</button><button type="button" data-sz="large">Large</button><button type="button" data-sz="larger">Larger</button></div></div>
    <p class="hint">Auto follows your Mac’s light or dark setting. With your own background, light or dark follows that colour. A text colour that would be hard to read is made lighter or darker. In a small window the text grows less, so that everything still fits.</p>
    <b class="sub">On all your Macs</b>
@@ -187,6 +189,9 @@
     </div>
     <div class="ordg ord3"><div><b class="sub">Your details</b><input type="hidden" id="s_lMine"><div data-ord="lMine"></div></div><div><b class="sub">The client’s details</b><input type="hidden" id="s_lTheirs"><div data-ord="lTheirs"></div></div><div><b class="sub">Columns</b><input type="hidden" id="s_lCols"><div data-ord="lCols"></div></div></div>
     <div><b class="sub">Below the table, in this order</b><input type="hidden" id="s_lBlocks"><div data-ord="lBlocks"></div></div>
+    <b class="sub">Exchange rate, on papers in another currency</b>
+    <div class="row"><label>On bills and credit notes<select id="s_lFx"><option value="1">Print the rate and INR value</option><option value="0">Don’t print</option></select></label><label>On receipts<select id="s_lFxR"><option value="1">Print the rate and INR value</option><option value="0">Don’t print</option></select></label></div>
+    <p class="hint">A client’s profile, or the tick on one bill or receipt, can say otherwise.</p>
     <label class="chk"><input type="checkbox" id="s_lSign"> Place for a signature on bills without GST too</label>
     <label class="chk"><input type="checkbox" id="s_lFootOn"> Small line at the bottom of every page</label>
     <details class="fold" id="lwords"><summary><b>Change the words</b><span class="hint">titles, headings, closing line</span></summary><div class="fmb">
@@ -423,6 +428,7 @@
   <fieldset><legend>Currency</legend>
    <label>Currency for this client<select id="c_cur"></select></label>
    <p class="hint" id="c_curh">Rupees unless you choose another. This client’s jobs, bills and receipts are in this currency; Dashboard totals are converted to INR at that day’s rate.</p>
+   <label id="c_fxpl">Exchange rate on this client’s bills and receipts<select id="c_fxp"><option value="">As in Settings</option><option value="1">Print it, with the INR value</option><option value="0">Don’t print it</option></select></label>
   </fieldset>
   <fieldset><legend>Default payment</legend>
    <div class="row3">
@@ -481,6 +487,7 @@
   <label>Notes on the bill<textarea id="bnotes" rows="2"></textarea></label>
   <label class="chk hide" id="bdocsl"><input type="checkbox" id="bdocs" checked> Attach receipt images to the bill PDF</label>
   <div class="row hide" id="bfxrow"><label><span id="bfxl">Exchange rate on the bill date (1 USD in INR)</span><input id="bfx" inputmode="decimal" placeholder="e.g. 92.40"></label><p class="hint" id="bfxh" style="align-self:end"></p></div>
+  <label class="chk hide" id="bfxpl"><input type="checkbox" id="bfxp" checked> Print the exchange rate and INR value on this bill</label>
   <div id="bstbox" class="hide"><label><span id="bstt">Client’s state</span><select id="bstsel"></select></label><p class="hint">Needed for a tax invoice: it decides between CGST + SGST and IGST. It is saved in the client’s profile.</p></div>
   <div class="bsum" id="bsum"></div>
   <div class="fa"><button type="button" class="close">Cancel</button><button type="button" id="bprev">Preview</button><button type="submit" class="primary" id="bgo">Create bill (PDF)</button></div>
@@ -606,6 +613,7 @@
   <p class="hint"><button type="button" class="sm" id="rcfull">Pay the ticked items in full</button></p>
   <p class="hint" id="rcinfo"></p>
   <div class="row"><label>Receipt number<input id="rcno"></label><label>Note on the receipt<input id="rcnote"></label></div>
+  <label class="chk hide" id="rcfxpl"><input type="checkbox" id="rcfxp" checked> Print the exchange rate and INR value on this receipt</label>
   <label class="chk"><input type="checkbox" id="rcpdf" checked> Create a receipt PDF for the client</label>
   <div class="fa"><button type="button" class="close">Cancel</button><button type="submit" class="primary" id="rcgo">Save receipt</button></div>
  </form>

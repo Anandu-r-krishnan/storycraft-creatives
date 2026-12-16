@@ -1,7 +1,7 @@
 /* ---------- what can be chosen in Settings ----------
    Each choice is one key of the business details, so both Macs share it, and a change on one Mac does not undo a change on the other.
    l…: how bills look. A bill keeps a copy of these, so it always looks as it did when it was made. A bill from before these choices has none of them and gets the standard look below, never the one of today. */
-const LDEF={lHead:'plain',lLogo:'left',lLogoH:'normal',lFont:'helvetica',lSize:'normal',lTable:'grid',lCols:'',lMine:'',lTheirs:'',lFirst:'from',lBlocks:'',lSign:'',lFootOn:'1',lFoot:'',lTitle:'',lRTitle:'',lQTitle:'',lNoT:'',lFromT:'',lToT:'',lDescT:'',lBankT:'',lTermsT:'',lNotesT:'',lThanks:'',lSignT:''};
+const LDEF={lFx:'1',lFxR:'1',lHead:'plain',lLogo:'left',lLogoH:'normal',lFont:'helvetica',lSize:'normal',lTable:'grid',lCols:'',lMine:'',lTheirs:'',lFirst:'from',lBlocks:'',lSign:'',lFootOn:'1',lFoot:'',lTitle:'',lRTitle:'',lQTitle:'',lNoT:'',lFromT:'',lToT:'',lDescT:'',lBankT:'',lTermsT:'',lNotesT:'',lThanks:'',lSignT:''};
 /* choices about the app itself. No bill or receipt keeps them */
 const ADEF={billMode:'detail',billShow:'1',billDocs:'1',billDays:'',billNote:'',quoteNote:'',billOpen:'1',billSend:'1',rcPrefix:'RC-',pvPrefix:'PV-',cnPrefix:'CN-',rbPrefix:'RB-',
  mBill:'',mBillS:'',mCn:'',mRem:'',mRemS:'',mRem1:'',mRem2:'',mRem3:'',

@@ -218,6 +218,8 @@ $('#spfrm').addEventListener('submit',async e=>{
   if(!await commit({jobs,monthsSet:mset,spay:{add:v,del:old?.id}}))return;spEdit=null;
   /* a salary slip doesn't list salary for months after its own as still to be paid */
   v.owed=r2(staffDue(name).filter(x=>!(v.doc==='slip'&&x.k==='sal'&&x.id.split('|')[1]>spMonths(v).at(-1))).reduce((a,x)=>a+x.amt,0));
+  /* kept without a document too, for one made later */
+  await commit({spay:{patch:{id:v.id,owed:v.owed}}});
   if($('#spdoc').value){
    await libs();v.file=((v.doc==='slip'?'Salary slip '+spMonths(v).join(' ')+' ':'')+v.no+' '+name).replace(/[^\w\- ]+/g,'').replace(/\s+/g,'-')+'.pdf';
    const ox=await askExport(v.doc==='slip'?'slip':'voucher',(v.doc==='slip'?'Salary slip ':'Payment voucher ')+v.no+' · '+name);if(!ox){$('#spdlg').close();toast(`Paid ${name} ${inr(amount)} (${v.no}). No document made: use Voucher or Salary slip in the list.`);return}
@@ -232,7 +234,7 @@ $('#spfrm').addEventListener('submit',async e=>{
 let spArmed=null;
 function drawStaffPays(){
  const e=$('#spays'),l=staffPays.slice().sort((a,b)=>(b.date+b.no).localeCompare(a.date+a.no)).slice(0,30);
- e.innerHTML=`<div class="ch"><h2>Staff payments</h2><button type="button" class="primary" id="spnew">Pay staff</button></div>`+(l.length?`<div class="scroll"><table class="stack"><thead><tr><th>Voucher</th><th>Date</th><th>Paid to</th><th>For</th><th class="n">Amount</th><th></th></tr></thead><tbody>${l.map(v=>`<tr><td>${esc(v.no)}</td><td>${esc(fmt(v.date))}</td><td>${esc(v.name)}</td><td>${esc(v.items.map(x=>x.label.split(' · ')[0]).join(', ')||v.adjNote||'Adjustment')}</td><td class="n">${esc(inr(v.amount))}</td><td class="ta"><button type="button" class="sm" data-vk="voucher" data-id="${esc(v.id)}">Voucher</button><button type="button" class="sm" data-vk="slip" data-id="${esc(v.id)}">Salary slip</button><button type="button" class="sm" data-ve="${esc(v.id)}">Edit</button><button type="button" class="sm ghost" data-vd="${esc(v.id)}">${spArmed===v.id?'Tap again':'Undo'}</button></td></tr>`).join('')}</tbody></table></div>`:'<p class="hint">No staff payments yet.</p>');
+ e.innerHTML=`<div class="ch"><h2>Staff payments</h2><button type="button" class="primary" id="spnew">Pay staff</button></div>`+(l.length?`<div class="scroll"><table class="stack"><thead><tr><th>Voucher</th><th>Date</th><th>Paid to</th><th>For</th><th class="n">Amount</th><th></th></tr></thead><tbody>${l.map(v=>`<tr><td>${esc(v.no)}</td><td>${esc(fmt(v.date))}</td><td>${esc(v.name)}</td><td>${esc(v.items.map(x=>x.label.split(' · ')[0]).join(', ')||v.adjNote||'Adjustment')}</td><td class="n">${esc(inr(v.amount))}</td><td class="ta">${v.file?'':`<button type="button" class="sm primary" data-vk="${v.doc||'voucher'}" data-id="${esc(v.id)}">Make PDF</button>`}<button type="button" class="sm" data-vk="voucher" data-id="${esc(v.id)}">Voucher</button><button type="button" class="sm" data-vk="slip" data-id="${esc(v.id)}">Salary slip</button><button type="button" class="sm" data-ve="${esc(v.id)}">Edit</button><button type="button" class="sm ghost" data-vd="${esc(v.id)}">${spArmed===v.id?'Tap again':'Undo'}</button></td></tr>`).join('')}</tbody></table></div>`:'<p class="hint">No staff payments yet.</p>');
 }
 /* a voucher or a salary slip for any past staff payment, whichever was made at the time */
 async function printPay(v,kind){
@@ -247,7 +249,7 @@ async function printPay(v,kind){
  const name=((slip?'Salary slip '+spMonths(v).join(' ')+' ':'')+v.no+' '+v.name+(exAny(ox)?' with details':'')).replace(/[^\w\- ]+/g,'').replace(/\s+/g,'-')+'.pdf';
  await showPreview(pdf,`${v.no} · ${v.name} · ${what}`,async()=>{try{const path=await saveLocal('staff-payments',name,pdf.output('datauristring').split(',')[1]);
    if(!v.file&&!exAny(ox))await commit({spay:{patch:{id:v.id,file:name,...(slip?{doc:'slip',emp:x.emp,owed:x.owed}:{}),...(sg?{signed:true}:{})}}});
-   await desk.shell.openPath(path);toast('Saved in staff-payments')}catch(err){toast('Could not save: '+err.message)}},'Print from Preview with ⌘P, or save a copy with your other payment documents.');
+   if($('#pidlg').open)drawPaid();drawStaffPays();await desk.shell.openPath(path);toast('Saved in staff-payments')}catch(err){toast('Could not save: '+err.message)}},'Print from Preview with ⌘P, or save a copy with your other payment documents.');
 }
 $('#spays').addEventListener('click',async e=>{
  if(e.target.closest('#spnew'))return openStaffPay();

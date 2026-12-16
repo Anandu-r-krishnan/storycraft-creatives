@@ -8,11 +8,11 @@ function openReceipt(client,edit){
  const cs=clients();if(!cs.length){toast('Add a job or a client first.');return}
  $('#rcclient').innerHTML=cs.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('');
  if(client)$('#rcclient').value=client;
- $('#rcfx').value='';$('#rcfx').dataset.t='';rcfxFor='';
+ $('#rcfx').value='';$('#rcfx').dataset.t='';rcfxFor='';$('#rcfxp').dataset.t='';
  $('#rcdate').value=today();$('#rctds').value='';$('#rcamt').value='';$('#rcref').value='';$('#rcnote').value='';$('#rcno').value=nextRc();$('#rcpdf').checked=true;rcTouched=false;rcTdsAuto=false;$('#rcusecr').checked=false;rcEdit=null;
  $('#rcdlg h3').textContent=edit?'Edit receipt '+edit.no:'Record receipt';
  if(edit){const u=applyAlloc(edit,-1);rcEdit={r:edit,ov:{jobs:new Map(u.jobs.map(x=>[x.id,x.mine])),months:u.months}};
-  $('#rcclient').value=edit.client;$('#rcdate').value=edit.date;if(edit.fx){$('#rcfx').value=String(edit.fx);$('#rcfx').dataset.t='1'}$('#rcref').value=edit.ref||'';$('#rcnote').value=edit.note||'';$('#rcno').value=edit.no;$('#rcpdf').checked=!!edit.file;
+  $('#rcclient').value=edit.client;$('#rcdate').value=edit.date;if(edit.fx){$('#rcfx').value=String(edit.fx);$('#rcfx').dataset.t='1'}if(edit.fxp){$('#rcfxp').checked=edit.fxp==='1';$('#rcfxp').dataset.t='1'}$('#rcref').value=edit.ref||'';$('#rcnote').value=edit.note||'';$('#rcno').value=edit.no;$('#rcpdf').checked=!!edit.file;
   if(edit.mode!=='Client credit')$('#rcmode').value=edit.mode;}
  rcitems();
  if(edit){$('#rcusecr').checked=edit.mode==='Client credit';rcTouched=true;$('#rcamt').value=String(edit.amount);$('#rctds').value=edit.tds?String(edit.tds):'';$('#rcnote').value=(edit.note||'').replace(/\s*·?\s*TDS deducted by client: Rs\. [\d,.]+$/,'');
@@ -80,7 +80,7 @@ function rcVal(pk){const e=rcBox(pk),a=num(pk.querySelector('.pamt').value);retu
 const rcsel=()=>rcPicks().map(rcVal).filter(Boolean);
 /* receipts in another currency: the INR value uses that day's rate (editable, e.g. to match what your bank credited) */
 let rcfxFor='';
-function rcfxSync(){const c=$('#rcclient').value,k=curOf(c),on=k!=='INR';$('#rcfxrow').classList.toggle('hide',!on);if(!on)return;
+function rcfxSync(){const c=$('#rcclient').value,k=curOf(c),on=k!=='INR';$('#rcfxrow').classList.toggle('hide',!on);$('#rcfxpl').classList.toggle('hide',!on);if(!on)return;if(!$('#rcfxp').dataset.t)$('#rcfxp').checked=fxDef(c,'lFxR');
  $('#rcfxl').textContent=`Exchange rate on the receipt date (1 ${k} in INR)`;const r=num($('#rcfx').value),a=num($('#rcamt').value);
  $('#rcfxh').textContent=r?(a?`${k} ${fmtIn(a,k)} = ₹${inr(a*r)} received in INR`:`1 ${k} = ₹${r}`):'Getting the rate… you can also type it.';
  const want=k+'|'+($('#rcdate').value||today());if(rcfxFor!==want&&!$('#rcfx').dataset.t){rcfxFor=want;fxGet(k,$('#rcdate').value||today()).then(v=>{if(rcfxFor!==want||$('#rcfx').dataset.t)return;$('#rcfx').value=v?String(v):'';if(!v)$('#rcfxh').textContent='Couldn’t get the rate (offline?). Type it from your bank statement.';else rcfxSync()})}}
@@ -131,7 +131,7 @@ function receiptPdf(rc,logo){
   foot:[['Total received','',fm(rc.amount)]],footStyles:{fillColor:tint,textColor:[21,22,26],fontStyle:'bold',halign:'right'}});
  y=doc.lastAutoTable.finalY+20;doc.setFontSize(10);ink();
  if(rc.balance!=null){doc.setFont('helvetica','bold');doc.text(T(`Balance still due from ${rc.client}: ${K} ${fm(rc.balance)}`),40,y);y+=18}
- if(K!=='INR'&&num(rc.fx)){doc.setFont('helvetica','normal');grey();doc.text(T(`Exchange rate on ${fmt(rc.date)}: 1 ${K} = INR ${num(rc.fx)} · value INR ${inr(rc.amount*num(rc.fx))}`),40,y);y+=18}
+ if(K!=='INR'&&num(rc.fx)&&fxOn(rc,'lFxR')){doc.setFont('helvetica','normal');grey();doc.text(T(`Exchange rate on ${fmt(rc.date)}: 1 ${K} = INR ${num(rc.fx)} · value INR ${inr(rc.amount*num(rc.fx))}`),40,y);y+=18}
  if(rc.note){doc.setFont('helvetica','normal');grey();doc.splitTextToSize(T(rc.note),W-80).forEach(s=>{doc.text(s,40,y);y+=13});y+=6}
  doc.setFont('helvetica','bolditalic');doc.setFontSize(11);ink();doc.text(T(`Thank you for your payment!`),40,y+20);
  doc.setFont('helvetica','normal');doc.setFontSize(9.5);doc.text(T('For '+(b.legal||rc.biz)),W-40,y+20,{align:'right'});sigDraw(doc,W-40,y+24,130,28);doc.text('Authorised signatory',W-40,y+60,{align:'right'});
@@ -158,7 +158,7 @@ $('#rcfrm').addEventListener('submit',async e=>{
   if(old){const u=applyAlloc(old,-1);if(!await commit({jobs:u.jobs,monthsSet:u.months,rcpt:{del:old.id}}))return}
   const allocs=raw.map(a=>{const s=shoots.find(x=>x.id===a.j),it=a.k==='reel'?s?.reels?.find(r=>r.id===a.id):a.k==='exp'?s?.expenses?.find(x=>x.id===a.id):null;
    return {...a,label:a.k==='m'?'Monthly plan – '+mLabel(a.id.split('|')[1]):a.k==='reel'?it?.name:a.k==='exp'?'Expense: '+it?.type+(it?.desc?' – '+it.desc:''):a.k==='gst'?'GST on bill '+(invoices.find(i=>i.id===a.id)?.no||''):a.k==='cr'?(a.amt>0?'Client credit (kept for later)':'Paid from client credit'):s&&a.amt>=jobTotal(s)-num(s.got)-0.009?'Job balance':'Advance',jobLabel:s?fmt(s.date)+' · '+(s.project||workLabel(s)):''}});
-  const rc={...(rk!=='INR'?{cur:rk,fx:rfx||fxLast(rk)}:{}),id:old?.id||uid(),no,date:$('#rcdate').value||today(),client:c,amount:r2(amount-tds),tds:tds||undefined,mode:useCr?'Client credit':$('#rcmode').value,ref:$('#rcref').value.trim(),note:[$('#rcnote').value.trim().replace(/\s*·?\s*TDS deducted by client: Rs\. [\d,.]+$/,''),tds?`TDS deducted by client: Rs. ${inr(tds)}`:''].filter(Boolean).join(' · '),allocs,from:bizNow(),to:profOf(c)?{...profOf(c)}:{name:c},biz,by:me,created:old?.created||Date.now(),...(old?{edited:Date.now(),editedBy:me,history:[...(old.history||[]),{at:Date.now(),by:me,amount:old.amount,date:old.date,mode:old.mode,allocs:old.allocs}]}:{})};
+  const rc={...(rk!=='INR'?{cur:rk,fx:rfx||fxLast(rk),...($('#rcfxp').dataset.t?{fxp:$('#rcfxp').checked?'1':'0'}:{})}:{}),id:old?.id||uid(),no,date:$('#rcdate').value||today(),client:c,amount:r2(amount-tds),tds:tds||undefined,mode:useCr?'Client credit':$('#rcmode').value,ref:$('#rcref').value.trim(),note:[$('#rcnote').value.trim().replace(/\s*·?\s*TDS deducted by client: Rs\. [\d,.]+$/,''),tds?`TDS deducted by client: Rs. ${inr(tds)}`:''].filter(Boolean).join(' · '),allocs,from:bizNow(),to:profOf(c)?{...profOf(c)}:{name:c},biz,by:me,created:old?.created||Date.now(),...(old?{edited:Date.now(),editedBy:me,history:[...(old.history||[]),{at:Date.now(),by:me,amount:old.amount,date:old.date,mode:old.mode,allocs:old.allocs}]}:{})};
   const ap=applyAlloc(rc,1);
   if(!await commit({jobs:ap.jobs,monthsSet:ap.months,rcpt:{add:rc}}))return;
   rc.balance=clientBalance(c);
@@ -169,14 +169,18 @@ $('#rcfrm').addEventListener('submit',async e=>{
    await commit({rcpt:{patch:{id:rc.id,file:rc.file,balance:rc.balance,redo:false}}});
    desk.shell.openPath(path).catch(()=>{});
   }
+  /* kept without a PDF too, so that one made later says what was due that day */
+  else await commit({rcpt:{patch:{id:rc.id,balance:rc.balance}}});
   $('#rcdlg').close();toast(old?`Receipt ${rc.no} updated`:`Receipt ${rc.no} of ${money(amount,rc.cur)} recorded`);rcEdit=null;
  }catch(err){toast('Could not save the receipt: '+err.message)}
  finally{$('#rcgo').disabled=false}
 });
-$('#rcclient').addEventListener('change',()=>{rcTouched=false;rcTdsAuto=false;$('#rctds').value='';$('#rcfx').value='';$('#rcfx').dataset.t='';rcitems()});
+$('#bfxp').addEventListener('change',()=>$('#bfxp').dataset.t='1');
+$('#rcclient').addEventListener('change',()=>{rcTouched=false;rcTdsAuto=false;$('#rctds').value='';$('#rcfx').value='';$('#rcfx').dataset.t='';$('#rcfxp').dataset.t='';rcitems()});
 $('#rcdate').addEventListener('change',()=>{if(!$('#rcfx').dataset.t)$('#rcfx').value='';rcfxSync()});
 $('#rcfx').addEventListener('input',()=>{$('#rcfx').dataset.t=$('#rcfx').value?'1':'';rcfxSync()});
 $('#rcamt').addEventListener('input',rcfxSync);
+$('#rcfxp').addEventListener('change',()=>$('#rcfxp').dataset.t='1');
 $('#rcitems').addEventListener('change',e=>{const i=e.target;if(i.classList.contains('gamt'))return setTimeout(rcplan);if(i.type!=='checkbox')return;
  const own=i.classList.contains('bgc')?[...i.closest('.bg').querySelectorAll('.pick')]:[i.closest('.pick')];
  if(i.checked){let amt=r2(own.reduce((a,p)=>a+ +rcBox(p).dataset.due,0));if(rcTouched){const others=r2(rcPicks().filter(p=>!own.includes(p)).map(rcVal).reduce((a,x)=>a+(x?x.amt:0),0)),room=r2(num($('#rcamt').value)+num($('#rctds').value)-others);if(room>0.009)amt=Math.min(amt,room);else rcTouched=false/* typed amount used up: the amount grows with the new line */}rcShare(own,amt)}else own.forEach(p=>rcFill(p,false));
@@ -204,7 +208,7 @@ function drawPaid(){
  const l=L.filter(x=>(!ms.value||x.m===ms.value)&&(!cs.value||x.cat===cs.value)&&(!q||(x.label+' '+x.cat).toLowerCase().includes(q))).sort((a,b)=>(b.date||'').localeCompare(a.date||'')||a.label.localeCompare(b.label));
  const by={};for(const x of l)by[x.cat]=r2((by[x.cat]||0)+x.amt);
  paySum('#pisum',[['Total paid',r2(l.reduce((a,x)=>a+x.amt,0))],...Object.entries(by).map(([c,v])=>[c,v])]);
- $('#pilist').innerHTML=l.length?l.slice(0,400).map(x=>{const v=sp.get(x.label);return `<li${x.id?` data-id="${esc(x.id)}"`:''}><div><b>${esc(x.label)}</b><span class="hint">${esc(fmt(x.date))} · ${esc(x.cat)}</span></div><span class="amt">₹${esc(inr(x.amt))}</span>${v?`<span class="acts"><button type="button" class="sm" data-vk="voucher" data-id="${esc(v.id)}">Voucher</button><button type="button" class="sm" data-vk="slip" data-id="${esc(v.id)}">Salary slip</button></span>`:x.cat==='Business expenses'?`<span class="acts"><button type="button" class="sm" data-ce="${esc(x.id)}">Edit</button></span>`:''}</li>`}).join('')+(l.length>400?`<li><span class="hint">Showing the latest 400 of ${l.length}. Pick a month to see the rest.</span></li>`:''):'<li><span class="hint">No payments for this choice.</span></li>';
+ $('#pilist').innerHTML=l.length?l.slice(0,400).map(x=>{const v=sp.get(x.label);return `<li${x.id?` data-id="${esc(x.id)}"`:''}><div><b>${esc(x.label)}</b><span class="hint">${esc(fmt(x.date))} · ${esc(x.cat)}</span></div><span class="amt">₹${esc(inr(x.amt))}</span>${v?`<span class="acts">${v.file?'':`<button type="button" class="sm primary" data-vk="${v.doc||'voucher'}" data-id="${esc(v.id)}">Make PDF</button>`}<button type="button" class="sm" data-vk="voucher" data-id="${esc(v.id)}">Voucher</button><button type="button" class="sm" data-vk="slip" data-id="${esc(v.id)}">Salary slip</button></span>`:x.cat==='Business expenses'?`<span class="acts"><button type="button" class="sm" data-ce="${esc(x.id)}">Edit</button></span>`:''}</li>`}).join('')+(l.length>400?`<li><span class="hint">Showing the latest 400 of ${l.length}. Pick a month to see the rest.</span></li>`:''):'<li><span class="hint">No payments for this choice.</span></li>';
 }
 /* the Paid page at one payment: its month is chosen, so it is on the list however long that is */
 function showPaid(id,date){$('#paid').click();$('#piq').value='';$('#picat').value='';$('#pimon').value=mOf(date);drawPaid();focusRow(`#pilist [data-id="${CSS.escape(id)}"]`)}
@@ -216,7 +220,7 @@ function drawReceipts(){
  const fy=fyOf(today()),tds=r2(receipts.filter(r=>r.tds&&fyOf(r.date)===fy).reduce((a,r)=>a+num(r.tds),0));
  setTimeout(()=>{const h=$('#rclist');if(tds&&h&&!h.querySelector('.tdsl'))h.insertAdjacentHTML('afterbegin',`<li class="tdsl"><span class="hint">TDS deducted by clients in FY 20${fy}: <b>₹${esc(inr(tds))}</b>. Claim it in your income tax return (check Form 26AS).</span></li>`)},0);
  const l=receipts.slice().sort((a,b)=>(b.date+b.no).localeCompare(a.date+a.no));
- $('#rclist').innerHTML=l.length?l.map(r=>`<li><div><span><b>${esc(r.no)}</b> · ${clientLink(r.client)} · ${esc(money(r.amount,r.cur))}${r.cur?` <small class="hint">(₹${esc(inr(toInr(r.amount,r.cur,r.fx)))})</small>`:''} ${raiseChip(r.client)}</span><span class="hint">${esc(fmt(r.date))} · ${esc(r.mode)}${r.ref?' · '+esc(r.ref):''} · ${strike((r.allocs||[]).map(a=>a.label).join(', '))}</span></div><span class="acts">${r.file?`<button type="button" data-open="${esc(r.id)}">Open PDF</button>`:r.redo?`<button type="button" class="primary" data-redo="${esc(r.id)}">Make PDF</button>`:''}<button type="button" data-view="${esc(r.id)}">View</button><button type="button" data-edit="${esc(r.id)}">Edit</button><button type="button" data-del="${esc(r.id)}">${rArmed===r.id?'Tap again to undo':'Undo receipt'}</button></span></li>`).join(''):'<li><span class="hint">No receipts recorded yet.</span></li>';
+ $('#rclist').innerHTML=l.length?l.map(r=>`<li><div><span><b>${esc(r.no)}</b> · ${clientLink(r.client)} · ${esc(money(r.amount,r.cur))}${r.cur?` <small class="hint">(₹${esc(inr(toInr(r.amount,r.cur,r.fx)))})</small>`:''} ${raiseChip(r.client)}</span><span class="hint">${esc(fmt(r.date))} · ${esc(r.mode)}${r.ref?' · '+esc(r.ref):''} · ${strike((r.allocs||[]).map(a=>a.label).join(', '))}</span></div><span class="acts">${r.file?`<button type="button" data-open="${esc(r.id)}">Open PDF</button>`:`<button type="button"${r.redo?' class="primary"':''} data-redo="${esc(r.id)}">Make PDF</button>`}<button type="button" data-view="${esc(r.id)}">View</button><button type="button" data-edit="${esc(r.id)}">Edit</button><button type="button" data-del="${esc(r.id)}">${rArmed===r.id?'Tap again to undo':'Undo receipt'}</button></span></li>`).join(''):'<li><span class="hint">No receipts recorded yet.</span></li>';
 }
 $('#pays').addEventListener('click',()=>{if(!ready){toast('Connect to Google Drive first — see the box at the top.');return}drawReceipts();$('#pldlg').showModal()});
 $('#rcnew').addEventListener('click',()=>openReceipt());
