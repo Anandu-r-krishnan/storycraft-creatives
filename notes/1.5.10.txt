@@ -1,0 +1,2 @@
+- The Employee calendar and attendance in Team & pay is open when the page loads. Close folds it.
+- "✓ Mark attendance for a day" is now a highlighted button, so it stands apart from the small Mark buttons on each day.
