@@ -7,6 +7,7 @@ const raw=async(t,w='')=>{const id='t'+(++k)+w;await T.fs.writeFile(`${A}/in/${i
 const ask=async r=>{const id=await raw(JSON.stringify(r));return [...out(id),id]},closed=async q=>{for(let i=0;i<60&&$(q).open;i++)await Z(100);await Z(400)},opened=async q=>{for(let i=0;i<30&&!$(q).open;i++)await Z(50);await Z(80);return $(q).open};
 for(let i=0;i<40&&!T.files[A+'/SKILL.md'];i++)await Z(100);
 ok('the tool and the instructions are put in the folder',T.files[A+'/storycraft.sh'].d.startsWith('#!/bin/bash\n')&&T.files[A+'/SKILL.md'].d.startsWith('---\nname: storycraft\n'));
+ok('the instructions say to ask for all missing details first',T.files[A+'/SKILL.md'].d.includes('## Ask before you add')&&/\| Job \| client, date/.test(T.files[A+'/SKILL.md'].d));
 
 // jobs
 let r=await ask({by:'Claude',do:'job.add',client:'Agnt Client',date:d});eq('a client who is not there is refused',[r[0],/no client/.test(r[1])],['failed',true]);

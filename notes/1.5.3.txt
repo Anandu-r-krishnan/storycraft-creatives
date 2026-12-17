@@ -1,0 +1,2 @@
+- AI agents: before Claude adds a job, a bill, a quotation, a lead, a client, a payment or a reel plan, it asks for all missing details in one message instead of guessing.
+- To get this, open Settings, AI agents, click "Update the Claude skill", and start a new Claude chat. Do this on every Mac.
