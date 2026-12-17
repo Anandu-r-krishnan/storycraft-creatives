@@ -221,6 +221,7 @@
    <b class="sub">A new bill starts with</b>
    <div class="row"><label>How much detail<select id="s_billMode"><option value="detail">Detailed (each job and its reels)</option><option value="summary">Summary (totals only)</option><option value="amount">Amount only (no item counts)</option></select></label><label>Days to pay, for clients without their own<input id="s_billDays" type="number" min="0" placeholder="No due date on the bill"></label></div>
    <label class="chk"><input type="checkbox" id="s_billShow"> Show the reels delivered on the bill</label>
+   <label class="chk"><input type="checkbox" id="s_billWork"> Detailed bills: put the work details (dates, places, reels delivered) in an annexure page</label>
    <label class="chk"><input type="checkbox" id="s_billAnnex"> With reimbursable expenses: add an annexure page that lists them</label>
    <label class="chk"><input type="checkbox" id="s_billDocs"> With reimbursable expenses: attach their supporting documents (photos and PDFs)</label>
    <label>Payment terms (one per line)<textarea id="s_terms" rows="3"></textarea></label>
@@ -491,6 +492,7 @@
    <label>Layout<select id="bmode"><option value="detail">Detailed (each job and its reels)</option><option value="summary">Summary (totals only)</option><option value="amount">Amount only (no item counts)</option></select></label>
   </div>
   <label class="chk"><input type="checkbox" id="bshow" checked> Show the reels delivered on the bill</label>
+  <label class="chk hide" id="bworkl"><input type="checkbox" id="bwork"> Put the work details in an annexure page (each line on the bill keeps its name and date)</label>
   <label>Bill for<select id="bkind"><option value="all">Services and reimbursable expenses</option><option value="services">Services only</option><option value="reimb">Reimbursement only (separate expense bill)</option></select></label>
   <div class="chips" id="bpre"><button type="button" data-p="this">This month</button><button type="button" data-p="last">Last month</button><button type="button" data-p="next" title="Bill a monthly plan in advance">Next month</button><button type="button" data-p="year">This year</button><button type="button" data-p="all">All time</button></div>
   <div class="row"><label>From<input id="bfrom" type="date"></label><label>To<input id="bto" type="date"></label></div>
@@ -505,6 +507,7 @@
   <div class="hide" id="brei"><b class="sub">Reimbursable expenses</b>
    <label class="chk"><input type="checkbox" id="bannex"> Add an annexure page that lists each expense</label>
    <label class="chk" id="bdocsl"><input type="checkbox" id="bdocs" checked> <span>Attach the supporting documents as pages of the bill PDF</span></label>
+   <div id="bdocsp" class="bdocsp"></div>
    <p class="hint" id="bdocsh"></p>
    <div class="er" id="bxdocs" data-docs="[]" style="grid-template-columns:1fr;border:0;padding:0"><div class="edocs"><label class="attach"><input type="file" class="efile" multiple accept="image/*,application/pdf" hidden>📎 Add a document to this bill</label><span class="dl"></span></div></div>
   </div>

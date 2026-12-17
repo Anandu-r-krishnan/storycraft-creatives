@@ -1,0 +1,4 @@
+- Detailed bills can put the work details on an annexure page: tick "Put the work details in an annexure page" when you create or edit a bill. Each line on the bill keeps its name and date, and the annexure lists each job with its date, place and the reels delivered. It is off unless you tick it; Settings, Bills can turn it on for every new bill.
+- A bill with both annexures has "Annexure A: Work Details" and "Annexure B: Reimbursable Expenses". The expenses annexure now has capital letters in its title.
+- Each supporting document saved with the expenses of the jobs has its own tick in the bill window, so you can leave one out. You can still add a document to the bill itself.
+- AI agents can turn the work annexure on. Click "Update the Claude skill" in Settings, AI agents, on each Mac.

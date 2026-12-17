@@ -87,9 +87,17 @@ function invoicePdf(inv,logo,imgs){
  if((last||sign)&&sy===y&&y+(sign?50:10)>H-36){doc.addPage();y=sy=50}
  if(last){font('bolditalic',11);ink();const t=thanks(),w=sign?W/2-20:wide();doc.text(doc.getTextWidth(t)>w?doc.splitTextToSize(t,w):t,40,y+6)}
  if(sign){ink();font('normal',9.5);doc.text(own1,W-40,sy+6,{align:'right'});if(!inv.draft&&!quote)sigDraw(doc,W-40,sy+10,130,28);doc.text(own2,W-40,sy+46,{align:'right'})}
+ /* annexures. With both, the work details are Annexure A and the expenses Annexure B */
+ const ab=!!(inv.work?.length&&inv.annex?.length),annexHead=(t,l)=>{doc.addPage();font('bold',13);doc.setTextColor(...inkCol(tc));doc.text(`Annexure${ab?' '+l:''}: ${t}`,40,50);font('normal',9.5);grey();doc.text(doc.splitTextToSize(T(`To ${rb?'bill':'invoice'} ${inv.no} dated ${fmt(inv.date)}, ${p.billName||p.name||inv.client}`),W-80)[0],40,50+16*z)};
+ /* the work details of a detailed bill: each job (or plan month) with its date, place and what was delivered */
+ if(inv.work?.length){annexHead('Work Details','A');
+  const wc=[{h:'#',w:24,v:(r,i)=>i+1},{h:'Date',w:74,v:r=>T(r.month?mLabel(r.month):fmt(r.date))},{h:'Job',w:130,v:r=>TL([r.job,r.place].filter(Boolean).join('\n'))},{h:'Details',v:r=>TL(r.details||'-')},{h:`Amount (${K})`,w:80,right:1,v:r=>fm(r.amount)}];
+  doc.autoTable({startY:50+30*z,head:[wc.map(c=>c.h)],body:inv.work.map((r,i)=>wc.map(c=>c.v(r,i))),foot:[[{content:'Total',colSpan:wc.length-1},fm(r2(inv.work.reduce((a,r)=>a+num(r.amount),0)))]],showFoot:'lastPage',margin:{left:40,right:40},...pdfTable(b,tc,z),footStyles:{fillColor:tint,textColor:[21,22,26],fontStyle:'bold'},
+   columnStyles:Object.fromEntries(wc.map((c,i)=>[i,{...(c.w?{cellWidth:c.w*z}:{}),...(c.right?{halign:'right'}:{})}])),
+   didParseCell:c=>{if(c.section==='head'&&wc[c.column.index]?.right||c.section==='foot'&&c.column.index===wc.length-1)c.cell.styles.halign='right'}})}
  /* the annexure: every expense that is reimbursed, with the numbers of its documents when they are attached */
  if(inv.annex?.length){const gone=new Set((imgs?.miss||[]).map(d=>d.file)),has1=n=>billAtt(inv)&&inv.docs?.[n-1]&&!gone.has(inv.docs[n-1].file),nos=r=>(r.docs||[]).filter(has1).join(', '),any=inv.annex.some(nos);
-  doc.addPage();font('bold',13);doc.setTextColor(...inkCol(tc));doc.text('Annexure: reimbursable expenses',40,50);font('normal',9.5);grey();doc.text(doc.splitTextToSize(T(`To ${rb?'bill':'invoice'} ${inv.no} dated ${fmt(inv.date)}, ${p.billName||p.name||inv.client}`),W-80)[0],40,50+16*z);
+  annexHead('Reimbursable Expenses','B');
   const ac=[{h:'#',w:24,v:(r,i)=>i+1},{h:'Date',w:74,v:r=>T(fmt(r.date))},{h:'Expense',v:r=>T([r.type,r.desc].filter(Boolean).join(' – '))},{h:'Job',w:120,v:r=>T(r.job)},any&&{h:'Document',w:60,v:r=>nos(r)||'-'},{h:`Amount (${K})`,w:80,right:1,v:r=>fm(r.amount)}].filter(Boolean);
   doc.autoTable({startY:50+30*z,head:[ac.map(c=>c.h)],body:inv.annex.map((r,i)=>ac.map(c=>c.v(r,i))),foot:[[{content:'Total',colSpan:ac.length-1},fm(r2(inv.annex.reduce((a,r)=>a+num(r.amount),0)))]],showFoot:'lastPage',margin:{left:40,right:40},...pdfTable(b,tc,z),footStyles:{fillColor:tint,textColor:[21,22,26],fontStyle:'bold'},
    columnStyles:Object.fromEntries(ac.map((c,i)=>[i,{...(c.w?{cellWidth:c.w*z}:{}),...(c.right?{halign:'right'}:{})}])),
@@ -101,7 +109,7 @@ function invoicePdf(inv,logo,imgs){
 }
 function billRecord(){
  const x=bbuild(),no=$('#bno').value.trim(),b=B();
- const inv={kind:x.kind,docs:x.docs.map(({name,file,type,label,own})=>({name,file,type,label,...(own?{own}:{})})),...(x.docs.length?{attach:$('#bdocs').checked?1:0}:{}),...(x.annex?{annex:x.annex}:bEdit?.annex?{annex:null}:{}),id:uid(),no,date:$('#bdate').value||today(),due:$('#bdue').value,client:x.c,from:bizNow(),to:x.prof?{...x.prof}:{name:x.c},biz,
+ const inv={kind:x.kind,docs:x.docs.map(({name,file,type,label,own})=>({name,file,type,label,...(own?{own}:{})})),...(x.docs.length?{attach:$('#bdocs').checked?1:0}:{}),...(x.annex?{annex:x.annex}:bEdit?.annex?{annex:null}:{}),...(x.work?{work:x.work}:bEdit?.work?{work:null}:{}),id:uid(),no,date:$('#bdate').value||today(),due:$('#bdue').value,client:x.c,from:bizNow(),to:x.prof?{...x.prof}:{name:x.c},biz,
   ...(x.exp?{cur:x.cur,fx:num($('#bfx').value)||fxLast(x.cur)||0,export:true,...($('#bfxp').dataset.t?{fxp:$('#bfxp').checked?'1':'0'}:{})}:{}),mode:x.mode,tax:x.tax,g:x.g,intra:x.intra,lines:x.lines,...(x.disc?{disc:x.disc}:bEdit?.disc?{disc:null}:{}),sub:x.sub,reimb:x.reimb,cgst:x.cgst,sgst:x.sgst,igst:x.igst,round:x.round,total:x.total,received:x.received,balance:x.balance,
   jobIds:x.jobIds,monthKeys:x.monthKeys,period:{from:$('#bfrom').value,to:$('#bto').value},notes:$('#bnotes').value.trim(),show:$('#bshow').checked?1:0,created:Date.now(),by:me};
  if(bEdit){Object.assign(inv,{id:bEdit.id,created:bEdit.created,by:bEdit.by,...(bKeep&&!bOwn(bEdit)?{to:profOf(bEdit.client)?inv.to:bEdit.to}:{})});const v=(bEdit.rev||1)+(bEdit.sent?1:0);if(v>1)inv.rev=v}
@@ -168,7 +176,7 @@ $('#bfrm').addEventListener('submit',async e=>{
 $('#bclient').addEventListener('change',bClientSet);$('#bdisc').addEventListener('input',bcalc);$('#bdisct').addEventListener('change',bcalc);['#bfrom','#bto'].forEach(id=>$(id).addEventListener('change',()=>bpicks(true)));
 $('#bdate').addEventListener('change',()=>{const on=new Set([...document.querySelectorAll('#bjobs input:checked')].map(i=>i.dataset.m||i.dataset.j));bpicks();btick(k=>on.has(k))});
 $('#bdate').addEventListener('change',()=>{if(B().fyNum&&!bEdit)$('#bno').value=nextNo()});
-['#bmode','#btype','#bgst','#bshow','#bannex','#bdocs'].forEach(id=>$(id).addEventListener('change',bcalc));
+['#bmode','#btype','#bgst','#bshow','#bwork','#bannex','#bdocs'].forEach(id=>$(id).addEventListener('change',bcalc));
 $('#bfx').addEventListener('input',()=>{$('#bfx').dataset.t=$('#bfx').value?'1':'';bfxShow(bbuild())});
 $('#bkind').addEventListener('change',bKindSet);
 $('#bgst').addEventListener('input',bcalc);['#bno','#bdue','#bnotes'].forEach(id=>$(id).addEventListener('input',bPic));
