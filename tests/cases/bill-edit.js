@@ -5,7 +5,7 @@ const a=job(C,ago(9),2),b=job(C,ago(8),1);await T.commit({add:[a,b]});
 T.openBill(C);T.btick(k=>k===a.id);const n=await make();eq('a bill for one job',[n.total,n.jobIds],[2000,[a.id]]);
 const save=async()=>{$('#bgo').click();for(let i=0;i<60&&($('#bdlg').open||inv(n.id).redo);i++)await Z(100);await Z(200)};
 $('#bills').click();await Z(60);$(`#ilist [data-ed="${n.id}"]`).click();await Z(700);
-eq('Edit opens it as it is',[$('#bdt').textContent,$('#bno').value,$('#bdate').value,$('#bclient').value,$('#bclient').disabled,[...$$('#bjobs input:checked')].map(e=>e.dataset.j),T.bState.total],['Edit bill '+n.no,n.no,n.date,C,true,[a.id],2000]);
+eq('Edit opens it as it is',[$('#bdt').textContent,$('#bno').value,$('#bdate').value,$('#bclient').value,$('#bclient').disabled||$('#bkind').disabled,[...$$('#bjobs input:checked')].map(e=>e.dataset.j),T.bState.total],['Edit bill '+n.no,n.no,n.date,C,false,[a.id],2000]);
 ok('its own job is not “already on” a bill',!$('#bjobs').textContent.includes('already on'));ok('the invoice is drawn',!!$('#bpicp canvas'),$('#bpicp').innerHTML.slice(0,200));
 $(`#bjobs [data-j="${b.id}"]`).click();set('#bnotes','New note');set('#bdue',T.addDays(d,5));await save();
 let x=inv(n.id);eq('saved in the same bill',[T.invoices.filter(i=>i.client===C).length,x.no,x.total,x.jobIds.length,x.notes,x.due,x.rev,x.created===n.created],[1,n.no,3000,2,'New note',T.addDays(d,5),undefined,true]);eq('its PDF is there again',[!!x.redo,x.file,!!T.files[__drive+'/invoices/'+x.file]],[false,n.file,true]);
@@ -14,7 +14,7 @@ eq('what it was is remembered',x.versions.map(v=>[v.total,!!v.was]),[[2000,false
 {const s=T.shoots.find(s=>s.id===a.id);await T.commit({id:s.id,base:s,mine:{...s,rate:'1500',amount:'3000'}})}
 T.openBillEdit(inv(n.id));await Z(60);eq('a changed price of a job',T.bState.total,4000);ok('says what it was',$('#bsum').textContent.includes('before this change'));await save();eq('is on the bill',inv(n.id).total,4000);
 // sent: a new version
-await T.commit({inv:{patch:{id:n.id,sent:{on:d,via:'WhatsApp',by:'t'}}}});T.openBillEdit(inv(n.id));await Z(60);ok('a bill that was sent says so',/makes version 2/.test($('#bedh').textContent),$('#bedh').textContent);ok('and keeps its number',$('#bno').readOnly);
+await T.commit({inv:{patch:{id:n.id,sent:{on:d,via:'WhatsApp',by:'t'}}}});T.openBillEdit(inv(n.id));await Z(60);ok('a bill that was sent says so',/makes version 2/.test($('#bedh').textContent),$('#bedh').textContent);eq('and keeps its number',$('#bno').value,n.no);
 set('#bnotes','Second');await save();x=inv(n.id);eq('version 2, not sent yet',[x.rev,x.sent,x.no,x.notes,T.billStep(x)[0]],[2,null,n.no,'Second','send']);ok('its PDF has its own name',/version-2/.test(x.file),x.file);
 ok('the PDF that the client has is put aside',!T.files[__drive+'/invoices/'+n.file]&&!!T.files[__drive+'/invoices/Old versions/'+n.file],Object.keys(T.files).filter(f=>/invoices/.test(f)));
 eq('the version that was sent is kept whole',[x.versions.at(-1).was.notes,x.versions.at(-1).was.total,x.versions.at(-1).was.lines.length>0],['New note',4000,true]);ok('the paper says Version',pdfText(T.invoicePdf(x,'',[])).some(t=>/^Version/.test(t.t)),pdfText(T.invoicePdf(x,'',[])).map(t=>t.t).slice(0,20));

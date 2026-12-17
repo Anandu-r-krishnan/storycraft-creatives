@@ -101,9 +101,26 @@ function openBill(client,o={}){
  $('#ldlg').close();$('#bdlg').showModal();
 }
 /* the window is for a new bill, or for changing one */
-function bForm(i){bEdit=i;bKeep=!!i&&!bOwn(i);bPicShow(!!i);$('#bdt').textContent=i?'Edit bill '+i.no:'Create bill';$('#bclient').disabled=$('#bkind').disabled=!!i;$('#bno').readOnly=!!i?.sent;$('#bedh').classList.toggle('hide',!i);
+function bForm(i){bEdit=i;bKeep=!!i&&!bOwn(i);bPicShow(!!i);$('#bdt').textContent=i?'Edit bill '+i.no:'Create bill';$('#bclient').disabled=$('#bkind').disabled=bKeep;$('#bedh').classList.toggle('hide',!i);
  $('#bannex').disabled=bKeep&&!i.annex?.length;for(const id of ['#bmode','#bshow','#bfrom','#bto','#btype','#bgst','#bfx','#bdisc','#bdisct'])$(id).disabled=bKeep;for(const b of document.querySelectorAll('#bpre button'))b.disabled=bKeep;
- if(i)$('#bedh').textContent=i.sent?`This bill was ${sentWords(i)}. Saving makes version ${(i.rev||1)+1} of it: the number stays, the earlier version is kept, and it has to be sent again.`:'Not sent yet, so it can be changed freely. The PDF is made again.'+(bKeep?' Its jobs are not in the app any more, so only its number, dates and notes can be changed.':' Amounts come from its jobs as they are now: to change a price, change it in the job.')}
+ if(i)$('#bedh').textContent=i.sent?`This bill was ${sentWords(i)}. Saving makes version ${(i.rev||1)+1} of it: the earlier version is kept, and it has to be sent again.`:'Not sent yet, so it can be changed freely. The PDF is made again.'+(bKeep?' Its jobs are not in the app any more, so only its number, dates and notes can be changed.':' Amounts come from its jobs as they are now: to change a price, change it in the job.')}
+/* the number after “Bill for” or the client was changed. A bill that exists keeps its own, also when it was typed, unless it was not sent yet and moves to the other series (bills, reimbursement bills) */
+let bNoAuto='';
+function bNoSet(){const e=$('#bno'),rb=k=>k==='reimb';if(bEdit&&(bEdit.sent||e.value!==bNoAuto))return;e.value=bNoAuto=bEdit&&rb(bEdit.kind)===rb($('#bkind').value)?bEdit.no:nextNo()}
+/* what is chosen for the bill that is being changed, also work that the present “Bill for” does not list */
+let bSel=new Set();
+const bSelRead=()=>{for(const e of document.querySelectorAll('#bjobs input')){const k=e.dataset.m||e.dataset.j;e.checked?bSel.add(k):bSel.delete(k)}};
+/* “Bill for” was changed. While a bill is being changed, only its own work stays ticked, and nothing that another bill has */
+function bKindSet(){if(!bEdit){$('#bno').value=nextNo();bpicks();return}
+ bSelRead();bNoSet();bpicks();const on=[...document.querySelectorAll('#bjobs input[data-on]')].map(e=>e.dataset.m||e.dataset.j),two=on.filter(k=>bSel.has(k)),keep=new Set(bSel);btick(k=>keep.has(k)&&!two.includes(k));
+ if(two.length)toast('Work that is on another bill too was not ticked, so that nothing is billed twice.')}
+/* the client was changed. Back to the bill’s own client: its own work again */
+function bClientSet(){$('#bdisc').value='';bxSet([]);$('#bfx').value='';$('#bfx').dataset.t='';bfxFor='';$('#bfxp').dataset.t='';
+ if(bEdit&&$('#bclient').value===bEdit.client){$('#bkind').value=bEdit.kind||'all';bNoSet();bOwnWork();return}bfill();bSel=new Set();bSelRead()}
+/* the work, dates, discount, documents and exchange rate that the bill has now */
+function bOwnWork(){const i=bEdit;bxSet((i.docs||[]).filter(d=>d.own));$('#bdisc').value=i.disc?String(i.disc.v):'';$('#bdisct').value=i.disc?.k||'pct';$('#bfx').value=i.fx?String(i.fx):'';$('#bfx').dataset.t=i.fx?'1':'';bfxFor='';$('#bfxp').dataset.t=i.fxp?'1':'';if(i.fxp)$('#bfxp').checked=i.fxp==='1';
+ const on=new Set([...(i.jobIds||[]),...(i.monthKeys||[]).map(k=>k.split('|')[1])]),ds=[...(i.jobIds||[]).map(id=>jobById(id)?.date),...(i.monthKeys||[]).map(k=>mEnd(k.split('|')[1]))].filter(Boolean).sort();
+ $('#bfrom').value=i.period?.from||ds[0]||i.date;$('#bto').value=[i.period?.to||i.date,ds.at(-1)||''].sort()[1];bSel=new Set(on);bpicks();btick(k=>on.has(k))}
 const bGo=()=>bEdit?'Save changes (PDF)':'Create bill (PDF)';
 /* all the work of a bill is still in the app */
 function bOwn(i){const p=planOf(i.client),j=i.jobIds||[],m=i.monthKeys||[];return j.length+m.length>0&&j.every(id=>{const s=jobById(id);return s&&sameName(s.client,i.client)})&&(!m.length||!!p)}
@@ -113,12 +130,10 @@ function bLocked(i){if(i.cancelled)return `Bill ${i.no} is cancelled, so it can�
  if(i.tax&&i.sent)return `${i.no} is a tax invoice that was sent already. GST rules want a credit note for a correction: use Credit note, or cancel it and create it again.`;
  if(curOf(i.client)!==(i.cur||'INR'))return `The currency of ${i.client} is a different one now. Cancel bill ${i.no} and create it again.`;return ''}
 function openBillEdit(i){if(!ready){toast('Connect to Google Drive first — see the box at the top.');return false}const no=bLocked(i);if(no){toast(no);return false}
- draftQ=null;$('#bdraft').classList.add('hide');$('#bclient').innerHTML=`<option value="${esc(i.client)}">${esc(i.client)}</option>`;bForm(i);
- $('#bkind').value=i.kind||'all';$('#bmode').value=i.mode||'detail';$('#bshow').checked=i.show===undefined?!!B().billShow:!!i.show;$('#bdocs').checked=i.attach===undefined?!!B().billDocs:!!i.attach;$('#bannex').checked=!!i.annex?.length;bxSet((i.docs||[]).filter(d=>d.own));$('#btype').value=i.tax?'tax':'invoice';$('#bgst').value=String(i.tax?i.g:B().gstRate||'18');
- $('#bno').value=i.no;$('#bdate').value=i.date;$('#bnotes').value=i.notes||'';$('#bdisc').value=i.disc?String(i.disc.v):'';$('#bdisct').value=i.disc?.k||'pct';$('#bfx').value=i.fx?String(i.fx):'';$('#bfx').dataset.t=i.fx?'1':'';bfxFor='';$('#bfxp').dataset.t=i.fxp?'1':'';if(i.fxp)$('#bfxp').checked=i.fxp==='1';
- const on=new Set([...(i.jobIds||[]),...(i.monthKeys||[]).map(k=>k.split('|')[1])]),ds=[...(i.jobIds||[]).map(id=>jobById(id)?.date),...(i.monthKeys||[]).map(k=>mEnd(k.split('|')[1]))].filter(Boolean).sort();
- $('#bfrom').value=i.period?.from||ds[0]||i.date;$('#bto').value=[i.period?.to||i.date,ds.at(-1)||''].sort()[1];$('#bdue').value=i.due||'';
- bpicks();btick(k=>on.has(k));$('#bgo').textContent=bGo();if($('#snddlg').open)$('#snddlg').close();$('#bdlg').showModal();return true}
+ draftQ=null;$('#bdraft').classList.add('hide');$('#bclient').innerHTML=[i.client,...clients().filter(n=>!sameName(n,i.client))].sort((a,b)=>a.localeCompare(b)).map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('');$('#bclient').value=i.client;bForm(i);
+ $('#bkind').value=i.kind||'all';$('#bmode').value=i.mode||'detail';$('#bshow').checked=i.show===undefined?!!B().billShow:!!i.show;$('#bdocs').checked=i.attach===undefined?!!B().billDocs:!!i.attach;$('#bannex').checked=!!i.annex?.length;$('#btype').value=i.tax?'tax':'invoice';$('#bgst').value=String(i.tax?i.g:B().gstRate||'18');
+ $('#bno').value=bNoAuto=i.no;$('#bdate').value=i.date;$('#bnotes').value=i.notes||'';$('#bdue').value=i.due||'';
+ bOwnWork();$('#bgo').textContent=bGo();if($('#snddlg').open)$('#snddlg').close();$('#bdlg').showModal();return true}
 /* the bill as it will be, drawn beside the form: for a change, and when an AI agent asks for a bill */
 let bPicOn=false,bPicT=0,bPicN=0;
 function bPicShow(on){bPicOn=on;$('#bpic').classList.toggle('hide',!on);$('#bpicp').innerHTML=''}
@@ -129,7 +144,7 @@ const mEnd=m=>m+'-'+pad(new Date(+m.slice(0,4),+m.slice(5,7),0).getDate());
    A client with neither: all delivered work that was never billed. The client's other work in these dates is listed too, not ticked */
 function bfill({job,upto}={}){
  const c=$('#bclient').value,t=today(),cut=upto>t?upto:t,lim=raiseLim(),r=raiseBy(cut>lim?cut:lim,cut).find(x=>x.c.toLowerCase()===c.toLowerCase()),s=job&&jobById(job),x=s&&raiseItem(s),now=r?r.now.slice():[],list=r?r.items.slice():[];
- const setKind=k=>{if($('#bkind').value!==k){$('#bkind').value=k;$('#bno').value=nextNo()}};
+ const setKind=k=>{if($('#bkind').value!==k){$('#bkind').value=k;bEdit?bNoSet():$('#bno').value=nextNo()}};
  if(x&&(r||x.part)&&!now.some(y=>y.id===job)){now.push(x);if(!list.some(y=>y.id===job))list.push(x)}
  if(!now.length){setKind('all');bpreset('this');if(x)btick((k,on)=>on||k===job);return}
  const plan=billPlan(c,now),p=x&&plan.find(q=>q.on.some(y=>y.id===job))||plan[0],on=new Set(p.on.map(y=>y.m||y.id));setKind(p.kind);
@@ -151,7 +166,7 @@ function bpicks(chosen){
  const early=s=>s.date<f&&!billedIn(s.id,kind)&&payOf(s)!=='Paid'&&(kind==='reimb'||num(s.amount)>0||kind==='all'&&expTotal(s)>0);
  /* the bill that is being changed: its own work is always in the list, and is not “already on” a bill */
  const own=new Set([...(bEdit?.jobIds||[]),...(bEdit?.monthKeys||[])]),on1=id=>billIx().j.get(id)?.find(i=>i!==bEdit&&i.id!==bEdit?.id&&kOver(i.kind||'all',kind)),onM=k=>billIx().m.get(k)?.find(i=>i.id!==bEdit?.id);
- const jobs=jobsOf(c).filter(s=>own.has(s.id)||s.date<=t&&(s.date>=f||early(s))&&inK(s)).sort((a,b)=>a.date.localeCompare(b.date));
+ const jobs=jobsOf(c).filter(s=>own.has(s.id)&&(kind===(bEdit.kind||'all')||inK(s))||s.date<=t&&(s.date>=f||early(s))&&inK(s)).sort((a,b)=>a.date.localeCompare(b.date));
  const cm=today().slice(0,7),ahead=[];if(pl)for(let m=nextMonth(cm),i=0;i<12;i++,m=nextMonth(m))if(m>=(pl.from||'')&&(!pl.to||m<=pl.to)&&!(pl.pause||'').split(',').includes(m))ahead.push(m);
  const ms=pl&&kind!=='reimb'?[...new Set([...monthsOf(pl),...ahead])].sort().filter(m=>own.has(mkey(pl.client,m))||m<=t.slice(0,7)&&(m>=f.slice(0,7)||(m<=cm&&!monthBilled(mkey(pl.client,m))&&!months[mkey(pl.client,m)]?.paid))):[];
  /* ticked at first: delivered work, and plan months that are over or whose bill day has come. This month or a month ahead only when you chose those dates yourself */
@@ -160,8 +175,8 @@ function bpicks(chosen){
  const terms=parseInt(prof?.terms||B().billDays,10);
  const d=pd($('#bdate').value||today());if(bEdit){}else if(!isNaN(terms)){d.setDate(d.getDate()+terms);$('#bdue').value=iso(d)}else $('#bdue').value='';
  $('#bjobs').innerHTML=bKeep?`<ul class="led">${bEdit.lines.map(l=>`<li><span><b>${esc(l.desc)}</b>${l.detail?`<small>${esc(l.detail)}</small>`:''}</span><span class="amt">${esc(fmtIn(l.amount,bEdit.cur))}</span></li>`).join('')}</ul>`:(jobs.length||ms.length)?[
-  ...ms.map(m=>{const k=mkey(pl.client,m),bi=onM(k);return `<label class="pick"><input type="checkbox" data-m="${esc(m)}"${bi||!tick(m)?'':' checked'}><span><b>Monthly plan – ${esc(mLabel(m))}</b>${m>cm?' (in advance)':!bi&&wd(m)>today()?` <i>(bill day ${esc(fmt(wd(m)))})</i>`:m<f.slice(0,7)?' <i>(earlier, not billed yet)</i>':''} · ${esc(inr(feeAt(pl,m)))}${bi?` · <i>already on ${esc(bi.no)}</i>`:''}</span></label>`}),
-  ...jobs.map(s=>{const bi=on1(s.id);return `<label class="pick"><input type="checkbox" data-j="${esc(s.id)}"${bi||!doneOf(s)?'':' checked'}><span><b>${esc(fmt(s.date))}</b>${note(s)} · ${esc(s.project||workLabel(s))} · ${esc(kind==='reimb'?'Expenses '+inr(expTotal(s))+' ('+(s.expenses||[]).map(e=>e.type).join(', ')+')':billText(s)||'no amount')}${bi?` · <i>already on ${esc(bi.no)}</i>`:''}</span></label>`})
+  ...ms.map(m=>{const k=mkey(pl.client,m),bi=onM(k);return `<label class="pick"><input type="checkbox" data-m="${esc(m)}"${bi?' data-on="1"':''}${bi||!tick(m)?'':' checked'}><span><b>Monthly plan – ${esc(mLabel(m))}</b>${m>cm?' (in advance)':!bi&&wd(m)>today()?` <i>(bill day ${esc(fmt(wd(m)))})</i>`:m<f.slice(0,7)?' <i>(earlier, not billed yet)</i>':''} · ${esc(inr(feeAt(pl,m)))}${bi?` · <i>already on ${esc(bi.no)}</i>`:''}</span></label>`}),
+  ...jobs.map(s=>{const bi=on1(s.id);return `<label class="pick"><input type="checkbox" data-j="${esc(s.id)}"${bi?' data-on="1"':''}${bi||!doneOf(s)?'':' checked'}><span><b>${esc(fmt(s.date))}</b>${note(s)} · ${esc(s.project||workLabel(s))} · ${esc(kind==='reimb'?'Expenses '+inr(expTotal(s))+' ('+(s.expenses||[]).map(e=>e.type).join(', ')+')':billText(s)||'no amount')}${bi?` · <i>already on ${esc(bi.no)}</i>`:''}</span></label>`})
  ].join(''):'<p class="hint">No billable jobs for this client in this period. Jobs on a monthly plan are billed through the plan months.</p>';
  bcalc();
 }
@@ -219,8 +234,8 @@ function bbuild(){
   }
  }
  const ex=kind==='services'?[]:jobs.flatMap(s=>(s.expenses||[]).filter(e=>num(e.amount)).map(e=>({s,e})));
- if(mode==='detail')ex.forEach(({s,e})=>lines.push({desc:'Reimbursement – '+e.type,detail:[e.desc,fmt(e.date||s.date),s.project].filter(Boolean).join(' · '),qty:1,unit:'item',rate:num(e.amount),amount:num(e.amount),reimb:true}));
- else if(ex.length){const t=ex.reduce((a,x)=>a+num(x.e.amount),0);lines.push({desc:'Reimbursable expenses (at actual)',detail:[...new Set(ex.map(x=>x.e.type))].join(', ')+($('#bannex').checked?'\nEach expense is listed in the annexure':''),qty:1,unit:'lot',rate:t,amount:t,reimb:true})}
+ /* one line with the total, in every layout: what it is made of is in the annexure, if that was chosen */
+ if(ex.length){const t=r2(ex.reduce((a,x)=>a+num(x.e.amount),0));lines.push({desc:'Reimbursable expenses (at actual)',detail:[...new Set(ex.map(x=>x.e.type))].join(', ')+($('#bannex').checked?'\nEach expense is listed in the annexure':''),qty:1,unit:'lot',rate:t,amount:t,reimb:true})}
  const dq={k:$('#bdisct').value,v:num($('#bdisc').value)},{cur,exp,tax,g,intra,gross,disc:dAmt,sub,reimb,cgst,sgst,igst,total,round}=billMath(c,lines.filter(l=>!l.reimb).reduce((a,l)=>a+l.amount,0),lines.filter(l=>l.reimb).reduce((a,l)=>a+l.amount,0),{kind,tax:$('#btype').value==='tax',g:$('#bgst').value,disc:dq});
  /* what can still take a discount: the part of the services that is not paid yet, before the discount that this bill has already */
  let disc=null,discBad='';if(kind!=='reimb'&&dq.v){const on=[...ms.map(m=>{const k=mkey(pl.client,m),v=months[k],f=feeAt(pl,m);return {id:k,free:Math.max(0,r2(f-(v?.paid?num(v.got)||f:num(v?.got))))}}),...jobs.filter(s=>!isMonthly(s)).map(s=>({id:s.id,free:Math.min(num(s.amount),r2((jobParts(s).find(p=>p.k==='sv')?.left||0)+jobDisc(s)))}))],free=r2(on.reduce((a,x)=>a+x.free,0));

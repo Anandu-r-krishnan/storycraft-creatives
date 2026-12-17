@@ -114,10 +114,13 @@ const billFile=i=>(i.no+(i.rev>1?' version '+i.rev:'')+' '+i.client).replace(/[^
 async function saveBillEdit(inv){const i=invoices.find(x=>x.id===bEdit.id);
  if(!i||JSON.stringify(i)!==JSON.stringify(bEdit)){toast('This bill was changed or removed meanwhile. Open Edit again.');return false}
  const stop=bLocked(i);if(stop){toast(stop);return false}
- if(B().fyNum&&!bKeep&&fyOf(inv.date)!==fyOf(i.date)&&inv.no===i.no){toast(`The new date is in another financial year than number ${i.no}. Cancel the bill and create it again.`);return false}
+ if(B().fyNum&&!bKeep&&fyOf(inv.date)!==fyOf(i.date)&&inv.no===i.no){toast(`The new date is in another financial year than number ${i.no}. Give the bill a number of that year too.`);return false}
+ if(inv.client!==i.client&&billState(i).got>0.009){toast(`Money was already received from ${i.client} for this bill, so its client can’t be changed. Change or delete that receipt first.`);return false}
  if(!inv.tax&&num(gstIx().m.get(i.id)?.got)){toast('GST was already received for this bill, so it has to stay a tax invoice.');return false}
  const{versions,...old}=i,file=i.file,v={at:Date.now(),by:me,no:i.no,date:i.date,total:i.total,rev:i.rev||1,...(i.sent?{was:old}:{})},{created,by,...patch}=inv;
- if(!await commit({inv:{patch:{...patch,id:i.id,file:'',redo:true,signed:false,sent:null,wasNo:undefined,versions:[...(versions||[]),v],edited:Date.now(),editedBy:me}}}))return false;
+ /* a bill in rupees after one in another currency: nothing of the other currency may stay. A number that the client has seen is not used for another bill */
+ const inr0=i.cur&&!inv.cur?{cur:null,fx:null,fxp:null,export:false}:{};
+ if(!await commit({...(i.sent&&inv.no!==i.no?{purge:{nos:[i.no]}}:{}),inv:{patch:{...inr0,...patch,id:i.id,file:'',redo:true,signed:false,sent:null,wasNo:undefined,versions:[...(versions||[]),v],edited:Date.now(),editedBy:me}}}))return false;
  if(file&&file!==inv.file)for(const d of new Set([at('invoices'),lp('invoices')]))try{if(await fs.exists(d+'/'+file)){await fs.mkdir(d+'/Old versions',{recursive:true});await fs.rename(d+'/'+file,d+'/Old versions/'+file)}}catch(e){}
  $('#bdlg').close();render();drawBills();
  if(await makePdf('inv',i.id,!!B().billOpen)){toast(`Bill ${inv.no} changed${inv.rev>1?`: this is version ${inv.rev} now`:''}`);sendNext(i.id)}else toast(`Bill ${inv.no} is changed. Use Make PDF in the bills list.`);
@@ -146,7 +149,7 @@ $('#bfrm').addEventListener('submit',async e=>{
  const inv=billRecord(),no=inv.no;
  if(!inv.lines.length)return;
  if(!no){toast('Enter a bill number');return}
- if(invoices.some(i=>i.no===no&&i.id!==inv.id)||bEdit&&no!==bEdit.no&&purgedNos().includes(no)){toast('Bill number '+no+' is already used');return}
+ if(invoices.some(i=>i.no===no&&i.id!==inv.id)||bEdit&&no!==bEdit.no&&purgedNos().includes(no)&&!bEdit.versions?.some(v=>v.no===no)){toast('Bill number '+no+' is already used');return}
  if(bState.discBad){toast(bState.discBad);$('#bdisc').focus();return}
  if(inv.tax&&!bKeep&&!stCode(inv.from.gstin,inv.from.state)){toast('Add your GSTIN or state in Settings › Business details first');return}
  if(needState(bState)){toast(`Choose the state of ${inv.client} first`);$('#bstsel').focus();return}
@@ -162,12 +165,12 @@ $('#bfrm').addEventListener('submit',async e=>{
  }catch(err){toast('Could not create the bill: '+err.message)}
  free();
 });
-$('#bclient').addEventListener('change',()=>{$('#bdisc').value='';bxSet([]);bfill()});$('#bdisc').addEventListener('input',bcalc);$('#bdisct').addEventListener('change',bcalc);['#bfrom','#bto'].forEach(id=>$(id).addEventListener('change',()=>bpicks(true)));
+$('#bclient').addEventListener('change',bClientSet);$('#bdisc').addEventListener('input',bcalc);$('#bdisct').addEventListener('change',bcalc);['#bfrom','#bto'].forEach(id=>$(id).addEventListener('change',()=>bpicks(true)));
 $('#bdate').addEventListener('change',()=>{const on=new Set([...document.querySelectorAll('#bjobs input:checked')].map(i=>i.dataset.m||i.dataset.j));bpicks();btick(k=>on.has(k))});
 $('#bdate').addEventListener('change',()=>{if(B().fyNum&&!bEdit)$('#bno').value=nextNo()});
 ['#bmode','#btype','#bgst','#bshow','#bannex','#bdocs'].forEach(id=>$(id).addEventListener('change',bcalc));
 $('#bfx').addEventListener('input',()=>{$('#bfx').dataset.t=$('#bfx').value?'1':'';bfxShow(bbuild())});
-$('#bkind').addEventListener('change',()=>{$('#bno').value=nextNo();bpicks()});
+$('#bkind').addEventListener('change',bKindSet);
 $('#bgst').addEventListener('input',bcalc);['#bno','#bdue','#bnotes'].forEach(id=>$(id).addEventListener('input',bPic));
 $('#bjobs').addEventListener('change',bcalc);
 $('#bpre').addEventListener('click',e=>{const b=e.target.closest('button[data-p]');if(b)bpreset(b.dataset.p,true)});

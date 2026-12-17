@@ -1,0 +1,5 @@
+- Reimbursable expenses are one line with their total on every bill, also in the detailed layout. The annexure, if you tick it, shows what the total is made of.
+- Bills made before stay as they are. When you edit one, its expense lines become one line too.
+- Edit a bill: "Bill for" and the client can be changed now, and the number also after the bill was sent. A bill that was sent becomes a new version, as before.
+- The client of a bill can't be changed when money was already received for it. Tax invoices that were sent, cancelled bills and bills with a credit note still can't be edited.
+- AI agents can change what a bill is for. Click "Update the Claude skill" in Settings, AI agents, on each Mac.

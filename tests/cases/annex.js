@@ -12,6 +12,7 @@ let r=await make();eq('a bill without it has no annexure',[r.annex,r.attach,text
 await T.commit({inv:{del:r.id}});
 
 T.openBill(A);$('#bannex').click();const i=await make();eq('each expense is a row, with its documents',i.annex.map(x=>[x.type,x.amount,x.docs]),[['Travel',500.5,[1]],['Accommodation',2000,[2]],['Food',300,[]]]);
+eq('a detailed bill has one line for all expenses, with the total',[i.mode,i.lines.filter(x=>x.reimb).map(x=>[x.qty,x.amount])],['detail',[[1,2800.5]]]);ok('which points to the annexure',/annexure/.test(i.lines.at(-1).detail),i.lines);
 eq('the rows add up to the expenses on the bill',r2(i.annex.reduce((s,x)=>s+x.amount,0)),i.reimb);
 const pics=await T.billImages(i);eq('a photo, and both pages of the PDF',[pics.map(x=>x.file),pics.miss.length],[['taxi.jpg','hotel.pdf','hotel.pdf'],0]);
 const dark=async u=>{const im=new Image();await new Promise(k=>{im.onload=k;im.src=u});const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const g=c.getContext('2d');g.drawImage(im,0,0);const q=g.getImageData(0,0,c.width,c.height).data;let n=0;for(let k=0;k<q.length;k+=4)if(q[k]<90)n++;return [n,q.length/4]};
