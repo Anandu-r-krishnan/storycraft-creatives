@@ -23,7 +23,7 @@ function strike(t){if(!xix||xix.of!==invoices||xix.n!==invoices.length){const l=
 document.addEventListener('click',e=>{const b=e.target.closest?.('[data-bopen]');if(!b)return;e.preventDefault();e.stopPropagation();const i=invoices.find(x=>x.id===b.dataset.bopen);if(i)showBill(i).catch(err=>toast('Could not open the bill: '+err.message))},true);
 /* opens the PDF that was saved, else one made again from the saved details. A cancelled bill is always made again, so that it says CANCELLED */
 async function showBill(i){if(i.file&&!i.cancelled&&!i.redo)for(const d of new Set([at('invoices'),lp('invoices')]))try{await desk.shell.openPath(d+'/'+i.file);return}catch(e){}
- await libs();showPreview(invoicePdf(i,await logoData(),[]),`${i.no} · ${i.client}`,null,'Made again from the saved details.'+(i.cancelled?' Stamped CANCELLED.':i.file?' The saved PDF was not found in the invoices folder.':''))}
+ await libs();const pics=await billImages(i);missSay(pics);showPreview(invoicePdf(i,await logoData(),pics),`${i.no} · ${i.client}`,null,'Made again from the saved details.'+(i.cancelled?' Stamped CANCELLED.':i.file?' The saved PDF was not found in the invoices folder.':''))}
 
 /* the next thing to do with a bill: [what, text of its button], or null */
 const billStep=(i,st=billState(i))=>i.redo&&!i.file?['redo','Make PDF']:!live(i)||!st.own||!(st.left>0.009)?null:i.sent?['rc','Record receipt']:['send','Send bill'];
@@ -101,16 +101,16 @@ async function makeCreditNote(i,amount,reason,full){
 /* makes the PDF of a saved bill, credit note or receipt again, with its present number */
 async function makePdf(k,id,show=true){const bill=k==='inv',r=(bill?invoices:receipts).find(x=>x.id===id);if(!r)return false;
  try{await libs();const sg=await askSig((bill?r.kind==='cn'?'credit note ':'bill ':'receipt ')+r.no);if(sg===false)return false;pdfSig=sg||null;
-  const name=billFile(bill?r:{no:r.no,client:r.client});let path;
-  try{const logo=await logoData();path=await saveFile(bill?'invoices':'receipts',name,(bill?invoicePdf(r,logo,await billImages(r,true)):receiptPdf(r,logo)).output('datauristring').split(',')[1])}finally{pdfSig=null}
+  const name=billFile(bill?r:{no:r.no,client:r.client});let path,pics;
+  try{const logo=await logoData();path=await saveFile(bill?'invoices':'receipts',name,(bill?invoicePdf(r,logo,pics=await billImages(r)):receiptPdf(r,logo)).output('datauristring').split(',')[1])}finally{pdfSig=null}
   if(!await commit({[k]:{patch:{id:r.id,file:name,redo:false,signed:!!sg}}}))return false;
-  bill?drawBills():drawReceipts();toast(`PDF saved as ${r.no}`);if(show)desk.shell.openPath(path).catch(()=>{});return true}catch(err){toast('Could not make the PDF: '+err.message);return false}}
+  bill?drawBills():drawReceipts();toast(`PDF saved as ${r.no}`);missSay(pics);if(show)desk.shell.openPath(path).catch(()=>{});return true}catch(err){toast('Could not make the PDF: '+err.message);return false}}
 $('#ilist').addEventListener('click',async e=>{
  const b=e.target.closest('button');if(!b)return;if(b.dataset.redo)return makePdf('inv',b.dataset.redo);
  if(b.id==='ilrem')return $('#rmb').click();
  const i=invoices.find(x=>x.id===(b.dataset.view||b.dataset.send||b.dataset.rc||b.dataset.cn||b.dataset.cx||b.dataset.bdel||b.dataset.upd||b.dataset.ed||b.dataset.old));if(!i)return;
  if(b.dataset.ed)return openBillEdit(i);
- if(b.dataset.old){const v=i.versions.filter(x=>x.was).at(-1);await libs();return showPreview(invoicePdf(v.was,await logoData(),[]),`${v.no} · version ${v.rev} · ${i.client}`,null,`The version that was ${sentWords(v.was)}, before the change on ${fmt(iso(new Date(v.at)))}.`)}
+ if(b.dataset.old){const v=i.versions.filter(x=>x.was).at(-1);await libs();return showPreview(invoicePdf(v.was,await logoData(),await billImages(v.was)),`${v.no} · version ${v.rev} · ${i.client}`,null,`The version that was ${sentWords(v.was)}, before the change on ${fmt(iso(new Date(v.at)))}.`)}
  if(b.dataset.upd)return oldDetails(i)||oldLook(i)?renewBill(i):toast('This bill already has the details and the layout that are in Settings, and the details in the client’s profile.');
  if(b.dataset.view)return showBill(i);
  if(b.dataset.send)return openSend(i);

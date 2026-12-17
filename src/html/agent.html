@@ -133,7 +133,7 @@ Later: `job.edit` `{"job":"id","set":{…}}`, `job.stage` `{"job":"id","stage":"
 
 It takes all delivered work that has no bill yet. `"jobs":["id"]` chooses jobs. The app shows the whole invoice, and the person creates it there. For work that is not in the app yet, send the job and the bill together: `[{"by":"Claude","do":"job.add",…},{"do":"bill.create","client":"…","jobs":["$1"]}]`.
 
-Change a bill: `{"do":"bill.edit","bill":"SC-012","due":"…","notes":"…"}`. To change a price, change the job first (`job.edit`), then `bill.edit`. A discount that the person asks for goes on the bill, before GST: `"discount":"10%"` or `"discount":500`, with `bill.create` or `bill.edit`. Also: `bill.send`, `bill.cancel`, `receipt.add`, `quote.add`, `expense.add`, `topay.add`, `staff.pay`.
+Change a bill: `{"do":"bill.edit","bill":"SC-012","due":"…","notes":"…"}`. To change a price, change the job first (`job.edit`), then `bill.edit`. A discount that the person asks for goes on the bill, before GST: `"discount":"10%"` or `"discount":500`, with `bill.create` or `bill.edit`. When a bill has reimbursable expenses, `"annexure":true` adds a page that lists them and `"attachDocs":true` attaches their receipts. Also: `bill.send`, `bill.cancel`, `receipt.add`, `quote.add`, `expense.add`, `topay.add`, `staff.pay`.
 
 ## Reel plan in Story Notes
 

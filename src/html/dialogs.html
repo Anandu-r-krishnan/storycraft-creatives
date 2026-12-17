@@ -221,7 +221,8 @@
    <b class="sub">A new bill starts with</b>
    <div class="row"><label>How much detail<select id="s_billMode"><option value="detail">Detailed (each job and its reels)</option><option value="summary">Summary (totals only)</option><option value="amount">Amount only (no item counts)</option></select></label><label>Days to pay, for clients without their own<input id="s_billDays" type="number" min="0" placeholder="No due date on the bill"></label></div>
    <label class="chk"><input type="checkbox" id="s_billShow"> Show the reels delivered on the bill</label>
-   <label class="chk"><input type="checkbox" id="s_billDocs"> Attach receipt images to the bill PDF</label>
+   <label class="chk"><input type="checkbox" id="s_billAnnex"> With reimbursable expenses: add an annexure page that lists them</label>
+   <label class="chk"><input type="checkbox" id="s_billDocs"> With reimbursable expenses: attach their supporting documents (photos and PDFs)</label>
    <label>Payment terms (one per line)<textarea id="s_terms" rows="3"></textarea></label>
    <label>Usual note, which you can change on each bill<textarea id="s_billNote" rows="2"></textarea></label>
    <b class="sub">After you create a bill</b>
@@ -501,7 +502,12 @@
   </div>
   <div id="bdiscl"><div class="row"><label>Discount (optional)<input id="bdisc" inputmode="decimal" placeholder="0" aria-describedby="bdisch"></label><label>Discount is<select id="bdisct"><option value="pct">Percentage (%)</option><option value="amt">Amount</option></select></label></div><p class="hint">Taken off the services before GST. Expenses at cost stay as they are.</p><p class="owe" id="bdisch" role="status"></p></div>
   <label>Notes on the bill<textarea id="bnotes" rows="2"></textarea></label>
-  <label class="chk hide" id="bdocsl"><input type="checkbox" id="bdocs" checked> Attach receipt images to the bill PDF</label>
+  <div class="hide" id="brei"><b class="sub">Reimbursable expenses</b>
+   <label class="chk"><input type="checkbox" id="bannex"> Add an annexure page that lists each expense</label>
+   <label class="chk" id="bdocsl"><input type="checkbox" id="bdocs" checked> <span>Attach the supporting documents as pages of the bill PDF</span></label>
+   <p class="hint" id="bdocsh"></p>
+   <div class="er" id="bxdocs" data-docs="[]" style="grid-template-columns:1fr;border:0;padding:0"><div class="edocs"><label class="attach"><input type="file" class="efile" multiple accept="image/*,application/pdf" hidden>📎 Add a document to this bill</label><span class="dl"></span></div></div>
+  </div>
   <div class="row hide" id="bfxrow"><label><span id="bfxl">Exchange rate on the bill date (1 USD in INR)</span><input id="bfx" inputmode="decimal" placeholder="e.g. 92.40"></label><p class="hint" id="bfxh" style="align-self:end"></p></div>
   <label class="chk hide" id="bfxpl"><input type="checkbox" id="bfxp" checked> Print the exchange rate and INR value on this bill</label>
   <div id="bstbox" class="hide"><label><span id="bstt">Client’s state</span><select id="bstsel"></select></label><p class="hint">Needed for a tax invoice: it decides between CGST + SGST and IGST. It is saved in the client’s profile.</p></div>

@@ -26,4 +26,9 @@ const docClick=e=>{
 };
 $('#exps').addEventListener('click',docClick);$('#xdocs').addEventListener('click',docClick);$('#pbdocs').addEventListener('click',docClick);
 const isImg=x=>/\.(jpe?g|png)$/i.test(x.file)||/^image\/(jpeg|png)/.test(x.type||'');
+const isPdf=x=>/\.pdf$/i.test(x.file)||x.type==='application/pdf';
+/* documents added to the bill itself, not to an expense of a job */
+const bxDocs=()=>JSON.parse($('#bxdocs').dataset.docs||'[]'),bxSet=l=>{$('#bxdocs').dataset.docs=JSON.stringify(l);docChips($('#bxdocs'))};
+$('#bxdocs').addEventListener('change',e=>{const i=e.target.closest('.efile');if(!i)return;const f=[...i.files];i.value='';if(f.length)attachDocs($('#bxdocs'),f).then(()=>{$('#bdocs').checked=true;bcalc()}).catch(err=>toast('Could not attach: '+err.message))});
+$('#bxdocs').addEventListener('click',e=>{docClick(e);if(e.target.closest('.drm'))bcalc()});
 

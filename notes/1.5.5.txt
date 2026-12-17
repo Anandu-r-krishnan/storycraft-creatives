@@ -1,0 +1,6 @@
+1.5.5
+- Bills with reimbursable expenses: a new tick adds an annexure page that lists each expense with its date, job, document number and amount, and the total.
+- Supporting documents: PDF receipts are now attached to the bill too, page by page, not only photos. You can also add a document in the bill window itself.
+- Each bill remembers these choices when its PDF is made again. Bills made before this version stay as they were. A file that could not be read is named.
+- Settings, New bills and numbers: choose what a new bill starts with.
+- AI agents can ask for the annexure and the documents. Click "Update the Claude skill" in Settings, AI agents, on each Mac.

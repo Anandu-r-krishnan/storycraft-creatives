@@ -74,7 +74,7 @@ function invoicePdf(inv,logo,imgs){
   bank:()=>cn||sec(own('lBankT','Bank details'),[b.bankName&&'Name: '+b.bankName,b.accNo&&'Account number: '+b.accNo,b.bank&&'Bank: '+b.bank,b.ifsc&&'IFSC: '+b.ifsc,K!=='INR'&&b.swift&&'SWIFT / BIC: '+b.swift,K==='INR'&&b.upi&&'UPI: '+b.upi]),
   terms:()=>cn||sec(own('lTermsT','Payment terms'),quote?[num(inv.adv)?`${num(inv.adv)}% advance (${pdfMoney(r2(inv.total*num(inv.adv)/100),K)}) to confirm the booking.`:'',...terms.filter(t=>!/advance/i.test(t)||!num(inv.adv))]:terms),
   notes:()=>sec(own('lNotesT','Notes'),(inv.notes||'').split('\n')),
-  docs:()=>inv.docs?.length&&sec('Supporting documents',inv.docs.map((d,i)=>`${i+1}. ${d.label} – ${d.name}${isImg(d)&&imgs?.length?' (attached)':''}`)),
+  docs:()=>inv.docs?.length&&sec('Supporting documents',inv.docs.map((d,i)=>`${i+1}. ${d.label?d.label+' – ':''}${d.name}${imgs?.some(m=>m.file===d.file)?' (attached)':''}`)),
   thanks:()=>{need(24);font('bolditalic',11);ink();y+=4;put(thanks());y+=10}};
  /* the QR code comes before the first part that is not the amount in words */
  let coded=false;for(const k of last?list.slice(0,-1):list){if(k!=='words'&&!coded){coded=true;code()}part[k]()}if(!coded)code();
@@ -87,14 +87,21 @@ function invoicePdf(inv,logo,imgs){
  if((last||sign)&&sy===y&&y+(sign?50:10)>H-36){doc.addPage();y=sy=50}
  if(last){font('bolditalic',11);ink();const t=thanks(),w=sign?W/2-20:wide();doc.text(doc.getTextWidth(t)>w?doc.splitTextToSize(t,w):t,40,y+6)}
  if(sign){ink();font('normal',9.5);doc.text(own1,W-40,sy+6,{align:'right'});if(!inv.draft&&!quote)sigDraw(doc,W-40,sy+10,130,28);doc.text(own2,W-40,sy+46,{align:'right'})}
- for(const im of imgs||[]){doc.addPage();doc.setFont('helvetica','bold');doc.setFontSize(11);ink();doc.text(T('Supporting document: '+im.label),40,50);const s=Math.min((W-80)/im.w,(H-130)/im.h);doc.addImage(im.url,'JPEG',40,64,im.w*s,im.h*s)}
+ /* the annexure: every expense that is reimbursed, with the numbers of its documents when they are attached */
+ if(inv.annex?.length){const gone=new Set((imgs?.miss||[]).map(d=>d.file)),has1=n=>billAtt(inv)&&inv.docs?.[n-1]&&!gone.has(inv.docs[n-1].file),nos=r=>(r.docs||[]).filter(has1).join(', '),any=inv.annex.some(nos);
+  doc.addPage();font('bold',13);doc.setTextColor(...inkCol(tc));doc.text('Annexure: reimbursable expenses',40,50);font('normal',9.5);grey();doc.text(doc.splitTextToSize(T(`To ${rb?'bill':'invoice'} ${inv.no} dated ${fmt(inv.date)}, ${p.billName||p.name||inv.client}`),W-80)[0],40,50+16*z);
+  const ac=[{h:'#',w:24,v:(r,i)=>i+1},{h:'Date',w:74,v:r=>T(fmt(r.date))},{h:'Expense',v:r=>T([r.type,r.desc].filter(Boolean).join(' – '))},{h:'Job',w:120,v:r=>T(r.job)},any&&{h:'Document',w:60,v:r=>nos(r)||'-'},{h:`Amount (${K})`,w:80,right:1,v:r=>fm(r.amount)}].filter(Boolean);
+  doc.autoTable({startY:50+30*z,head:[ac.map(c=>c.h)],body:inv.annex.map((r,i)=>ac.map(c=>c.v(r,i))),foot:[[{content:'Total',colSpan:ac.length-1},fm(r2(inv.annex.reduce((a,r)=>a+num(r.amount),0)))]],showFoot:'lastPage',margin:{left:40,right:40},...pdfTable(b,tc,z),footStyles:{fillColor:tint,textColor:[21,22,26],fontStyle:'bold'},
+   columnStyles:Object.fromEntries(ac.map((c,i)=>[i,{...(c.w?{cellWidth:c.w*z}:{}),...(c.right?{halign:'right'}:{})}])),
+   didParseCell:c=>{if(c.section==='head'&&ac[c.column.index]?.right||c.section==='foot'&&c.column.index===ac.length-1)c.cell.styles.halign='right'}})}
+ for(const im of imgs||[]){doc.addPage();doc.setFont('helvetica','bold');doc.setFontSize(11);ink();const h=doc.splitTextToSize(T(`Supporting document${inv.annex?.length?' '+im.no:''}: ${im.label}`),W-80).slice(0,3),y0=64+(h.length-1)*13,s=Math.min((W-80)/im.w,(H-66-y0)/im.h);doc.text(h,40,50);doc.addImage(im.url,'JPEG',40,y0,im.w*s,im.h*s)}
  const pages=page(),foot=b.lFootOn?say(own('lFoot',`This is a computer-generated ${quote?'quotation':cn?'credit note':rb?'bill':'invoice'}.`)):'';
  for(let i=1;i<=pages;i++){doc.setPage(i);doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(150);const ft=`${T(inv.no)}${foot?' · '+foot:''}${pages>1?` · Page ${i} of ${pages}`:''}`;for(let n=8;n>5&&doc.getTextWidth(ft)>W-60;)doc.setFontSize(n-=.5);doc.text(ft,W/2,H-24,{align:'center'});if(inv.cancelled){const x=W/2-doc.getTextWidth(ft)/2;doc.setDrawColor(150);doc.setLineWidth(.7);doc.line(x,H-26.7,x+doc.getTextWidth(T(inv.no)),H-26.7)}stamp(doc,inv.draft?'DRAFT':inv.cancelled?'CANCELLED':'')}
  return doc;
 }
 function billRecord(){
  const x=bbuild(),no=$('#bno').value.trim(),b=B();
- const inv={kind:x.kind,docs:x.docs.map(({name,file,type,label})=>({name,file,type,label})),id:uid(),no,date:$('#bdate').value||today(),due:$('#bdue').value,client:x.c,from:bizNow(),to:x.prof?{...x.prof}:{name:x.c},biz,
+ const inv={kind:x.kind,docs:x.docs.map(({name,file,type,label,own})=>({name,file,type,label,...(own?{own}:{})})),...(x.docs.length?{attach:$('#bdocs').checked?1:0}:{}),...(x.annex?{annex:x.annex}:bEdit?.annex?{annex:null}:{}),id:uid(),no,date:$('#bdate').value||today(),due:$('#bdue').value,client:x.c,from:bizNow(),to:x.prof?{...x.prof}:{name:x.c},biz,
   ...(x.exp?{cur:x.cur,fx:num($('#bfx').value)||fxLast(x.cur)||0,export:true,...($('#bfxp').dataset.t?{fxp:$('#bfxp').checked?'1':'0'}:{})}:{}),mode:x.mode,tax:x.tax,g:x.g,intra:x.intra,lines:x.lines,...(x.disc?{disc:x.disc}:bEdit?.disc?{disc:null}:{}),sub:x.sub,reimb:x.reimb,cgst:x.cgst,sgst:x.sgst,igst:x.igst,round:x.round,total:x.total,received:x.received,balance:x.balance,
   jobIds:x.jobIds,monthKeys:x.monthKeys,period:{from:$('#bfrom').value,to:$('#bto').value},notes:$('#bnotes').value.trim(),show:$('#bshow').checked?1:0,created:Date.now(),by:me};
  if(bEdit){Object.assign(inv,{id:bEdit.id,created:bEdit.created,by:bEdit.by,...(bKeep&&!bOwn(bEdit)?{to:profOf(bEdit.client)?inv.to:bEdit.to}:{})});const v=(bEdit.rev||1)+(bEdit.sent?1:0);if(v>1)inv.rev=v}
@@ -115,8 +122,23 @@ async function saveBillEdit(inv){const i=invoices.find(x=>x.id===bEdit.id);
  $('#bdlg').close();render();drawBills();
  if(await makePdf('inv',i.id,!!B().billOpen)){toast(`Bill ${inv.no} changed${inv.rev>1?`: this is version ${inv.rev} now`:''}`);sendNext(i.id)}else toast(`Bill ${inv.no} is changed. Use Make PDF in the bills list.`);
  return true}
-async function billImages(inv,on){const imgs=[];if(!on)return imgs;for(const d of (inv.docs||[]).filter(isImg)){try{const b64=await fs.readFile(at('expenses')+'/'+d.file,'base64');const im=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=`data:${/png$/i.test(d.file)?'image/png':'image/jpeg'};base64,${b64}`});const k=Math.min(1,1400/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);imgs.push({url:c.toDataURL('image/jpeg',.82),w:c.width,h:c.height,label:d.label})}catch(e){}}return imgs}
-$('#bprev').addEventListener('click',async()=>{const inv=billRecord();if(!inv.lines.length)return;inv.draft=true;try{await libs();showPreview(invoicePdf(inv,await logoData(),await billImages(inv,$('#bdocs').checked&&!$('#bdocsl').classList.contains('hide'))),`Preview · ${inv.no} (draft)`,()=>$('#bfrm').requestSubmit(),'Nothing is saved yet, and the bill number is not used up until you save.')}catch(err){toast('Could not preview: '+err.message)}});
+/* the pages of the supporting documents as pictures: photos, and every page of a PDF. miss: files that could not be read */
+let pdfLibOn=null;
+const pdfLib=()=>pdfLibOn||(pdfLibOn=(async()=>{for(const id of ['lib-pdfjsw','lib-pdfjs']){const s=document.createElement('script');s.textContent=$('#'+id).textContent;document.head.append(s);s.remove()}if(!window.pdfjsLib||!window.pdfjsWorker)throw new Error('the PDF reader did not start');return window.pdfjsLib})().catch(e=>{pdfLibOn=null;throw e}));
+async function docB64(file){let err;for(const d of new Set([at('expenses'),lp('expenses')]))try{return await fs.readFile(d+'/'+file,'base64')}catch(e){err=e}throw err}
+const whiteCv=(w,h)=>{const c=document.createElement('canvas');c.width=Math.round(w);c.height=Math.round(h);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);return [c,g]};
+/* isEvalSupported off: a PDF from outside must never run code here. intent print: it also draws while the window is hidden */
+async function pdfPics(b64){const task=(await pdfLib()).getDocument({data:b64d(b64),isEvalSupported:false});try{const pdf=await task.promise,l=[];
+  for(let n=1;n<=pdf.numPages;n++){const p=await pdf.getPage(n),v=p.getViewport({scale:1}),vp=p.getViewport({scale:1600/Math.max(v.width,v.height)}),[c,g]=whiteCv(vp.width,vp.height);await p.render({canvasContext:g,viewport:vp,intent:'print'}).promise;l.push({url:c.toDataURL('image/jpeg',.85),w:c.width,h:c.height})}return l}finally{task.destroy()}}
+async function photoPic(d,b64){const im=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(new Error('not an image'));i.src=`data:${/png$/i.test(d.file)?'image/png':/jpe?g$/i.test(d.file)?'image/jpeg':d.type||'image/jpeg'};base64,${b64}`}),k=Math.min(1,1400/Math.max(im.width,im.height)),[c,g]=whiteCv(im.width*k,im.height*k);g.drawImage(im,0,0,c.width,c.height);return [{url:c.toDataURL('image/jpeg',.82),w:c.width,h:c.height}]}
+/* a bill from before this choice was kept has its photos, as it always did, and no PDFs: it must stay as the client knows it */
+const billAtt=i=>i.attach===undefined||!!i.attach;
+async function billImages(inv,on=billAtt(inv)){const imgs=[];imgs.miss=[];if(!on)return imgs;
+ for(const [k,d] of (inv.docs||[]).entries())if(inv.attach!==undefined||isImg(d))try{const b64=await docB64(d.file),l=isPdf(d)?await pdfPics(b64):await photoPic(d,b64);l.forEach((p,i)=>imgs.push({...p,file:d.file,no:k+1,label:(d.label||d.name)+(l.length>1?` (page ${i+1} of ${l.length})`:'')}))}catch(e){imgs.miss.push(d)}
+ return imgs}
+/* said last, so that no other message covers it */
+const missSay=l=>{if(l?.miss?.length)setTimeout(()=>toast(`Not attached, because the file could not be read: ${l.miss.map(d=>d.name).join(', ')}`),700)};
+$('#bprev').addEventListener('click',async()=>{const inv=billRecord();if(!inv.lines.length)return;inv.draft=true;try{await libs();const pics=await billImages(inv);missSay(pics);showPreview(invoicePdf(inv,await logoData(),pics),`Preview · ${inv.no} (draft)`,()=>$('#bfrm').requestSubmit(),'Nothing is saved yet, and the bill number is not used up until you save.')}catch(err){toast('Could not preview: '+err.message)}});
 /* what opens after a bill is made: Settings › New bills */
 const sendNext=id=>{if(!B().billSend)return;const i=invoices.find(x=>x.id===id),d=document.querySelector('dialog[open]:not(.page):not(#snddlg)');if(i&&!d)openSend(i)};
 $('#bfrm').addEventListener('submit',async e=>{
@@ -134,16 +156,16 @@ $('#bfrm').addEventListener('submit',async e=>{
   if(bEdit){await saveBillEdit(inv);return free()}
   await libs();
   const sg=await askSig('bill '+no);if(sg===false)return free();pdfSig=sg;if(sg)inv.signed=true;
-  let doc;try{doc=invoicePdf(inv,await logoData(),await billImages(inv,$('#bdocs').checked&&!$('#bdocsl').classList.contains('hide')))}finally{pdfSig=null}
+  let doc,pics;try{pics=await billImages(inv);doc=invoicePdf(inv,await logoData(),pics)}finally{pdfSig=null}
   const path=await saveFile('invoices',inv.file,doc.output('datauristring').split(',')[1]);
-  const dq=draftQ;if(await commit({inv:{add:inv}})){$('#bdlg').close();free();if($('#rcdlg').open)rcAgain();if(inv.redo){drawBills();const ok=await makePdf('inv',inv.id,B().billOpen);if(dq){dq.made++;return draftNext(dq)}if(ok)return sendNext(inv.id);toast('Bill '+inv.no+' is saved. Use Make PDF in the bills list.');return}if(dq){dq.made++;return draftNext(dq)}toast('Bill '+no+(mode==='local'?' saved on this Mac (syncs to Google Drive later)':' saved in Google Drive › invoices'));if(B().billOpen)desk.shell.openPath(path).catch(()=>{});sendNext(inv.id)}
+  const dq=draftQ;if(await commit({inv:{add:inv}})){missSay(pics);$('#bdlg').close();free();if($('#rcdlg').open)rcAgain();if(inv.redo){drawBills();const ok=await makePdf('inv',inv.id,B().billOpen);if(dq){dq.made++;return draftNext(dq)}if(ok)return sendNext(inv.id);toast('Bill '+inv.no+' is saved. Use Make PDF in the bills list.');return}if(dq){dq.made++;return draftNext(dq)}toast('Bill '+no+(mode==='local'?' saved on this Mac (syncs to Google Drive later)':' saved in Google Drive › invoices'));if(B().billOpen)desk.shell.openPath(path).catch(()=>{});sendNext(inv.id)}
  }catch(err){toast('Could not create the bill: '+err.message)}
  free();
 });
-$('#bclient').addEventListener('change',()=>{$('#bdisc').value='';bfill()});$('#bdisc').addEventListener('input',bcalc);$('#bdisct').addEventListener('change',bcalc);['#bfrom','#bto'].forEach(id=>$(id).addEventListener('change',()=>bpicks(true)));
+$('#bclient').addEventListener('change',()=>{$('#bdisc').value='';bxSet([]);bfill()});$('#bdisc').addEventListener('input',bcalc);$('#bdisct').addEventListener('change',bcalc);['#bfrom','#bto'].forEach(id=>$(id).addEventListener('change',()=>bpicks(true)));
 $('#bdate').addEventListener('change',()=>{const on=new Set([...document.querySelectorAll('#bjobs input:checked')].map(i=>i.dataset.m||i.dataset.j));bpicks();btick(k=>on.has(k))});
 $('#bdate').addEventListener('change',()=>{if(B().fyNum&&!bEdit)$('#bno').value=nextNo()});
-['#bmode','#btype','#bgst','#bshow'].forEach(id=>$(id).addEventListener('change',bcalc));
+['#bmode','#btype','#bgst','#bshow','#bannex','#bdocs'].forEach(id=>$(id).addEventListener('change',bcalc));
 $('#bfx').addEventListener('input',()=>{$('#bfx').dataset.t=$('#bfx').value?'1':'';bfxShow(bbuild())});
 $('#bkind').addEventListener('change',()=>{$('#bno').value=nextNo();bpicks()});
 $('#bgst').addEventListener('input',bcalc);['#bno','#bdue','#bnotes'].forEach(id=>$(id).addEventListener('input',bPic));

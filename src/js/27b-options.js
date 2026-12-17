@@ -3,7 +3,7 @@
    l…: how bills look. A bill keeps a copy of these, so it always looks as it did when it was made. A bill from before these choices has none of them and gets the standard look below, never the one of today. */
 const LDEF={lFx:'1',lFxR:'1',lHead:'plain',lLogo:'left',lLogoH:'normal',lFont:'helvetica',lSize:'normal',lTable:'grid',lCols:'',lMine:'',lTheirs:'',lFirst:'from',lBlocks:'',lSign:'',lFootOn:'1',lFoot:'',lTitle:'',lRTitle:'',lQTitle:'',lNoT:'',lFromT:'',lToT:'',lDescT:'',lBankT:'',lTermsT:'',lNotesT:'',lThanks:'',lSignT:''};
 /* choices about the app itself. No bill or receipt keeps them */
-const ADEF={billMode:'detail',billShow:'1',billDocs:'1',billDays:'',billNote:'',quoteNote:'',billOpen:'1',billSend:'1',rcPrefix:'RC-',pvPrefix:'PV-',cnPrefix:'CN-',rbPrefix:'RB-',
+const ADEF={billMode:'detail',billShow:'1',billDocs:'1',billAnnex:'',billDays:'',billNote:'',quoteNote:'',billOpen:'1',billSend:'1',rcPrefix:'RC-',pvPrefix:'PV-',cnPrefix:'CN-',rbPrefix:'RB-',
  mBill:'',mBillS:'',mCn:'',mRem:'',mRemS:'',mRem1:'',mRem2:'',mRem3:'',
  paise:'1',weekStart:'mon',startPage:'dash',menuPages:'',dashParts:'',dashTiles:'',dueOpen:'',jobTiles:'',jobFacts:'',jobSort:'added',jobOpen:'',planOpen:'',formParts:'',remKinds:'',soonKinds:'',ntCalKinds:'',dayMsg:'1',agent:'money'};
 const KINDN=[['bill','Bills to create'],['pay','Payments to collect'],['work','Work to deliver'],['shoot','Shoots and edits'],['rev','Revisions'],['pb','Bills to pay'],['staff','Staff to pay'],['fu','Follow-ups'],['note','Reminders in Story Notes']];
