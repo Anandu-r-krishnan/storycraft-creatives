@@ -7,7 +7,7 @@ const payDue=(n,d)=>{const i=empInfo(n);if(!['month','sal'].includes(i.pay)||!d)
 const empInfo=n=>{try{return JSON.parse(business['emp:'+(n||'').toLowerCase()]||'{}')||{}}catch(e){return {}}};
 function drawEmps(){const ns=staff.slice().sort((a,b)=>a.localeCompare(b));
  $('#emps').innerHTML=ns.length?ns.map(n=>{const r=ratesText(empRates(n)),sl=salOf(n),h=empHist(n).length+Math.max(0,parseFees(sl?.fees).length-1);
-  return `<li><span><b>${esc(n)}</b> <span class="hint">${esc([r,sl&&(salPerDay(n)?`${inr(salRate(n))} per day present`:salDiv(n)?`salary ${inr(salRate(n))} a month, by days present`:`salary ${inr(salAt(n))} a month`)].filter(Boolean).join(' · ')||'No rates yet')}${h>1?` · ${h} rate changes kept`:''}${advTxt(n)}${(lv=>lv?` · leave left ${lv.left} of ${lv.pl}`:'')(leaveOf(n))}</span></span><span class="acts"><button type="button" data-ee="${esc(n)}">Edit</button></span></li>`}).join(''):'<li><span class="hint">No employees yet. Add the people who shoot or edit for you, with their rates.</span></li>'}
+  return `<li><span><b>${esc(n)}</b> <span class="hint">${esc([r,sl&&(salPerDay(n)?`${inr(salRate(n))} per day present`:salDiv(n)?`salary ${inr(salRate(n))} a month, by days present`:`salary ${inr(salAt(n))} a month`)].filter(Boolean).join(' · ')||'No rates yet')}${h>1?` · ${h} rate changes kept`:''}${dedOf(n).length?' · deducts '+esc(dedText(n)):''}${advTxt(n)}${(lv=>lv?` · leave left ${lv.left} of ${lv.pl}`:'')(leaveOf(n))}</span></span><span class="acts"><button type="button" data-ee="${esc(n)}">Edit</button></span></li>`}).join(''):'<li><span class="hint">No employees yet. Add the people who shoot or edit for you, with their rates.</span></li>'}
 function editEmp(n){eCur=n||'';eArm=null;const r=n?empRates(n):{},sl=n?salOf(n):null;
  /* switching to another employee with unsaved changes asks first */
  if(dirty($('#edlg'))&&!confirm(ASK))return;
@@ -15,7 +15,7 @@ function editEmp(n){eCur=n||'';eArm=null;const r=n?empRates(n):{},sl=n?salOf(n):
  $('#efrm').classList.remove('hide');$('#eleg').textContent=n?'Edit '+n:'New employee';
  $('#enew').value=n||'';$('#eday').value=r.day||'';$('#ereel').value=r.reel||'';$('#efix').value=r.fixed||'';
  $('#esal').value=sl?String(salRate(n)):'';$('#efrom').value=sl?.from||today().slice(0,7);$('#efroml').classList.toggle('hide',!!sl);
- {const i=n?empInfo(n):{};for(const k of EK)$('#e'+k).value=i[k]||(k==='doc'?'voucher':'');$('#epaydl').classList.toggle('hide',!$('#epay').value);esbLabel()}
+ {const i=n?empInfo(n):{};for(const k of EK)$('#e'+k).value=i[k]||(k==='doc'?'voucher':'');$('#eded').innerHTML=(Array.isArray(i.ded)?i.ded:[]).map(dedRow).join('');$('#epaydl').classList.toggle('hide',!$('#epay').value);esbLabel()}
  $('#edel').hidden=!n;$('#edel').textContent='Remove employee';
  const h=n?empHist(n):[],sh=parseFees(sl?.fees);
  $('#ehist').innerHTML=h.length>1||sh.length>1?`<p class="hint"><b>Rate history</b> — each job uses the rate of its date</p><ul class="ehist">${h.map(x=>`<li>${x.from?'From '+esc(fmt(x.from)):'From the start'}: ${esc(ratesText(x)||'no rates')}</li>`).join('')}${sh.length>1?sh.map(([m,f])=>`<li>Salary from ${esc(mLabel(m))}: ${esc(inr(f))} a month</li>`).join(''):''}</ul>`:'';
@@ -23,6 +23,12 @@ function editEmp(n){eCur=n||'';eArm=null;const r=n?empRates(n):{},sl=n?salOf(n):
 function openEmployees(n){if(!ready){toast('Connect to Google Drive first — see the box at the top.');return}
  drawEmps();$('#efrm').classList.add('hide');eCur=null;if(!$('#edlg').open)$('#edlg').showModal();if(typeof n==='string')editEmp(n)}
 $('#eaddb').addEventListener('click',()=>editEmp(''));
+/* fixed deductions from salary, one row each */
+const dedRow=x=>`<div class="adjl dedl"><input class="dn" aria-label="Deduction" placeholder="e.g. PF, TDS, Loan" value="${esc(x?.name||'')}"><select class="dt" aria-label="How much"><option value="amt"${x?.type==='pct'?'':' selected'}>₹ a month</option><option value="pct"${x?.type==='pct'?' selected':''}>% of salary</option></select><input class="dv" inputmode="decimal" aria-label="Amount or percent" placeholder="Amount" value="${esc(x?.v||'')}"><input class="dm" inputmode="decimal" aria-label="Most in a month" placeholder="Max (optional)" value="${esc(x?.max||'')}"><button type="button" class="adx" aria-label="Remove this deduction">×</button></div>`;
+const DEDP={pf:{name:'PF',type:'pct',v:'12',max:'1800'},esi:{name:'ESI',type:'pct',v:'0.75'},pt:{name:'Professional tax',type:'amt',v:'200'},tds:{name:'TDS',type:'amt',v:''},'':null};
+$('#ededb').addEventListener('click',e=>{const b=e.target.closest('button[data-dp]');if(!b)return;$('#eded').insertAdjacentHTML('beforeend',dedRow(DEDP[b.dataset.dp]));$('#eded .dedl:last-child .'+(b.dataset.dp&&b.dataset.dp!=='tds'?'dn':'dv')).focus()});
+$('#eded').addEventListener('click',e=>{const b=e.target.closest('.adx');if(b)b.closest('.dedl').remove()});
+const dedRead=()=>[...document.querySelectorAll('#eded .dedl')].map(r=>({name:r.querySelector('.dn').value.trim(),type:r.querySelector('.dt').value,v:r.querySelector('.dv').value.trim(),max:r.querySelector('.dm').value.trim()})).filter(x=>x.name||x.v);
 const esbLabel=()=>{$('#esall').textContent=$('#esb').value==='days'?'Rate per day present':'Monthly salary (optional)';$('#ewo').closest('label').classList.toggle('hide',$('#esb').value!=='div')};$('#esb').addEventListener('change',esbLabel);
 $('#epay').addEventListener('change',()=>$('#epaydl').classList.toggle('hide',!$('#epay').value));
 $('#ecan').addEventListener('click',()=>{$('#efrm').classList.add('hide');eCur=null});
@@ -31,6 +37,9 @@ const metaBase=()=>({business:{...business},staff:[...staff],biz,plans:plans.map
 $('#efrm').addEventListener('submit',async e=>{e.preventDefault();
  const old=eCur||'',ol=old.toLowerCase(),n=$('#enew').value.trim(),nl=n.toLowerCase();
  if(!n){toast('Type the employee’s name');return}
+ {const dd=dedRead(),bad=dd.find(x=>!x.name||!(num(x.v)>0)||(x.type==='pct'&&num(x.v)>100)),nm=dd.map(x=>x.name.toLowerCase());
+  if(bad){toast(!bad.name?'Give each deduction a name':bad.type==='pct'&&num(bad.v)>100?bad.name+': a percentage can’t be more than 100':bad.name+': type the amount');return}
+  if(new Set(nm).size<nm.length){toast('Two deductions have the same name');return}}
  if(['me','client'].includes(nl)){toast('Pick a different name');return}
  if(staff.some(x=>x.toLowerCase()===nl&&x.toLowerCase()!==ol)){toast(n+' already exists');return}
  const rt={day:$('#eday').value.trim(),reel:$('#ereel').value.trim(),fixed:$('#efix').value.trim()},sv=$('#esal').value.trim();
@@ -50,7 +59,7 @@ $('#efrm').addEventListener('submit',async e=>{e.preventDefault();
   else ns=sl?{...sl,name:n}:{name:n,fee:sv,from:$('#efrom').value||cm}}
  const nb={...business};
  if(old&&ol!==nl){nb['rate:'+ol]='';nb['rates:'+ol]='';nb['emp:'+ol]='';if(business['att:'+ol]){nb['att:'+nl]=business['att:'+ol];nb['att:'+ol]=''}}
- {const i={};for(const k of EK){const x=$('#e'+k).value.trim();if(x&&!(k==='doc'&&x==='voucher'))i[k]=k==='pan'?x.toUpperCase():x}if(!i.pay)delete i.payd;if(i.sb!=='div')delete i.wo;nb['emp:'+nl]=Object.keys(i).length?JSON.stringify(i):''}
+ {const i={};for(const k of EK){const x=$('#e'+k).value.trim();if(x&&!(k==='doc'&&x==='voucher'))i[k]=k==='pan'?x.toUpperCase():x}if(!i.pay)delete i.payd;if(i.sb!=='div')delete i.wo;{const dd=dedRead().map(x=>num(x.max)>0?{name:x.name,type:x.type,v:x.v,max:x.max}:{name:x.name,type:x.type,v:x.v});if(dd.length)i.ded=dd}nb['emp:'+nl]=Object.keys(i).length?JSON.stringify(i):''}
  if(rChanged||ol!==nl){const live=hist.some(x=>ratesText(x)),c=ratesAt(hist,today()),pb=RK.find(k=>c[k]);nb['rates:'+nl]=live?JSON.stringify(hist):'';nb['rate:'+nl]=pb?pb+':'+c[pb]:''}
  const nsal=[...salaries.filter(x=>![ol,nl].includes(x.name.toLowerCase())).map(x=>({...x})),...(ns?[ns]:[])];
  const nst=old?staff.map(x=>x===old?n:x):[...staff,n];

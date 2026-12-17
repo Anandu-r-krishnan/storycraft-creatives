@@ -720,12 +720,21 @@
   <p class="hint">With a pay day, work done in a month falls due on that day of the next month, and shows in Due soon then. “Together with the salary” also makes each salary month fall due on that day, so job fees and salary are paid in one go.</p>
   <div class="row3"><label>PAN<input id="epan" maxlength="10"></label><label>Bank account<input id="ebank" placeholder="e.g. SBI, ending 1234"></label><label>PF / UAN number<input id="euan"></label></div>
   <p class="hint">These details are printed on salary slips. All are optional.</p>
+  <div class="hd"><b style="font-size:13px">Fixed deductions from salary</b><span class="acts" id="ededb"><button type="button" class="sm" data-dp="pf">+ PF</button><button type="button" class="sm" data-dp="esi">+ ESI</button><button type="button" class="sm" data-dp="pt">+ Professional tax</button><button type="button" class="sm" data-dp="tds">+ TDS</button><button type="button" class="sm" data-dp="">+ Other</button></span></div>
+  <div id="eded" style="display:grid;gap:8px"></div>
+  <p class="hint">Taken off each salary month when you pay it under Pay staff, and printed under Deductions on the salary slip. A percentage is of that month’s salary; Max is the most taken in one month (for example PF 12% up to 1,800). Check the rates that apply to you. Not taken from per reel, per day or per job fees.</p>
   <p class="hint">Leave a rate empty if it doesn’t apply. When you change a rate or salary later, you’re asked from when it applies, so older jobs keep the rate they were done at.</p>
   <div id="ehist"></div>
   <div class="fa"><button type="button" id="edel" hidden>Remove employee</button><button type="button" id="ecan">Cancel</button><button type="submit" class="primary">Save employee</button></div>
  </fieldset></form>
  <div class="fa"><button type="button" class="close">Close</button></div>
 </div></dialog>
+<dialog id="addlg"><form id="adfrm"><h3>Attendance for a day</h3>
+ <div class="ecbar"><label>Date<input id="adday" type="date"></label><button type="button" class="sm" id="adall">Everyone present</button><button type="button" class="sm ghost" id="adnone">Clear all</button></div>
+ <p class="hint" id="adhol"></p>
+ <div id="adlist" style="display:grid;gap:6px"></div>
+ <p class="hint">Pick Present, Leave, Half day or Week off for each person. “Not marked” saves nothing for them. Shoot days already count as present.</p>
+ <div class="fa"><button type="button" class="close">Cancel</button><button type="submit" class="primary">Save attendance</button></div></form></dialog>
 <dialog id="scdlg"><form id="scfrm"><h3 id="sct"></h3><p class="hint" id="scx"></p><div id="scrb" data-rc=""></div><div id="sco" style="display:grid;gap:8px"></div><p class="hint owe hide" id="scw"></p><label id="scdl"><span id="scdt">From</span><input id="scd"></label><div class="fa"><button type="button" class="close">Cancel</button><button type="submit" class="primary">Apply</button></div></form></dialog>
 <div id="lock" hidden><form id="lfrm" class="pad"><img id="lmark" alt="" style="width:64px;height:64px;border-radius:14px;margin:0 auto"><h3>StoryCraft Creatives</h3><p class="hint">Enter your PIN to continue.</p><input id="lin" type="password" inputmode="numeric" autocomplete="off" maxlength="8" aria-label="PIN"><button type="submit" class="primary">Unlock</button><button type="button" class="ghost sm" id="lforgot">Forgot PIN</button><p class="hint owe" id="lerr"></p></form></div>
 <dialog id="rvdlg"><form id="rvfrm"><h3 id="rvt">Revisions</h3><ul class="rvl" id="rvlist"></ul>

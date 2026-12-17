@@ -43,13 +43,13 @@ function drawEcal(){
  const e=$('#ecal'),ns=names();
  if(!ns.length){e.hidden=true;return}
  e.hidden=false;if(!ns.includes(ecN))ecN=ns[0];if(!ecM)ecM=today().slice(0,7);
- if(!ecOpen){e.innerHTML=`<div class="ch"><h2>Employee calendar and attendance</h2><button type="button" class="sm" data-ecopen aria-expanded="false">Open ▾</button></div>`;return}
+ if(!ecOpen){e.innerHTML=`<div class="ch"><h2>Employee calendar and attendance</h2><span class="acts"><button type="button" class="sm" data-adopen>Mark attendance for a day</button><button type="button" class="sm" data-ecopen aria-expanded="false">Open ▾</button></span></div>`;return}
  const {days,away,aw,mk,hl,sum}=empDays(ecN,ecM),t=today(),[y,m]=ecM.split('-').map(Number),first=new Date(y,m-1,1),start=new Date(first);start.setDate(1-wkDay(first));
  const rows=Math.ceil((wkDay(first)+new Date(y,m,0).getDate())/7);let cells='';
  for(let i=0;i<rows*7;i++){const d=new Date(start);d.setDate(start.getDate()+i);const k=iso(d),inM=d.getMonth()===m-1,ev=inM?days[k]||[]:[],ay=inM&&away[k]!==undefined&&!ev.some(x=>x.c==='ecs');
   const c=inM?mk[k]||'':'',hn=inM?hl[k]:undefined,wk=inM&&(c==='P'||(!c&&ev.some(x=>x.c==='ecs')));cells+=`<div class="dc${inM?'':' out'}${k===t?' td':''}${ay?' away':''}${hn!==undefined?' mHol':''}${c?' m'+c:ev.some(x=>x.c==='ecs')?' mP auto':''}"><span class="dn">${d.getDate()}</span>${hn!==undefined?`<span class="awl">Holiday · ${esc(hn)}${wk?' · overtime':''}</span>`:''}${inM?`<button type="button" class="atm hld${hn!==undefined?' on':''}" data-hol="${k}" title="Holiday for everyone: click to ${hn!==undefined?'rename or remove':'mark this day as a public or company holiday'}">${hn!==undefined?'Holiday':'+ Holiday'}</button>`:''}${inM?`<button type="button" class="atm${c?' on '+c:''}" data-at="${k}" title="Click to mark: present, leave, half day, week off">${c?ATL[c]:'Mark'}</button>`:''}${ay?`<span class="awl">Away${away[k]&&away[k]!=='Away'?' · '+esc(away[k]):''}</span>`:''}${ev.map(x=>`<button type="button" class="ev ${x.c}" data-dj="${esc(x.id)}" title="${esc(x.t+(x.l?' · '+x.l:''))}">${esc(x.t)}</button>`).join('')}</div>`}
  const list=Object.keys(days).sort().map(d=>`<li><b>${esc(fmt(d))}</b><span>${days[d].map(x=>esc(x.w+' · '+x.nm+(x.l?' · '+x.l:''))).join('; ')}</span></li>`).join('');
- e.innerHTML=`<div class="ch"><h2>Employee calendar and attendance</h2><button type="button" class="sm" data-ecopen aria-expanded="true">Close ▴</button></div><div class="ecbar"><select id="ecn" aria-label="Employee">${ns.map(n=>`<option${n===ecN?' selected':''}>${esc(n)}</option>`).join('')}</select><div class="mnav"><button type="button" data-ecm="-1" aria-label="Previous month">‹</button><b>${esc(mLabel(ecM))}</b><button type="button" data-ecm="1" aria-label="Next month">›</button></div></div>
+ e.innerHTML=`<div class="ch"><h2>Employee calendar and attendance</h2><span class="acts"><button type="button" class="sm" data-adopen>Mark attendance for a day</button><button type="button" class="sm" data-ecopen aria-expanded="true">Close ▴</button></span></div><div class="ecbar"><select id="ecn" aria-label="Employee">${ns.map(n=>`<option${n===ecN?' selected':''}>${esc(n)}</option>`).join('')}</select><div class="mnav"><button type="button" data-ecm="-1" aria-label="Previous month">‹</button><b>${esc(mLabel(ecM))}</b><button type="button" data-ecm="1" aria-label="Next month">›</button></div></div>
  <div class="paysum">${[...(leaveOf(ecN)?[['Leave left this year',leaveOf(ecN).left+' of '+leaveOf(ecN).pl]]:[]),['Present',sum.present],['Holidays',sum.hol],['Overtime days',sum.ot],['On leave',sum.leave],['Half days',sum.half],['Week off',sum.off],['Shoot days',sum.shoot],['Days away (no shoot)',sum.away],['Days with editing',sum.edit],['Items delivered',sum.items],['Jobs',sum.jobs]].map(([l,v])=>`<div><span>${esc(l)}</span><b>${v}</b></div>`).join('')}</div>
  <div class="ecbar"><button type="button" class="sm" id="atfill">Mark unmarked days up to today as present (not Sundays)</button><button type="button" class="sm ghost" id="atclr">Clear this month’s marks</button></div>
  <p class="hint">Holidays: click + Holiday on a day to mark a public or company holiday for everyone. A holiday is paid, and a day worked on it counts as overtime. Attendance register: click Mark on a day to cycle Present, Leave, Half day, Week off. Shoot days count as present by themselves. Filled in from the job cards: ● shoot days, ✂ editing, ✔ deliveries. Days between shoots in the same place, and days with a stay expense, show as away. Click an entry to open the job.</p>
@@ -58,19 +58,35 @@ function drawEcal(){
 $('#ecal').addEventListener('change',e=>{if(e.target.id==='ecn'){ecN=e.target.value;drawEcal()}});
 $('#ecal').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
  if(b.hasAttribute('data-ecopen')){ecOpen=!ecOpen;drawEcal();return}
+ if(b.hasAttribute('data-adopen')){openAttDay();return}
  if(b.dataset.hol){const d=b.dataset.hol,h={...holOf()},cur=h[d],nm=prompt(cur?'Holiday name (clear it to remove this holiday)':'Holiday name, for everyone (e.g. Diwali, Republic Day)',cur||'Holiday');if(nm===null)return;if(nm.trim())h[d]=nm.trim();else delete h[d];await setHol(h);return}
  if(b.dataset.at){const mk={...attOf(ecN)},c=ATT[(ATT.indexOf(mk[b.dataset.at]||'')+1)%ATT.length];if(c)mk[b.dataset.at]=c;else delete mk[b.dataset.at];await setAtt(ecN,mk);return}
  if(b.id==='atfill'||b.id==='atclr'){const mk={...attOf(ecN)},t=today();
   if(b.id==='atclr'){for(const d of Object.keys(mk))if(d.startsWith(ecM))delete mk[d]}
   else{const[y,m]=ecM.split('-').map(Number);for(let i=1;i<=new Date(y,m,0).getDate();i++){const d=ecM+'-'+pad(i);if(d<=t&&!mk[d]&&new Date(y,m-1,i).getDay()!==0)mk[d]='P'}}
   await setAtt(ecN,mk);return}if(b.dataset.ecm){let[y,m]=ecM.split('-').map(Number);m+=+b.dataset.ecm;if(m<1){m=12;y--}if(m>12){m=1;y++}ecM=y+'-'+pad(m);drawEcal();return}if(b.dataset.dj)openJob(b.dataset.dj)});
+/* Attendance for one day, for everyone at once: one save for all the people marked */
+function adDraw(){const d=$('#adday').value||today(),ns=names(),hl=holOf();
+ $('#adhol').textContent=hl[d]!==undefined?'Holiday for everyone: '+hl[d]+'. Anyone marked present works overtime.':'';
+ $('#adlist').innerHTML=ns.length?ns.map(n=>{const c=attOf(n)[d]||'',sh=shoots.some(s=>shotOf(s)===n&&!isEdit(s)&&s.date&&(s.date===d||(['day','dayreel'].includes(basis(s,'shoot'))&&s.date<d&&daysBetween(s.date,d)<Math.ceil(num(s.shootDays)||1))));
+  return `<label class="adr"><b>${esc(n)}</b><select data-an="${esc(n)}"><option value="">Not marked</option>${['P','L','H','O'].map(k=>`<option value="${k}"${c===k?' selected':''}>${ATL[k]}</option>`).join('')}</select><span class="hint">${sh&&!c?'Shoot day: counts as present already':''}</span></label>`}).join(''):'<p class="hint">No employees yet.</p>'}
+function openAttDay(d){if(!ready){toast('Connect to Google Drive first — see the box at the top.');return}
+ $('#adday').value=d||today();adDraw();$('#addlg').showModal()}
+$('#adday').addEventListener('change',adDraw);
+$('#adall').addEventListener('click',()=>document.querySelectorAll('#adlist select').forEach(s=>s.value='P'));
+$('#adnone').addEventListener('click',()=>document.querySelectorAll('#adlist select').forEach(s=>s.value=''));
+$('#adfrm').addEventListener('submit',async e=>{e.preventDefault();const d=$('#adday').value;if(!d){toast('Pick a date');return}
+ const nb={...business};let n=0;
+ for(const s of document.querySelectorAll('#adlist select')){const who=s.dataset.an,mk={...attOf(who)},v=s.value;if((mk[d]||'')===v)continue;if(v)mk[d]=v;else delete mk[d];nb['att:'+who.toLowerCase()]=Object.keys(mk).length?JSON.stringify(mk):'';n++}
+ if(!n){$('#addlg').close();toast('Nothing changed');return}
+ if(await commit({meta:{base:metaBase(),mine:{business:nb,staff:[...staff],biz,plans:plans.map(p=>({...p})),salaries:salaries.map(x=>({...x}))}}})){$('#addlg').close();toast(`Attendance saved for ${fmt(d)} (${n} ${n===1?'person':'people'})`)}});
 let spEdit=null;
 /* work out what is owed as if a payment had not been made, without saving anything */
 function withUndone(v,fn){if(!v)return fn(null,shoots,months);const s0=shoots,m0=months,ap=staffApply(v,-1);
  shoots=shoots.map(s=>{const j=ap.jobs.find(x=>x.id===s.id);return j?j.mine:s});months={...months};for(const[k,x]of Object.entries(ap.months)){if(x)months[k]=x;else delete months[k]}
  try{return fn(ap,s0,m0)}finally{shoots=s0;months=m0}}
 function openStaffPay(n,edit){
- spEdit=edit||null;$('#spdlg h3').textContent=edit?'Edit staff payment '+edit.no:'Pay staff';
+ spEdit=edit||null;spDedOff=new Set();spDedAuto=!edit;$('#spdlg h3').textContent=edit?'Edit staff payment '+edit.no:'Pay staff';
  if(!ready){toast('Connect to Google Drive first — see the box at the top.');return}
  const ns=names();if(!ns.length){toast('Add an employee in Settings first.');return}
  $('#spname').innerHTML=ns.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join('');
@@ -82,13 +98,29 @@ function openStaffPay(n,edit){
  $('#spdlg').showModal();
 }
 /* several bonuses and deductions on one staff payment */
-const adjRow=x=>`<div class="adjl"><select class="adk" aria-label="Add or deduct"><option value="+"${x&&x.amt<0?'':' selected'}>Add (bonus)</option><option value="-"${x&&x.amt<0?' selected':''}>Deduct</option></select><input class="ada" inputmode="decimal" aria-label="Amount" placeholder="Amount" value="${x&&x.amt?esc(String(Math.abs(x.amt))):''}"><input class="adn" aria-label="What it is for" placeholder="e.g. Festival bonus" value="${esc(x?.note||'')}"><button type="button" class="adx" aria-label="Remove this line">×</button></div>`;
+const adjRow=x=>`<div class="adjl"${x?.ded?` data-ded="${esc(x.ded)}" data-m="${esc(x.m||'')}"`:''}><select class="adk" aria-label="Add or deduct"><option value="+"${x&&x.amt<0?'':' selected'}>Add (bonus)</option><option value="-"${x&&x.amt<0?' selected':''}>Deduct</option></select><input class="ada" inputmode="decimal" aria-label="Amount" placeholder="Amount" value="${x&&x.amt?esc(String(Math.abs(x.amt))):''}"><input class="adn" aria-label="What it is for" placeholder="e.g. Festival bonus" value="${esc(x?.note||'')}"><button type="button" class="adx" aria-label="Remove this line">×</button></div>`;
 const adjOf=v=>v.adjs?.length?v.adjs:num(v.adj)?[{amt:(/^\s*-/.test(String(v.adj))?-1:1)*num(v.adj),note:v.adjNote||''}]:[];
-function spAdjs(){return [...document.querySelectorAll('#spadjs .adjl')].map(r=>({amt:r2(num(r.querySelector('.ada').value)*(r.querySelector('.adk').value==='-'?-1:1)),note:r.querySelector('.adn').value.trim()})).filter(x=>x.amt)}
+function spAdjs(){return [...document.querySelectorAll('#spadjs .adjl')].map(r=>({amt:r2(num(r.querySelector('.ada').value)*(r.querySelector('.adk').value==='-'?-1:1)),note:r.querySelector('.adn').value.trim(),...(r.dataset.ded?{ded:r.dataset.ded,m:r.dataset.m}:{})})).filter(x=>x.amt)}
+/* Fixed deductions of an employee (PF, ESI, professional tax, TDS, loan…): empInfo(n).ded = [{name,type:'amt'|'pct',v,max}].
+   They are taken from salary months only, as deduction lines tagged {ded:name,m:'YYYY-MM'} on the staff payment, once per month */
+const dedOf=n=>{const d=empInfo(n).ded;return Array.isArray(d)?d.filter(x=>x&&x.name&&num(x.v)>0):[]};
+const dedAmt=(x,base)=>{let a=x.type==='pct'?r2(base*num(x.v)/100):num(x.v);if(num(x.max)>0)a=Math.min(a,num(x.max));return r2(Math.max(0,a))};
+const dedText=n=>dedOf(n).map(x=>x.name+' '+(x.type==='pct'?x.v+'%'+(num(x.max)?' up to '+inr(x.max):''):inr(x.v))).join(', ');
+const dedDone=(n,m,nm,skip)=>staffPays.some(v=>v.id!==skip&&(v.name||'').toLowerCase()===(n||'').toLowerCase()&&adjOf(v).some(a=>a.ded===nm&&a.m===m));
+let spDedOff=new Set(),spDedAuto=true;
+/* keeps the deduction lines in step with the salary months that are ticked; other lines are left alone */
+function spDedSync(){if(!spDedAuto)return;const n=$('#spname').value,ds=dedOf(n),want=[];
+ if(ds.length)for(const x of spsel())if(x.k==='sal'){const m=x.id.split('|')[1],base=salAt(n,m);let left=base;
+  for(const d of ds){if(spDedOff.has(d.name+'|'+m)||dedDone(n,m,d.name,spEdit?.id))continue;const a=Math.min(left,dedAmt(d,base));left=r2(left-a);if(a>0)want.push({amt:-a,note:d.name+' – '+mLabel(m),ded:d.name,m})}}
+ const have=new Set();
+ for(const r of document.querySelectorAll('#spadjs .adjl[data-ded]')){const k=r.dataset.ded+'|'+r.dataset.m;if(want.some(w=>w.ded+'|'+w.m===k))have.add(k);else r.remove()}
+ const add=want.filter(w=>!have.has(w.ded+'|'+w.m));
+ if(add.length){for(const r of document.querySelectorAll('#spadjs .adjl:not([data-ded])'))if(!r.querySelector('.ada').value&&!r.querySelector('.adn').value)r.remove();$('#spadjs').insertAdjacentHTML('beforeend',add.map(adjRow).join(''))}
+ if(!$('#spadjs .adjl'))setAdjs([])}
 const spAdjSum=()=>r2(spAdjs().reduce((a,x)=>a+x.amt,0));
 function setAdjs(l){$('#spadjs').innerHTML=(l.length?l:[null]).map(adjRow).join('')}
 $('#spadd').addEventListener('click',()=>{$('#spadjs').insertAdjacentHTML('beforeend',adjRow(null));$('#spadjs .adjl:last-child .ada').focus()});
-$('#spadjs').addEventListener('click',e=>{const b=e.target.closest('.adx');if(!b)return;b.closest('.adjl').remove();if(!$('#spadjs .adjl'))setAdjs([]);spcalc()});
+$('#spadjs').addEventListener('click',e=>{const b=e.target.closest('.adx');if(!b)return;const rw=b.closest('.adjl');if(rw.dataset.ded)spDedOff.add(rw.dataset.ded+'|'+rw.dataset.m);rw.remove();if(!$('#spadjs .adjl'))setAdjs([]);spcalc()});
 $('#spadjs').addEventListener('input',()=>spcalc());$('#spadjs').addEventListener('change',()=>spcalc());
 const advBal=n=>r2(staffPays.filter(v=>(v.name||'').toLowerCase()===(n||'').toLowerCase()).flatMap(adjOf).filter(a=>/^advance/i.test(a.note||'')).reduce((a,x)=>a+num(x.amt),0));
 const advTxt=n=>advBal(n)>0.009?` · advance ${inr(advBal(n))} to recover`:'';
@@ -105,7 +137,7 @@ function spitems(){spAdvHint();
 }
 function spsel(){const d=JSON.parse($('#spitems').dataset.due||'[]');return [...document.querySelectorAll('#spitems input:checked')].map(e=>d[+e.dataset.i])}
 function spcalc(){
- const s=spsel(),due=r2(s.reduce((a,x)=>a+x.amt,0)),adj=spAdjSum();
+ spDedSync();const s=spsel(),due=r2(s.reduce((a,x)=>a+x.amt,0)),adj=spAdjSum();
  const fin=Math.max(0,r2(due+adj)),part=$('#spamt').value.trim(),A=part?num(part):fin;
  $('#spamt').placeholder=fin?'Full amount: '+inr(fin):'Type the amount';
  paySum('#spsum',[['Final amount',fin],['Paying now',A],['Left to pay',Math.max(0,r2(fin-A))]]);
@@ -116,8 +148,8 @@ let left=r2(A-adj);const full=[],some=[];
 }
 
 $('#spamt').addEventListener('input',()=>spcalc());
-$('#spitems').addEventListener('change',spcalc);
-$('#spname').addEventListener('change',()=>{$('#spdoc').value=empInfo($('#spname').value).doc||'voucher';spitems()});
+$('#spitems').addEventListener('change',()=>{spDedAuto=true;spcalc()});
+$('#spname').addEventListener('change',()=>{spDedAuto=true;spDedOff=new Set();$('#spdoc').value=empInfo($('#spname').value).doc||'voucher';spitems()});
 /* which months a payment is for: the salary months in it, or else the month it was paid */
 const spMonths=v=>{const m=[...new Set((v.items||[]).filter(x=>x.k==='sal').map(x=>x.id.split('|')[1]))].sort();return m.length?m:[mOf(v.date)]};
 function slipPdf(v,logo,o={}){
