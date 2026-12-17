@@ -1,0 +1,22 @@
+// Monthly summary: work without a bill is “Unbilled” in the month of the work, and a bill made in a later month lowers that month and says when it was billed.
+const d=T.today(),cm=d.slice(0,7),mon=n=>{const[y,m]=cm.split('-').map(Number),x=new Date(y,m-1+n,1);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')},pm=mon(-1),pp=mon(-2),C='Local Client',name=m=>new Date(m+'-02T12:00').toLocaleDateString(undefined,{month:'long',year:'numeric'});
+const b0=T.metaBase();await T.commit({meta:{base:b0,mine:{...b0,business:{...b0.business,gstReg:''}}}});
+const cell=m=>{T.showView('dash');T.render();return $(`#dtable tr[data-m="${m}"] .ubc`)},ub=m=>r2(T.ledger().trail[m]?.ub||0),billed=m=>r2(T.ledger().billed[m]||0);
+const adds=()=>{const L=T.ledger();return Object.keys(L.work).filter(m=>{const t=L.trail[m];return Math.abs(L.work[m]-t.ub-t.np-Object.values(t.on).reduce((a,x)=>a+x.amt,0))>.01})};
+const u0=ub(pm),c0=billed(cm),a=job(C,pm+'-10',2),b=job(C,pm+'-12',1),e=job(C,pm+'-14',1,{expenses:[{id:'x1',type:'Travel',desc:'',amount:'300',date:pm+'-14'}]});await T.commit({add:[a,b,e]});
+eq('work without a bill is unbilled in its own month',ub(pm)-u0,4000);ok('the cell shows it',/Not billed yet/.test(cell(pm).title),cell(pm).title);
+await T.commit({inv:{add:bill('u1','SC/T/901',C,3000,{jobIds:[a.id,b.id]})}});
+eq('billed this month: the earlier month goes down, Billed of this month goes up',[ub(pm)-u0,billed(cm)-c0],[1000,3000]);
+ok('the note names the month, the amount and the bill',cell(pm).title.includes(`Billed in ${name(cm)}: ₹3,000`)&&cell(pm).title.includes('SC/T/901'),cell(pm).title);
+ok('and it is visible without hovering',/3,000.* billed in /.test(cell(pm).querySelector('small')?.textContent||''),cell(pm).innerHTML);
+await T.commit({inv:{add:bill('u2','SC/T/902',C,300,{kind:'reimb',jobIds:[e.id]})}});eq('a bill of only the expenses leaves the services unbilled',ub(pm)-u0,1000);
+await T.commit({inv:{patch:{id:'u1',cancelled:{date:d,reason:'x',by:'t'}}}});eq('a cancelled bill gives it back',ub(pm)-u0,4000);ok('and the note is gone',!cell(pm).title.includes('SC/T/901'),cell(pm).title);
+await T.commit({inv:{patch:{id:'u1',cancelled:undefined}}});
+await T.commit({inv:{add:bill('u3','SC/T/903',C,900,{jobIds:[e.id],kind:'services',date:pm+'-28',disc:{k:'pct',v:10,amt:100,by:{[e.id]:100}}})}});eq('with a discount nothing is left over',ub(pm)-u0,0);
+ok('a bill of the same month is only in the note',cell(pm).title.includes(`Billed in ${name(pm)}: ₹900`)&&cell(pm).querySelectorAll('small').length===1,cell(pm).innerHTML);
+const v0=ub(pp),q=job(C,pp+'-05',1,{pay:'Paid',got:'1000',paidOn:pp+'-05'});await T.commit({add:[q]});eq('work paid without a bill does not stay unbilled',ub(pp),v0);ok('the note says so',/Paid without a bill: ₹1,000/.test(cell(pp).title),cell(pp).title);
+const P='Unbilled Plan',w0=ub(pm),x0=ub(cm);await T.commit({prof:{id:'up',mine:{id:'up',name:P,bill:'monthly',fee:'10000',from:pm}}});eq('plan months count until they are billed',[ub(pm)-w0,ub(cm)-x0],[10000,10000]);
+await T.commit({inv:{add:bill('u4','SC/T/904',P,10000,{monthKeys:[P.toLowerCase()+'|'+pm]})}});eq('only the billed plan month goes down',[ub(pm)-w0,ub(cm)-x0],[0,10000]);ok('its bill is in the note',cell(pm).title.includes('SC/T/904'),cell(pm).title);
+eq('billed, unbilled and paid without a bill add up to Work done',adds(),[]);
+eq('every row has the same columns',new Set($$('#dtable tr').map(r=>r.children.length)).size,1);
+eq('no errors',__err,[]);

@@ -28,12 +28,22 @@ function ledger(cash){ /* cash: everything by the date it was paid, whatever the
  }
  for(const v of staffPays)add(out,mOf(v.date),'Staff pay',`${v.no} · ${v.name}`,v.amount,v.date,undefined,v.mode,v.id);
  for(const c of costs)add(out,mOf(c.date),'Business expenses',`${c.cat}${c.desc?' – '+c.desc:''}${(c.docs||[]).length?' · 📎'+c.docs.length:''}`,c.amount,c.date,undefined,c.mode,c.id);
- const work={};
- for(const s of shoots)if(!isMonthly(s)&&num(s.amount))work[mOf(s.date)]=(work[mOf(s.date)]||0)+cInr(r2(num(s.amount)-jobDisc(s)),s.client);
- for(const p of allPlans())for(const m of monthsOf(p))work[m]=(work[m]||0)+cInr(feeDue(p,m),p.client);
+ /* trail: where the work of each month went, on the same basis as “Work done” (services before GST): ub not billed yet, np paid without a bill, on {bill id: {i: the bill, amt}}.
+    It stays under the month of the work, so a bill made later lowers the unbilled amount of that month */
+ const work={},trail={},put=(m,amt,b,paid)=>{work[m]=(work[m]||0)+amt;const t=trail[m]||={ub:0,np:0,on:{}};if(b)(t.on[b.id]||={i:b,amt:0}).amt+=amt;else t[paid?'np':'ub']+=amt};
+ for(const s of shoots)if(!isMonthly(s)&&num(s.amount))put(mOf(s.date),cInr(r2(num(s.amount)-jobDisc(s)),s.client),billedIn(s.id,'services'),payOf(s)==='Paid');
+ for(const p of allPlans())for(const m of monthsOf(p)){const k=mkey(p.client,m);put(m,cInr(feeDue(p,m),p.client),monthBilled(k),months[k]?.paid)}
  const billed={};for(const i of invoices){if(i.cancelled)continue;billed[mOf(i.date)]=(billed[mOf(i.date)]||0)+(i.kind==='cn'?-1:1)*toInr(i.total,i.cur,i.fx)}
- return {inc,out,work,billed};
+ return {inc,out,work,billed,trail};
 }
+/* the “Unbilled” cell of a month: what is not billed yet, under it the other months whose bills have work of this month, and all of it with the bill numbers as a hover note */
+function unbCell(m,t){
+ if(!t)return '<td class="n">—</td>';
+ const ub=r2(t.ub),np=r2(t.np),on=Object.values(t.on).filter(x=>x.amt>0.009).sort((a,b)=>(a.i.date+a.i.no).localeCompare(b.i.date+b.i.no)),by=new Map();
+ for(const x of on){const k=mOf(x.i.date),g=by.get(k)||{amt:0,nos:[]};g.amt=r2(g.amt+x.amt);g.nos.push(x.i.no);by.set(k,g)}
+ const sh=k=>pd(k+'-01').toLocaleDateString(undefined,k.slice(0,4)===m.slice(0,4)?{month:'short'}:{month:'short',year:'numeric'}),other=[...by].filter(([k])=>k!==m);
+ const tip=[`Work of ${mLabel(m)}, before GST`,...[...by].map(([k,g])=>`Billed in ${mLabel(k)}: ₹${inr(g.amt)} (${g.nos.join(', ')})`),np>0.009&&`Paid without a bill: ₹${inr(np)}`,ub>0.009?`Not billed yet: ₹${inr(ub)}`:'Nothing left to bill'].filter(Boolean).join('\n');
+ return `<td class="n ubc" title="${esc(tip)}">${ub>0.009?esc(inr(ub)):'—'}${other.map(([k,g])=>`<small>${esc(inr(g.amt))} billed in ${esc(sh(k))}</small>`).join('')}</td>`}
 function lastMonths(end,n){const out=[];let[y,m]=end.split('-').map(Number);for(let i=0;i<n;i++){out.unshift(y+'-'+pad(m));if(--m<1){m=12;y--}}return out}
 const sumBy=(l,m,cat)=>r2(l.filter(x=>x.m===m&&(!cat||x.cat===cat)).reduce((a,x)=>a+x.amt,0));
 /* one row for each receipt, however many items or months it paid for */
@@ -47,7 +57,7 @@ function drawDash(){
  drawDueCard();
  const L=ledger(),cur=today().slice(0,7);if(!dsel)dsel=cur;$('#dmon').value=dsel;
  const ms=lastMonths(dsel>cur?dsel:cur,12);
- const rows=ms.map(m=>{const i=sumBy(L.inc,m),o=sumBy(L.out,m);return {m,work:r2(L.work[m]||0),billed:r2(L.billed[m]||0),i,svc:sumBy(L.inc,m,'Services'),rb:sumBy(L.inc,m,'Reimbursements'),st:sumBy(L.out,m,'Staff pay'),je:sumBy(L.out,m,'Job expenses'),be:sumBy(L.out,m,'Business expenses'),o,net:r2(i-o)}});
+ const rows=ms.map(m=>{const i=sumBy(L.inc,m),o=sumBy(L.out,m);return {m,work:r2(L.work[m]||0),ub:r2(L.trail[m]?.ub||0),billed:r2(L.billed[m]||0),i,svc:sumBy(L.inc,m,'Services'),rb:sumBy(L.inc,m,'Reimbursements'),st:sumBy(L.out,m,'Staff pay'),je:sumBy(L.out,m,'Job expenses'),be:sumBy(L.out,m,'Business expenses'),o,net:r2(i-o)}});
  const sel=rows.find(r=>r.m===dsel)||{m:dsel,work:r2(L.work[dsel]||0),billed:r2(L.billed[dsel]||0),i:sumBy(L.inc,dsel),o:sumBy(L.out,dsel),st:sumBy(L.out,dsel,'Staff pay'),je:sumBy(L.out,dsel,'Job expenses'),be:sumBy(L.out,dsel,'Business expenses'),svc:sumBy(L.inc,dsel,'Services'),rb:sumBy(L.inc,dsel,'Reimbursements')};sel.net=r2(sel.i-sel.o);
  const prevM=lastMonths(dsel,2)[0],prev={i:sumBy(L.inc,prevM),o:sumBy(L.out,prevM)};prev.net=r2(prev.i-prev.o);
  const ow=owedAll(),out=ow.all;
@@ -57,7 +67,7 @@ function drawDash(){
  const mx=Math.max(1,...rows.map(r=>Math.max(r.i,r.o)));
  $('#dchart').innerHTML=rows.map(r=>`<button type="button" class="col${r.m===dsel?' on':''}" data-m="${r.m}" title="${esc(mLabel(r.m))}: income ${esc(R(r.i))}, expenses ${esc(R(r.o))}"><span class="bars"><i class="bi" style="height:${r.i/mx*100}%"></i><i class="bo" style="height:${r.o/mx*100}%"></i></span><span class="ml">${esc(pd(r.m+'-01').toLocaleDateString(undefined,{month:'short'}))}</span></button>`).join('');
  const T2=k=>r2(rows.reduce((a,r)=>a+r[k],0));
- $('#dtable').innerHTML=`<table class="stack"><thead><tr><th>Month</th><th class="n">Work done</th><th class="n">Billed</th><th class="n">Received</th><th class="n">Staff pay</th><th class="n">Job expenses</th><th class="n">Business exp.</th><th class="n">Cash left</th></tr></thead><tbody>${rows.slice().reverse().map(r=>`<tr class="${r.m===dsel?'on':''}" data-m="${r.m}"><td>${esc(pd(r.m+'-01').toLocaleDateString(undefined,{month:'short',year:'numeric'}))}</td>${['work','billed','i','st','je','be'].map(k=>`<td class="n">${r[k]?esc(inr(r[k])):'—'}</td>`).join('')}<td class="n ${r.net<0?'owe':'pos'}">${r.i||r.o?esc(sinr(r.net)):'—'}</td></tr>`).join('')}</tbody><tfoot><tr><td>12 months</td>${['work','billed','i','st','je','be'].map(k=>`<td class="n">${esc(inr(T2(k)))}</td>`).join('')}<td class="n ${T2('net')<0?'owe':'pos'}">${esc(sinr(T2('net')))}</td></tr></tfoot></table>`;
+ $('#dtable').innerHTML=`<table class="stack"><thead><tr><th>Month</th><th class="n">Work done</th><th class="n" title="Work of the month that is not on a bill yet, before GST and without expenses. It goes down when the bill is made, also in a later month">Unbilled</th><th class="n">Billed</th><th class="n">Received</th><th class="n">Staff pay</th><th class="n">Job expenses</th><th class="n">Business exp.</th><th class="n">Cash left</th></tr></thead><tbody>${rows.slice().reverse().map(r=>`<tr class="${r.m===dsel?'on':''}" data-m="${r.m}"><td>${esc(pd(r.m+'-01').toLocaleDateString(undefined,{month:'short',year:'numeric'}))}</td>${['work','ub','billed','i','st','je','be'].map(k=>k==='ub'?unbCell(r.m,L.trail[r.m]):`<td class="n">${r[k]?esc(inr(r[k])):'—'}</td>`).join('')}<td class="n ${r.net<0?'owe':'pos'}">${r.i||r.o?esc(sinr(r.net)):'—'}</td></tr>`).join('')}</tbody><tfoot><tr><td>12 months</td>${['work','ub','billed','i','st','je','be'].map(k=>`<td class="n">${esc(inr(T2(k)))}</td>`).join('')}<td class="n ${T2('net')<0?'owe':'pos'}">${esc(sinr(T2('net')))}</td></tr></tfoot></table>`;
  const li=(l,del)=>l.length?`<ul class="led">${l.sort((a,b)=>b.date.localeCompare(a.date)).map(x=>`<li><span><b>${strike(x.label)}</b><small>${esc(fmt(x.date))} · ${esc(x.cat)}</small></span><span class="amt">${esc(inr(x.amt))}${del&&x.cat==='Business expenses'?`<button type="button" class="sm ghost" data-ce="${esc(x.id)}">Edit</button><button type="button" class="sm ghost" data-cd="${esc(x.id)}">${cArmed===x.id?'Tap again':'Remove'}</button>`:''}</span></li>`).join('')}</ul>`:'<p class="hint">Nothing recorded this month.</p>';
  const ci=L.out.filter(x=>x.m===dsel);
  $('#dml').textContent=mLabel(dsel);$('#dml2').textContent=mLabel(dsel);

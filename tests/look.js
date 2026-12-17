@@ -12,5 +12,6 @@ else if(v==='collect')$('#cpb').click();
 else if(v==='remind')$('#rmb').click();
 else if(v==='bill'){T.openBill('Local Client');T.btick(()=>true);set('#bdisc','10');$('#bdiscl').scrollIntoView({block:'center'})}
 else if(v==='client'){$('#add').click();await Z(100);$('#fcsel').focus();$('#fcsel').value='clie';fire($('#fcsel'),'input')}
+else if(v==='table'){const late=T.shoots.find(s=>s.client==='No State');await T.commit({inv:{add:bill('late','SC/T/009','No State',2000,{jobIds:[late.id]})}});T.showView('dash');T.render();$('#dtable').closest('section').scrollIntoView({block:'center'})}
 else{T.showView(v);T.render()}
 await Z(500);ok('picture made',true);

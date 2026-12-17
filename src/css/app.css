@@ -234,6 +234,7 @@ dialog.page .hd{justify-content:flex-end}dialog.page .hd:not(:has(>:not(h3))){di
 .led .amt{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;display:flex;gap:8px;align-items:center}
 #dtable tr[data-m]{cursor:pointer}
 #dtable tr.on td{background:light-dark(#fff3e6,#2e2216)}
+#dtable .ubc{cursor:help}#dtable .ubc small{display:block;font-size:11px;font-weight:400;color:var(--mute);text-decoration:underline dotted;text-underline-offset:3px}
 #dtable tfoot td{font-weight:700;border-top:2px solid var(--line)}
 td.pos{color:var(--ok);font-weight:600}
 .ehist{margin:4px 0 0;padding-left:18px;font-size:13px;color:var(--mute)}

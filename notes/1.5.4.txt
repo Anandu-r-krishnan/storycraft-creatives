@@ -1,0 +1,2 @@
+- Dashboard, Monthly summary: a new Unbilled column shows the work of each month that is not on a bill yet (before GST and without expenses, like Work done).
+- When work of an earlier month is billed later, the Unbilled amount of that earlier month goes down, and a small line says in which month it was billed. Point at the amount to see the bill numbers.
