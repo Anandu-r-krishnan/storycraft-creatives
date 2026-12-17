@@ -86,7 +86,7 @@ function billPlan(c,items){const out=[],sum=(l,k)=>l.reduce((a,x)=>a+num(x[k]),0
 /* the bill being prepared. bEdit: the saved bill that is being changed, bKeep: its work is not in the app any more, so its lines stay as they are */
 let bState=null,bEdit=null,bKeep=false;
 /* “Create bill”, wherever the button is, fills in the same bill for a client (bfill). job: the job whose own button was clicked, it is always on the bill.
-   upto: a later bill day, clicked in the calendar. bare: not filled in, for a bill of one plan month */
+   upto: a later bill day, clicked in the calendar. bare: not filled in, for a bill of one plan month. ids: jobs to tick when nothing has a bill day */
 function openBill(client,o={}){
  if(!ready){toast('Connect to Google Drive first — see the box at the top.');return}
  const cs=clients();if(!cs.length){toast('Add a job or a client first.');return}
@@ -150,10 +150,12 @@ function bPic(){if(!bPicOn)return;clearTimeout(bPicT);bPicT=setTimeout(async()=>
 const mEnd=m=>m+'-'+pad(new Date(+m.slice(0,4),+m.slice(5,7),0).getDate());
 /* ticks the work whose bill day has come; when there is none, what is coming up in the next days. This is what the reminder shows, so its amount is the total of this bill.
    A client with neither: all delivered work that was never billed. The client's other work in these dates is listed too, not ticked */
-function bfill({job,upto}={}){
+function bfill({job,upto,ids}={}){
  const c=$('#bclient').value,t=today(),cut=upto>t?upto:t,lim=raiseLim(),r=raiseBy(cut>lim?cut:lim,cut).find(x=>x.c.toLowerCase()===c.toLowerCase()),s=job&&jobById(job),x=s&&raiseItem(s),now=r?r.now.slice():[],list=r?r.items.slice():[];
  const setKind=k=>{if($('#bkind').value!==k){$('#bkind').value=k;bEdit?bNoSet():$('#bno').value=nextNo()}};
  if(x&&(r||x.part)&&!now.some(y=>y.id===job)){now.push(x);if(!list.some(y=>y.id===job))list.push(x)}
+ /* ids: jobs not billed yet that have no bill day, from Outstanding by client. Only when no reminder fills the bill, so every “Create bill” of a reminder makes the same bill */
+ if(!now.length&&ids?.length)for(const s of ids.map(jobById).filter(s=>s&&sameName(s.client,c))){const y=raiseItem(s);if(y){now.push(y);list.push(y)}}
  if(!now.length){setKind('all');bpreset('this');if(x)btick((k,on)=>on||k===job);return}
  const plan=billPlan(c,now),p=x&&plan.find(q=>q.on.some(y=>y.id===job))||plan[0],on=new Set(p.on.map(y=>y.m||y.id));setKind(p.kind);
  $('#bfrom').value=list.map(y=>y.m?y.m+'-01':y.sd).sort()[0];$('#bto').value=list.map(y=>y.m?mEnd(y.m):y.sd).sort().pop();bpicks();btick(k=>on.has(k))}

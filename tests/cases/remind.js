@@ -1,5 +1,6 @@
 // The bill reminder of a client shows in every place where that client shows, and its button opens that client's bill.
 // Nothing for clients set to “No reminder”, nothing in what is sent to a client, and it goes away once the bill is made.
+// The plain “Create bill” of Outstanding by client (data-rbj) is not a reminder: owed-bill.js tests it.
 const d=T.today(),ago=n=>T.addDays(d,-n),A='Local Client',P='Far Client',Q='Registered',N='No State';
 const prof=(name,o)=>{const p=T.profiles.find(x=>x.name===name);return T.commit({prof:{id:p.id,base:p,mine:{...p,...o}}})};
 const j1=job(A,ago(70),2),j2=job(A,ago(45),3),j3=job(A,d,1,{doneOn:''}),q1=job(Q,ago(60),2),due=[j1.id,j2.id].sort();j3.reels[0].delivered='';
@@ -7,7 +8,7 @@ await prof(Q,{jobWhen:'none'});await T.commit({add:[j1,j2,j3,q1]});
 const rc=c=>({id:T.uid(),no:'RC-T-'+c.length,client:c,date:d,amount:'10',mode:'UPI',allocs:[]}),qu=c=>({...bill(T.uid(),'QT-T-'+c.length,c,500),kind:'quote',status:'Sent',due:d});
 for(const c of [A,Q]){await T.commit({rcpt:{add:rc(c)}});await T.commit({quote:{add:qu(c)}})}
 
-const name=c=>e=>e.textContent.includes(c),btns=(sel,c)=>$$(sel).filter(name(c)).map(e=>e.querySelectorAll('[data-rbill]').length),ticked=()=>$$('#bjobs input:checked').map(i=>i.dataset.m||i.dataset.j).sort();
+const name=c=>e=>e.textContent.includes(c),R='[data-rbill]:not([data-rbj])',btns=(sel,c)=>$$(sel).filter(name(c)).map(e=>e.querySelectorAll(R).length),ticked=()=>$$('#bjobs input:checked').map(i=>i.dataset.m||i.dataset.j).sort();
 const page=async(b,q)=>{$(b).click();await Z(120);if(q){set('#srq',q);await Z(60)}};
 const opens=async(where,b,c,want)=>{if(!b)return ok(where+': has the button',false,'no button');b.click();await Z(120);eq(where+': the button opens the bill with the right items',[$('#bdlg').open,$('#bclient').value,ticked()],[true,c,want])};
 const shut=async()=>{$('#bdlg').close();await Z(40)};
@@ -20,7 +21,7 @@ for(const[where,go,sel,want]of pages){await go();await Z(120);
  const has=btns(sel,A);if(want)eq(where+': the reminder shows',has,want);else eq(where,[has[0],has.reduce((a,x)=>a+x,0)],[1,1]);
  if(where!=='client report'&&want)eq(where+': none for “No reminder”',btns(sel,Q).reduce((a,x)=>a+x,0),0);
  const row=$$(sel).find(name(A)),fold=row.querySelector('details')||row,was=fold.open;await opens(where,row.querySelector('[data-rbill]'),A,due);ok(where+': the row itself stays as it was',fold.open===was&&!row.classList.contains('open'));
- const inv=await make();eq(where+': gone once the bill is made',$$(sel).filter(name(A)).reduce((a,e)=>a+e.querySelectorAll('[data-rbill]').length,0),0);
+ const inv=await make();eq(where+': gone once the bill is made',$$(sel).filter(name(A)).reduce((a,e)=>a+e.querySelectorAll(R).length,0),0);
  await T.commit({inv:{del:inv.id}});await Z(60)}
 await page('#srb',j1.date.slice(0,4));ok('search with the client in many results: still one',$$(`#srlist [data-rbill="${A}"]`).length===1,$$(`#srlist [data-rbill="${A}"]`).length);
 await page('#bills');eq('bills page: the clients waiting for a bill come first',$$('#ilist .rbl').map(e=>e.querySelector('[data-rbill]').dataset.rbill).sort(),[P,A].sort());await opens('bills page',$(`#ilist [data-rbill="${A}"]`),A,due);await shut();

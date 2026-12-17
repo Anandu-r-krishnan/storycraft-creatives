@@ -1,0 +1,1 @@
+- Outstanding by client has a "Create bill" button for a client with work that is on no bill yet, also when no bill day has come (for example a "No reminder" client). It opens the bill window with those jobs ticked.
