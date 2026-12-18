@@ -10,6 +10,8 @@ if(v==='restore'){await T.rsOpen();await Z(300);set('#rssel',[...$('#rssel').opt
 else if(v==='draft'){$('#rmb').click();$('#rmgo').click()}
 else if(v==='collect')$('#cpb').click();
 else if(v==='remind')$('#rmb').click();
+else if(v==='aihist'){const A='~/Library/Application Support/StoryCraft Creatives/Agent';let k=0;const ask=async r=>{const id='l'+(++k);await T.fs.writeFile(`${A}/in/${id}.json`,JSON.stringify(r),'utf8');for(let i=0;i<60&&!T.files[A+'/out/'+id+'.txt'];i++){await T.agPoll();await Z(50)}await Z(80)};
+ for(let i=0;i<40&&!T.files[A+'/SKILL.md'];i++)await Z(100);await ask({by:'Claude',do:'job.add',client:'Local Client',date:T.today(),project:'Launch',items:3});await ask({by:'Claude',do:'att.mark',all:true,mark:'present'});await ask({by:'Claude',do:'note.add',title:'Reel script: launch',template:'Reel script',client:'Local Client'});await ask({by:'Claude',do:'lead.add',name:'Wedding enquiry',need:'Wedding film'});await ask({by:'Claude',do:'receipt.add',client:'Local Client',amount:2000});await Z(500);for(const d of $$('dialog[open]'))d.close();await Z(500);$('#set').click();await Z(100);$('#snav [data-sk="agent"]').click();await Z(500);$('#aghbox').scrollIntoView({block:'start'})}
 else if(v==='bill'){T.openBill('Local Client');T.btick(()=>true);set('#bdisc','10');$('#bdiscl').scrollIntoView({block:'center'})}
 else if(v==='client'){$('#add').click();await Z(100);$('#fcsel').focus();$('#fcsel').value='clie';fire($('#fcsel'),'input')}
 else if(v==='table'){const late=T.shoots.find(s=>s.client==='No State');await T.commit({inv:{add:bill('late','SC/T/009','No State',2000,{jobIds:[late.id]})}});T.showView('dash');T.render();$('#dtable').closest('section').scrollIntoView({block:'center'})}

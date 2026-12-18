@@ -293,11 +293,17 @@
   </fieldset>
   <fieldset data-sp="agent"><legend>AI agents</legend>
    <p class="hint">Claude, or another AI that can run commands on this Mac, can work in this app for you: add jobs from a message, write reel plans in Story Notes, set reminders, prepare bills. It sends short requests, so it needs no screen sharing. The AI itself is not in this app.</p>
-   <label>What an AI may do<select id="s_agent"><option value="money">Everyday work at once. Ask me about money, bills and deletions</option><option value="all">Ask me about every change</option><option value="off">Nothing</option></select></label>
-   <p class="hint">An AI can never change your bank and tax details, the app lock or this setting. Only this Mac’s own AI can reach the app, and the app must be open.</p>
+   <label>What an AI may do<select id="s_agent"><option value="money">Everything an employee does. Bills, payments, receipts, quotations, prices and deletions wait for my OK</option><option value="all">Ask me about every change</option><option value="off">Nothing</option></select></label>
+   <p class="hint">An AI makes money entries ready for you, but they count only after you check them and say yes. An AI can never change your bank and tax details, the app lock or this setting. Only this Mac’s own AI can reach the app, and the app must be open.</p>
    <b class="sub">Claude on this Mac</b><p class="hint" id="agsk"></p>
    <div class="acts"><button type="button" class="sm" id="agskb">Add the Claude skill</button><button type="button" class="sm" id="agcopy">Copy the instructions for another AI</button></div>
-   <b class="sub">What AI agents did on this Mac</b><ul class="led" id="aglog"></ul>
+   <div id="aghbox">
+    <b class="sub">Waiting for your OK</b><ul class="led" id="agwait"></ul>
+    <b class="sub">AI history <span class="hint" id="aghn"></span></b>
+    <p class="hint">Everything an AI did, on both Macs, kept for good. Sort by any detail, or click a column. Undo puts it back as it was, when nothing changed it since; a bill that is undone is cancelled, and its number stays used.</p>
+    <div class="bar" id="aghbar"><select id="aghsort" aria-label="Sort"></select><input id="aghq" type="search" placeholder="Search" aria-label="Search the AI history"><select id="aghkind" aria-label="Kind"></select><select id="aghcli" aria-label="Client"></select><select id="aghwork" aria-label="Job type"></select><select id="aghst" aria-label="State"><option value="">Every state</option><option value="done">Done</option><option value="waiting">Waiting for your OK</option><option value="declined">You said no</option><option value="undone">Undone</option><option value="failed">Failed</option></select><select id="aghmon" aria-label="Money"><option value="">Money and other work</option><option value="money">Money only</option><option value="other">No money</option></select><select id="aghby" aria-label="AI"></select><label>From<input id="aghfrom" type="date"></label><label>Until<input id="aghto" type="date"></label><button type="button" class="sm ghost" id="aghclr">Clear</button></div>
+    <div class="scroll"><table class="stack aght"><thead id="aghhead"></thead><tbody id="aghrows"></tbody></table></div>
+   </div>
   </fieldset>
   <fieldset data-sp="lock"><legend>App lock (this Mac)</legend>
     <p class="hint" id="lockh">Ask for a PIN when the app opens and after it sits idle. A simple lock against prying eyes; your data in Google Drive is not encrypted by it.</p>

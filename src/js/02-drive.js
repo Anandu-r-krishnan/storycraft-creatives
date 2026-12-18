@@ -84,7 +84,10 @@ function merge3(base,mine,theirs){
  return out;
 }
 /* Saves run one at a time. Each re-reads the file if the other Mac changed it, then applies only this Mac's change on top. */
+/* an AI action notes each save it makes, so it can be looked up and undone later (39k-agent-history.js) */
+let agCaps=new Set();
 function commit(ch){
+ for(const c of agCaps)c.chs.push(ch);
  if(!ready){toast('Not connected to Google Drive yet — see the box at the top.');return Promise.resolve(false)}
  const run=queue.then(()=>apply(ch));
  queue=run.catch(()=>false);

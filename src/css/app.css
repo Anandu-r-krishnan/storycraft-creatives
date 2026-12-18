@@ -569,3 +569,5 @@ fieldset .sub{display:block;margin:4px 0 0;font-size:13px;font-weight:650;color:
 .cbx li{display:flex;flex-wrap:wrap;gap:2px 10px;justify-content:space-between;align-items:baseline;padding:8px 10px;border-radius:7px;overflow-wrap:anywhere}
 .cbx li[data-i]{cursor:pointer}.cbx li[data-i]:hover{background:var(--soft)}
 .cbx li[aria-selected=true]{background:color-mix(in srgb,var(--brand-ink) 16%,transparent)}
+
+#aghbar{flex-wrap:wrap}#aghbar label{display:flex;gap:6px;align-items:center}.aght .aghs{background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer;font-weight:600}.aght{font-size:.86em}.aght td:nth-child(2){min-width:14em}.aght td:is(:nth-child(5),:nth-child(6)){white-space:nowrap}.aght .aga{display:flex;gap:4px;margin-top:6px}.aght td,.aght th{vertical-align:top;padding:8px 6px}.aght td.acts{white-space:nowrap;text-align:right}.aght td.acts button{margin-left:4px}.aght .agd{white-space:nowrap}
