@@ -1,5 +1,5 @@
 /* ---------- staff payments ---------- */
-function nextPv(){return nextSer(B().pvPrefix||'PV-',staffPays)}
+function nextPv(){return nextSer(B().pvPrefix||'PV-',[...staffPays,...costs.filter(c=>c.vno).map(c=>({no:c.vno}))])}
 function staffDue(n){
  const out=[],pp=(s,k)=>feePaid(s,k)?` (part paid ${inr(feePaid(s,k))} of ${inr(s[k+'Fee'])})`:'';
  for(const s of shoots.slice().sort((a,b)=>(a.date||'').localeCompare(b.date||''))){
@@ -216,7 +216,7 @@ function voucherPdf(v,logo){
  if(v.note){doc.setFont('helvetica','normal');doc.setFontSize(9.5);grey();doc.splitTextToSize(T(v.note),W-80).forEach(s=>{doc.text(s,40,y);y+=13});y+=6}
  y+=50;doc.setDrawColor(180);doc.line(40,y,200,y);doc.line(W-200,y,W-40,y);sigDraw(doc,W-40,y-32,150,30);
  doc.setFontSize(9);grey();doc.text("Receiver's signature",40,y+14);doc.text('Authorised signatory',W-40,y+14,{align:'right'});
- doc.setFontSize(8);doc.setTextColor(150);doc.text(`${T(v.no)} · Staff payment voucher`,W/2,H-24,{align:'center'});
+ doc.setFontSize(8);doc.setTextColor(150);doc.text(`${T(v.no)} · ${v.foot||'Staff payment voucher'}`,W/2,H-24,{align:'center'});
  return doc;
 }
 function staffApply(v,sign){
@@ -282,6 +282,20 @@ async function printPay(v,kind){
  await showPreview(pdf,`${v.no} · ${v.name} · ${what}`,async()=>{try{const path=await saveLocal('staff-payments',name,pdf.output('datauristring').split(',')[1]);
    if(!v.file&&!exAny(ox))await commit({spay:{patch:{id:v.id,file:name,...(slip?{doc:'slip',emp:x.emp,owed:x.owed}:{}),...(sg?{signed:true}:{})}}});
    if($('#pidlg').open)drawPaid();drawStaffPays();await desk.shell.openPath(path);toast('Saved in staff-payments')}catch(err){toast('Could not save: '+err.message)}},'Print from Preview with ⌘P, or save a copy with your other payment documents.');
+}
+/* a payment voucher for a business expense (rent, equipment, software...): the number is kept on the expense, the PDF is made on demand */
+async function costVoucher(c){
+ if(!c)return;
+ if(c.vfile){const p=await docPath('expense-vouchers',c.vfile);if(p){await desk.shell.openPath(p);toast('Opened in Preview. Press ⌘P to print.');return}}
+ const pbl=c.payable&&payables.find(x=>x.id===c.payable),no=c.vno||nextPv();
+ const v={no,date:c.date,name:pbl?.vendor||c.desc||c.cat,biz,from:c.vfrom||bizNow(),amount:c.amount,mode:c.mode||'',ref:'',foot:'Payment voucher',
+  items:[{label:c.cat+(c.desc&&c.desc!==(pbl?.vendor||'')?' – '+c.desc:''),amt:num(c.amount)}]};
+ await libs();const sg=await askSig('payment voucher '+no);if(sg===false)return;pdfSig=sg||null;
+ let pdf;try{pdf=voucherPdf(v,await logoData())}finally{pdfSig=null}
+ const name=(no+' '+v.name).replace(/[^\w\- ]+/g,'').replace(/\s+/g,'-')+'.pdf';
+ await showPreview(pdf,`${no} · ${v.name} · payment voucher`,async()=>{try{const path=await saveLocal('expense-vouchers',name,pdf.output('datauristring').split(',')[1]);
+   if(!c.vfile)await commit({cost:{patch:{id:c.id,vno:no,vfile:name,vfrom:v.from}}});
+   if($('#pidlg').open)drawPaid();if(typeof drawDash==='function')drawDash();await desk.shell.openPath(path);toast('Saved in expense-vouchers')}catch(err){toast('Could not save: '+err.message)}},'Print from Preview with ⌘P, or save a copy with your other payment documents.');
 }
 $('#spays').addEventListener('click',async e=>{
  if(e.target.closest('#spnew'))return openStaffPay();

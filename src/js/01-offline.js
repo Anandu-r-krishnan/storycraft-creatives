@@ -2,7 +2,7 @@
 const LOCALDIR='~/Library/Application Support/StoryCraft Creatives';
 let mode='drive',driveDir=null,pending=[],syncing=false,macOnly=false;
 const STORE='sc.store';
-const LMAP={'':'Data',backups:'Backups',invoices:'Documents/Bills',receipts:'Documents/Receipts',quotations:'Documents/Quotations',gst:'Documents/GST returns',leads:'Documents/Leads',sheets:'Documents/Spreadsheets',accounts:'Documents/Accounts for CA',statements:'Documents/Statements',reports:'Documents/Client reports','staff-payments':'Documents/Staff payments',expenses:'Attachments/Expense documents',originals:'Attachments/Full-size photos','old-backups':'Backups/Moved from Google Drive','notion':'Notes','notion-files':'Attachments/Notes files',settings:'Settings',preview:'Previews'};
+const LMAP={'':'Data',backups:'Backups',invoices:'Documents/Bills',receipts:'Documents/Receipts',quotations:'Documents/Quotations',gst:'Documents/GST returns',leads:'Documents/Leads',sheets:'Documents/Spreadsheets',accounts:'Documents/Accounts for CA',statements:'Documents/Statements',reports:'Documents/Client reports','staff-payments':'Documents/Staff payments','expense-vouchers':'Documents/Expense vouchers',expenses:'Attachments/Expense documents',originals:'Attachments/Full-size photos','old-backups':'Backups/Moved from Google Drive','notion':'Notes','notion-files':'Attachments/Notes files',settings:'Settings',preview:'Previews'};
 const lp=x=>LOCALDIR+'/'+(LMAP[x||'']??x);
 const at=x=>folder===LOCALDIR?lp(x):folder+(x?'/'+x:'');
 /* move files from the old flat layout into Data, Documents, Attachments, Backups */

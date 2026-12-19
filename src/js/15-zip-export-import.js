@@ -11,7 +11,7 @@ async function zipRead(u){const v=new DataView(u.buffer,u.byteOffset,u.byteLengt
  for(let i=0;i<n;i++){const m=v.getUint16(p+10,true),cs=v.getUint32(p+20,true),nl=v.getUint16(p+28,true),xl=v.getUint16(p+30,true),cl=v.getUint16(p+32,true),lo=v.getUint32(p+42,true),name=dec.decode(u.subarray(p+46,p+46+nl));p+=46+nl+xl+cl;
   if(name.endsWith('/'))continue;const s=lo+30+v.getUint16(lo+26,true)+v.getUint16(lo+28,true);let d=u.subarray(s,s+cs);
   if(m===8){d=new Uint8Array(await new Response(new Blob([d]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer())}else if(m!==0)continue;out.push({name,data:d})}return out}
-const EXP_AT=['invoices','receipts','quotations','gst','expenses'],EXP_MAC=['statements','reports','staff-payments','originals'];
+const EXP_AT=['invoices','receipts','quotations','gst','expenses'],EXP_MAC=['statements','reports','staff-payments','expense-vouchers','originals'];
 $('#sexp').addEventListener('click',async()=>{const b=$('#sexp');b.disabled=true;b.textContent='Exporting…';
  try{const files=[],seen=new Set(),enc=new TextEncoder();const put=(name,data)=>{if(seen.has(name))return;seen.add(name);files.push({name,data})};
   put('shoots.json',enc.encode(JSON.stringify(lastRaw,null,1)));

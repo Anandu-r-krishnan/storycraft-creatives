@@ -146,7 +146,7 @@ async function apply(ch,replay){
    for(const[k,v]of Object.entries(J.months||{}))if(!(k in nm))nm[k]=v;
    for(const[k,v]of Object.entries(J.business||{}))if(nbz[k]===undefined||nbz[k]==='')nbz[k]=v;
    if((nb===BIZ||!nb)&&J.biz)nb=J.biz;npn=[...new Set([...npn,...(J.purgedNos||[])])]}
-  if(ch.cost){if(ch.cost.add&&!ncs.some(x=>x.id===ch.cost.add.id))ncs.push(ch.cost.add);if(ch.cost.del){const gone=[].concat(ch.cost.del);ncs=ncs.filter(x=>!gone.includes(x.id))}}
+  if(ch.cost){if(ch.cost.add&&!ncs.some(x=>x.id===ch.cost.add.id))ncs.push(ch.cost.add);if(ch.cost.del){const gone=[].concat(ch.cost.del);ncs=ncs.filter(x=>!gone.includes(x.id))}if(ch.cost.patch){const i=ncs.findIndex(x=>x.id===ch.cost.patch.id);if(i>=0)ncs[i]={...ncs[i],...ch.cost.patch}}}
   if(ch.staffRename)for(const r of ch.staffRename){const f=r.from.toLowerCase(),eq=x=>(x||'').trim().toLowerCase()===f;
    ns=ns.map(s=>eq(s.shotBy)||eq(s.editedBy)?{...s,shotBy:eq(s.shotBy)?r.to:s.shotBy,editedBy:eq(s.editedBy)?r.to:s.editedBy,updatedBy:me,updated:Date.now()}:s);
    nsp=nsp.map(v=>eq(v.name)?{...v,name:r.to}:v);

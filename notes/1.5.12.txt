@@ -1,0 +1,3 @@
+- Business expenses (rent, equipment, software and others) get a payment voucher. Click Voucher next to the expense in the Paid list or on the Dashboard.
+- The voucher number is kept with the expense and shares the PV- series with staff payment vouchers. The PDF is saved in Documents/Expense vouchers on this Mac, and is part of Export everything, and Voucher opens it again later.
+- Editing an expense keeps its voucher number.
